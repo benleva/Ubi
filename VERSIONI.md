@@ -44,7 +44,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.150 | 28/11/2026 | af0db88 | Dall'elenco amici si apre il profilo dell'amico (prima il nome non era un link e il profilo risultava non disponibile se l'amico non aveva pin visibili). Gli amici possono anche scriversi con i messaggi di Ubi. Database: can_contact include le amicizie. |
 | v.151 | 28/11/2026 | a1f01e3 | Nuova icona pin «Chef / Ristorante stellato» 👨‍🍳 per i pin dei ristoranti Michelin. |
 | v.152 | 28/11/2026 | f48512e | Link facoltativo «Apri il link» in tutti i pin (foto, video, audio, testo) e nelle segnalazioni (migrazione link_segnalazioni, solo https). |
-| v.153 | 03/12/2026 | (da registrare) | Guide: voce per scrittori e case editrici (FAQ e guida admin 5e) |
+| v.153 | 03/12/2026 | f9591ef | Guide: voce per scrittori e case editrici (FAQ e guida admin 5e) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
