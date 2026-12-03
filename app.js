@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612032023';
+import { CONFIG } from './config.js?v=202612032025';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612032023';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612032025';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.154';
+const APP_VERSION = 'v.155';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6137,6 +6137,24 @@ const FAQ_IDEAS = [
     <li><b>L'anteprima</b>: aggiungi il pulsante «Apri il link» con l'indirizzo di un <b>estratto del libro</b>: chi è sul posto guarda il video e legge subito un pezzetto.</li>
     <li><b>Lo stesso video in tante città</b>: clona il pin e spostalo davanti a un'altra libreria. Scegli l'icona Libro 📖.</li>
     <li>Per gli scrittori il <b>negozio su Ubi è gratuito</b>: scrivici su WhatsApp al 351 666 1495.</li></ul>`],
+  ['🍽️ Ristoranti', 'ristorante, trattoria, cibo, menu, locale', `<ul>
+    <li><b>La vetrina</b>: un pin dentro il locale con la foto o il video del piatto del giorno e un'offerta («mostra questo pin alla cassa: il caffè è offerto da noi»). Si sblocca solo entrando.</li>
+    <li><b>Il piatto da ordinare</b>: un breve video dello chef o del cameriere davanti al locale. Puoi aggiungere il link al <b>menu</b> o alla prenotazione con «Apri il link».</li>
+    <li><b>Regali da consumare</b>: una campagna regalo o una consumazione da regalare a un amico, che torna da te per ritirarla.</li>
+    <li><b>Il bancone</b>: un adesivo NFC «Avvicina il telefono qui» porta il cliente a un pin con l'offerta.</li>
+    <li>Scrivici su WhatsApp al 351 666 1495 e prepariamo il negozio con te.</li></ul>`],
+  ['🛍️ Negozi', 'negozio, commercio, regalo, offerta, vetrina', `<ul>
+    <li><b>La vetrina</b>: un pin dentro il negozio con un'offerta piccola (uno sconto, un assaggio). Il banner in home fa venire voglia, il pin porta il cliente sul posto.</li>
+    <li><b>Campagna regalo</b>: tanti regali sulla mappa, uno per ogni cliente, con premi a sorpresa e un codice da mostrare in cassa.</li>
+    <li><b>Passaparola</b>: i clienti possono regalare il biglietto ad amici e parenti, che arrivano da te per ritirarlo.</li>
+    <li><b>Caccia al tesoro</b> nel quartiere: ogni tappa è un negozio, il premio finale lo dà l'ultimo.</li>
+    <li><b>I numeri</b>: nella tua Cassa vedi quanti biglietti sono stati attivati, regalati e ritirati.</li></ul>`],
+  ['🌿 Garden e fioristi', 'garden, vivaio, fiori, piante, natale', `<ul>
+    <li><b>Alberi di Natale sulla mappa</b>: una campagna regalo con un albero per ogni cliente. Il premio può essere una pianta, uno sconto o una stella di Natale.</li>
+    <li><b>Il reparto giusto</b>: scegli tu l'area dove il cliente deve andare a sbloccare il regalo (per esempio il reparto decorazioni).</li>
+    <li><b>Consigli di cura</b>: un breve video davanti alla pianta o all'aiuola, con come curarla nella stagione.</li>
+    <li><b>Le stagioni</b>: lascia ogni mese un pin nuovo con la fioritura del momento.</li>
+    <li><b>Icona sulla mappa</b>: scegli la Stella di Natale, l'albero o il fiore, per farti riconoscere.</li></ul>`],
   ['🏛️ Guide e turismo', 'guida, monumento, storia, arte', `<ul>
     <li>Un breve video o audio di spiegazione davanti a ogni punto di interesse (es. ingressi e dettagli del Colosseo).</li>
     <li>Testi con curiosità che si aprono solo sul posto: il visitatore guarda il monumento mentre legge.</li>
