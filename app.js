@@ -1,7 +1,7 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202611280839';
+import { CONFIG } from './config.js?v=202612032015';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202611280839';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612032015';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
@@ -4928,6 +4928,15 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>Ingresso</b>: sulla mappa compare da solo il cartello «🖼️ Ingresso mostra», 20 m prima dell'opera 1; porta alla presentazione.</li>
 <li><b>📰 Kit stampa</b>: nella scheda dell'artista, il link alla sua cartella stampa. Avviso <b>©</b> dell'artista automatico su opere, pagine e anteprima.</li>
 <li><b>Pannello dell'artista</b>: sblocchi per mostra e per opera, commenti, recensioni pubbliche, nuovi iscritti, clic su social e shop, opere dal vivo, «Scarica la tabella per Excel».</li></ol></details>
+<details><summary>5e · Scrittori e case editrici</summary>
+<p>Uno scrittore (o una casa editrice) ha un <b>negozio gratuito</b> e lascia davanti alle librerie dei <b>pin con un breve video</b> e il link a un estratto del libro. Primo caso: Giunti.</p>
+<ol><li><b>🏪 Negozi</b> → crea il negozio dello scrittore o della casa editrice (logo e nome) e dagli il link della Cassa, come negli altri negozi.</li>
+<li><b>Il pin</b>: davanti alla libreria, «Lascia un contenuto» → <i>Galleria</i> con un video di max 60 s (il libro, l'autore, perché ha scritto quel soggetto). Titolo, indizio, tag <b>libri</b>, visibile a <b>tutti</b>, icona <b>Libro</b> 📖.</li>
+<li><b>L'estratto</b>: nel campo del link inserisci l'indirizzo dell'anteprima: chi sblocca il pin trova «Apri il link».</li>
+<li><b>Collega il pin al negozio</b> (🏪 Negozi → collega pin): compare il logo e conti le aperture.</li>
+<li><b>Lo stesso video in altre città</b>: clona il pin e spostalo davanti a un'altra libreria.</li></ol>
+<p><b>Cosa dici all'autore</b>: «Ogni mese ti dico quante persone hanno aperto l'anteprima». Il numero è in <b>📊 Pin</b>: aperture del link.</p>
+<p><b>Attenzione</b>: l'estratto lo sceglie e lo carica l'autore o la casa editrice, che ne conservano i diritti. Un pin vicino a una libreria non significa un accordo con la libreria.</p></details>
 <details><summary>6 · Cacce al tesoro</summary>
 <ol><li><b>Profilo → Le mie cacce</b>: nome, premio, numero massimo di vincitori.</li>
 <li>Tappa 1: pin nel punto di partenza, <b>senza risposta</b> se si apre solo arrivando (es. volantino con le regole).</li>
@@ -6023,6 +6032,13 @@ const FAQ_GUIDE = [
     <li>In Ubi crea un nuovo pin, scegli il tipo <b>Link</b> e <b>incolla</b> (va bene anche tutto il testo copiato: il link lo troviamo noi).</li>
     <li>Scegli il luogo e salva: chi sblocca il pin vedrà il pulsante <b>Apri il link</b>, che apre Instagram.</li>
     <li>Nota: i post di <b>profili privati</b> li vede solo chi ti segue, e Instagram può chiedere di accedere.</li></ol>`],
+  ['📚 Per scrittori e case editrici: il libro davanti alla libreria', `<p>Se scrivi o pubblichi libri, Ubi ti permette di <b>farti trovare proprio davanti alla libreria</b> dove il tuo libro può stare. Il negozio su Ubi, per gli scrittori, è <b>gratuito</b>.</p>
+    <ol><li><b>Il pin</b>: lasci un pin davanti alla libreria che preferisci, in qualsiasi città italiana. Dentro c'è un <b>breve video</b> (fino a 60 secondi): puoi raccontare il libro, presentarti come autore o spiegare <b>perché hai scritto quel soggetto</b>.</li>
+    <li><b>L'anteprima</b>: nello stesso pin puoi aggiungere il pulsante <b>«Apri il link»</b>, che porta a un <b>estratto del libro</b>. Chi arriva sul posto guarda il video e legge subito un pezzetto.</li>
+    <li><b>Sulla mappa</b>: scegli l'icona <b>Libro</b> 📖, così il pin si riconosce tra gli altri.</li>
+    <li><b>Lo stesso video in più librerie</b>: dopo aver creato un pin puoi clonarlo e spostarlo in un'altra città.</li>
+    <li><b>Quante persone lo aprono</b>: Ubi conta le aperture del link, così sai quanti lettori sono arrivati all'anteprima.</li></ol>
+    <p class="small muted">Il libro, il video e l'estratto restano tuoi: l'estratto è quello che decidi di mettere online tu. Vuoi aprire il tuo negozio o portare il catalogo di una casa editrice? Scrivici su WhatsApp al 351 666 1495.</p>`],
   ['🎨 Ubi Arte: le mostre a cielo aperto', `<ul>
     <li><b>Cos'è</b>: le opere di un artista nascoste in una piazza, in un parco o in un locale. Sulla mappa sono cornici numerate: le apri <b>solo sul posto</b>, una dopo l'altra, dalla prima all'ultima.</li>
     <li><b>Ogni opera</b> ha la foto del quadro, la descrizione, il video in cui l'artista la racconta, le sue parole, le eventuali critiche, dove vederla dal vivo e, se è stata venduta, chi l'ha acquistata (solo con il suo permesso).</li>
