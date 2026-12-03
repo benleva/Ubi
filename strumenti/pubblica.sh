@@ -9,7 +9,8 @@ cd "$(dirname "$0")/.."
 D="$1"
 [ -n "$D" ] || { echo 'Uso: strumenti/pubblica.sh "descrizione"'; exit 1; }
 [ -n "$(git status --porcelain)" ] || { echo "Nessuna modifica da pubblicare."; exit 1; }
-OLD=$(grep -o "APP_VERSION = 'v\.[0-9]*'" app.js | grep -o '[0-9]*$')
+OLD=$(sed -n "s/.*APP_VERSION = 'v\.\([0-9]*\)'.*/\1/p" app.js | head -1)
+[ -n "$OLD" ] || { echo "Non trovo il numero di versione in app.js"; exit 1; }
 NEW=$((OLD + 1)); V="v.$NEW"
 sed -i "s/APP_VERSION = 'v\.$OLD'/APP_VERSION = '$V'/" app.js
 ./aggiorna-versione.sh >/dev/null
@@ -34,7 +35,7 @@ $FIRMA}"
 git tag "$V" 2>/dev/null || true
 git push -q origin main
 H=$(git rev-parse --short HEAD)
-sed -i "s/| $V | $OGGI | (da registrare) |/| $V | $OGGI | $H |/" VERSIONI.md
+sed -i "s#| $V | $OGGI | (da registrare) |#| $V | $OGGI | $H |#" VERSIONI.md
 git commit -q -am "Registro versioni: $V $H${FIRMA:+
 
 $FIRMA}"
