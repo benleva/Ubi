@@ -45,6 +45,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.151 | 28/11/2026 | a1f01e3 | Nuova icona pin «Chef / Ristorante stellato» 👨‍🍳 per i pin dei ristoranti Michelin. |
 | v.152 | 28/11/2026 | f48512e | Link facoltativo «Apri il link» in tutti i pin (foto, video, audio, testo) e nelle segnalazioni (migrazione link_segnalazioni, solo https). |
 | v.153 | 03/12/2026 | f9591ef | Guide: voce per scrittori e case editrici (FAQ e guida admin 5e) |
+| v.154 | 03/12/2026 | (da registrare) | Idee: nuova scheda «Scrittori» (libro davanti alla libreria, video e anteprima) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

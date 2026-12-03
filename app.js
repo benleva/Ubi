@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612032017';
+import { CONFIG } from './config.js?v=202612032023';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612032017';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612032023';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.153';
+const APP_VERSION = 'v.154';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6131,6 +6131,12 @@ const FAQ_IDEAS = [
     <li>Visibilità: <i>Persone scelte</i> con le email dei giocatori, oppure <i>Tutti</i> con una <b>password</b> che si trova nella tappa precedente.</li>
     <li>Dai ai giocatori <b>solo il link della prima tappa</b>: il resto lo scopriranno camminando.</li>
     <li>Prova il percorso tu prima di lanciarlo (tu vedi sempre i tuoi contenuti).</li></ol>`],
+  ['📚 Scrittori', 'libro, scrittore, autore, libreria, editoria', `<ul>
+    <li><b>Il libro davanti alla libreria</b>: lascia un pin pubblico davanti alla libreria che preferisci, in qualsiasi città italiana, con un breve video (fino a 60 secondi) in cui racconti il libro.</li>
+    <li><b>L'autore si presenta</b>: chi sei, come lavori, come è nato il libro. Oppure spiega <b>perché hai scritto quel soggetto</b>.</li>
+    <li><b>L'anteprima</b>: aggiungi il pulsante «Apri il link» con l'indirizzo di un <b>estratto del libro</b>: chi è sul posto guarda il video e legge subito un pezzetto.</li>
+    <li><b>Lo stesso video in tante città</b>: clona il pin e spostalo davanti a un'altra libreria. Scegli l'icona Libro 📖.</li>
+    <li>Per gli scrittori il <b>negozio su Ubi è gratuito</b>: scrivici su WhatsApp al 351 666 1495.</li></ul>`],
   ['🏛️ Guide e turismo', 'guida, monumento, storia, arte', `<ul>
     <li>Un breve video o audio di spiegazione davanti a ogni punto di interesse (es. ingressi e dettagli del Colosseo).</li>
     <li>Testi con curiosità che si aprono solo sul posto: il visitatore guarda il monumento mentre legge.</li>
