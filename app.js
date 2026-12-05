@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051238';
+import { CONFIG } from './config.js?v=202612051242';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051238';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051242';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.165';
+const APP_VERSION = 'v.166';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -456,6 +456,8 @@ async function supabaseBackend() {
     // Creator: candidatura e attivazione dello spazio (tabella creators)
     async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug,city,city_request,followers,followers_public,followers_verified').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
     async creatorSend(d) { const u = await B.user(); must(await sb.from('creators').insert({ ...d, user_id: u.id })); },
+    async creatorStats() { return must(await sb.rpc('creator_stats')); },
+    async trackCreatorVisit(sl) { try { await sb.rpc('track_creator_visit', { p_slug: sl }); } catch { /* database non aggiornato */ } },
     async creatorFollowersSet(f, pub) { must(await sb.rpc('creator_followers_set', { p_followers: f, p_public: !!pub })); },
     async creatorCityRequest(c) { must(await sb.rpc('creator_city_request', { p_city: c })); },
     async creatorPublic(slug) { return (must(await sb.rpc('creator_public', { p_slug: slug })) || [])[0] || null; },
@@ -961,6 +963,9 @@ function demoBackend() {
     async adminArtRequestSet(id, patch) { Object.assign((db.requests || []).find((r) => r.id === id) || {}, patch); save(); },
     async creatorMine() { return (db.creators || []).find((r) => r.user_id === db.user?.id) || null; },
     async creatorSend(d) { (db.creators = db.creators || []).push({ ...d, id: crypto.randomUUID(), user_id: db.user.id, status: 'nuova', created_at: new Date().toISOString() }); save(); },
+    async creatorStats() { const r = (db.creators || []).find((x) => x.user_id === db.user?.id && x.status === 'attivo'); if (!r) throw new Error('Il tuo spazio creator non è attivo');
+      return { followers: 12, visits_total: 87, visits_30: 40, page_signups: 3, pins: (db.contents || []).filter((c) => c.owner_id === db.user.id && c.visibility === 'public').map((c, i) => ({ slug: c.share_slug, title: c.title, aperture: 30 - i * 7, sblocchi: 9 - i * 2, iscritti: 2 })) }; },
+    async trackCreatorVisit() {},
     async creatorFollowersSet(f, pub) { const r = (db.creators || []).find((x) => x.user_id === db.user?.id); if (!r) throw new Error('Non hai una candidatura creator'); if (JSON.stringify(r.followers || {}) !== JSON.stringify(f)) r.followers_verified = false; r.followers = f; r.followers_public = !!pub; r.followers_at = new Date().toISOString(); save(); },
     async creatorCityRequest(c) { const r = (db.creators || []).find((x) => x.user_id === db.user?.id && x.status === 'attivo'); if (!r) throw new Error('Il tuo spazio creator non è attivo'); r.city_request = c; r.city_request_at = new Date().toISOString(); save(); },
     async creatorPublic(slug) { const r = (db.creators || []).find((x) => x.slug === String(slug).toLowerCase() && x.status === 'attivo'); return r ? { user_id: r.user_id, nickname: r.nickname, kind: r.kind, city: r.city, website: r.website, socials: r.socials, bio: r.bio, photo_url: r.photo_url || null, slug: r.slug, followers: r.followers_public ? (r.followers || {}) : null, followers_verified: !!r.followers_verified, followers_at: r.followers_at || null } : null; },
@@ -1258,6 +1263,7 @@ async function routeInner() {
   const user = await B.user();
   if (page === 'artista' && arg) return viewArtist(arg, user);
   if (page === 'arte' && arg === 'candidati') return viewArtApply(user);
+  if (page === 'creator-pannello') return viewCreatorPanel(user);
   if (page === 'creator' && arg) return viewCreatorPage(arg, user);
   if (page === 'creator') return viewCreatorApply(user);
   // La caccia in corso e le tappe fatte appartengono all'account, non al telefono: se cambia l'account, si azzerano
@@ -4957,8 +4963,9 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>⏸️ Sospendi</b> toglie la pagina senza cancellare nulla; lo stato «Rifiutata» chiude la candidatura.</li>
 <li><b>Cambio città</b>: il creator non può cambiarla da solo. La richiesta compare nella sua scheda con «Approva» e «Rifiuta», e ti avvisa se in quella città c'è già un altro creator attivo.</li>
 <li><b>Follower</b>: il creator può indicare quanti ne ha su Instagram, TikTok, YouTube e Facebook (facoltativo, sono numeri suoi). Li vedi nella scheda, con il totale e i follower che ha su Ubi. Dopo aver visto uno screenshot delle sue statistiche spunta <b>Follower verificati ✓</b> e Salva: in pubblico compare «verificati da Ubi» al posto di «dichiarati dal creator». Se il creator cambia i numeri la verifica decade. I numeri sono pubblici solo se lo sceglie lui.</li>
+<li><b>Cruscotto del creator</b>: dalla sua pagina Creator tocca <b>📊 Il tuo cruscotto</b>. Vede follower su Ubi, visite alla pagina, nuovi iscritti arrivati dalla pagina e dai pin, aperture e sblocchi per ogni pin, e il link da copiare o condividere. Sono solo numeri, senza nomi né email: gli stessi che puoi mostrare a un brand.</li>
 <li>Le collaborazioni a pagamento si segnalano con l'icona <b>ADV</b> del pin. Nelle note scrivi quello che ti serve: le vedi solo tu.</li></ol>
-<p class="small">Il creator vede la pagina pubblica con foto, presentazione, social, pin e «Segui» con i follower. Il cruscotto con i numeri non c'è ancora.</p></details>
+<p class="small">Il creator vede la pagina pubblica con foto, presentazione, social, pin e «Segui» con i follower, e il suo cruscotto con i numeri.</p></details>
 
 <details><summary>5e · Scrittori e case editrici</summary>
 <p>Uno scrittore (o una casa editrice) ha un <b>negozio gratuito</b> e lascia davanti alle librerie dei <b>pin con un breve video</b> e il link a un estratto del libro. Primo caso: Giunti.</p>
@@ -6936,6 +6943,7 @@ async function viewCreatorApply(user) {
     app.innerHTML = `${intro}${shareBox(mine.status === 'attivo' ? mine.slug : '')}<div class="card center"><p style="font-size:40px;margin:0">${st[0]}</p><h2>${st[1]}</h2>
       <p>${T2('Inviata il', 'Sent on')} ${new Date(mine.created_at).toLocaleDateString(LOC)}</p>
       <p class="muted small">${mine.status === 'attivo' ? T2('Il tuo spazio creator è attivo: la tua pagina pubblica è pronta.', 'Your creator space is active: your public page is ready.') : T2('Ti contattiamo noi per telefono o WhatsApp.', 'We will contact you.')}</p></div>
+      ${mine.status === 'attivo' ? `<a class="btn full" style="margin-bottom:8px" href="#/creator-pannello">📊 ${T2('Il tuo cruscotto', 'Your dashboard')}</a>` : ''}
       ${mine.status === 'attivo' && mine.slug ? `<a class="btn full accent" style="background:var(--accent);margin-bottom:8px" href="#/creator/${esc(mine.slug)}">👁 ${T2('Vedi la tua pagina pubblica', 'See your public page')}</a>` : ''}
       ${mine.status === 'attivo' ? `<div class="card"><h3>👥 ${T2('I tuoi follower', 'Your followers')}${mine.followers_verified ? ' ✓' : ''}</h3>${followersForm(mine.followers || {}, mine.followers_public)}<div id="fwm2"></div><button class="full ghost" id="fwsave" type="button">${T2('Salva i follower', 'Save followers')}</button>${mine.followers_verified ? `<p class="small muted">${T2('Verificati dall\'amministrazione. Se cambi i numeri la verifica decade.', 'Verified by the admin. Changing the numbers removes the verification.')}</p>` : ''}</div>` : ''}
       ${mine.status === 'attivo' ? `<div class="card"><h3>📍 ${T2('Città', 'City')}: ${esc(mine.city || '—')}</h3>
@@ -6989,12 +6997,43 @@ async function viewCreatorApply(user) {
     } catch (err) { msg($('#cm'), errText(err)); b.disabled = false; }
   };
 }
+async function viewCreatorPanel(user) {
+  if (!user) { setPending('#/creator-pannello'); return viewLogin('', 'login'); }
+  app.innerHTML = '<p class="muted center">Carico…</p>';
+  let st, mine; try { mine = await B.creatorMine(); st = mine && mine.status === 'attivo' ? await B.creatorStats() : null; } catch (err) { app.innerHTML = `<div class="msg err">${esc(errText(err))}<br>Hai lanciato su Supabase 20261205170000_creator_cruscotto.sql?</div>`; return; }
+  if (!st) { app.innerHTML = `<div class="card center"><h2>${T2('Cruscotto non disponibile', 'Dashboard not available')}</h2><p class="muted">${T2('Si attiva quando l\'amministrazione attiva il tuo spazio creator.', 'It turns on when the admin activates your creator space.')}</p><a class="btn" href="#/creator">${T2('Vai a Creator', 'Go to Creator')}</a></div>`; return; }
+  const n = (x) => fmtN(Number(x || 0));
+  const pins = st.pins || [];
+  const tot = (k) => pins.reduce((a, r) => a + Number(r[k] || 0), 0);
+  const url = `${location.origin}${location.pathname}#/creator/${mine.slug}`;
+  const tile = (v, l) => `<div class="card center" style="margin:0"><div style="font-size:28px;font-weight:800">${n(v)}</div><div class="small muted">${l}</div></div>`;
+  app.innerHTML = `<h1>📊 ${T2('Il tuo cruscotto', 'Your dashboard')}</h1>
+    <p class="muted small">${esc(mine.nickname)} · <a href="#/creator/${esc(mine.slug)}">${T2('la tua pagina pubblica', 'your public page')}</a></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${tile(st.followers, T2('follower su Ubi', 'followers on Ubi'))}${tile(st.visits_30, T2('visite alla tua pagina (30 giorni)', 'page visits (30 days)'))}
+      ${tile(st.page_signups, T2('nuovi iscritti dalla tua pagina', 'new sign-ups from your page'))}${tile(tot('iscritti'), T2('nuovi iscritti dai tuoi pin', 'new sign-ups from your pins'))}
+      ${tile(tot('aperture'), T2('aperture dei link dei tuoi pin', 'pin link opens'))}${tile(tot('sblocchi'), T2('sblocchi da altre persone', 'unlocks by others'))}</div>
+    <p class="small muted">${T2('Visite in tutto:', 'Total visits:')} ${n(st.visits_total)}. ${T2('Un nuovo iscritto è contato quando si registra entro 2 giorni dopo aver aperto il tuo link. Sono solo numeri: non vedi nomi né email.', 'A new sign-up is counted when someone registers within 2 days of opening your link. Numbers only: no names or emails.')}</p>
+    <div class="card"><h3>📤 ${T2('Porta più gente', 'Bring more people')}</h3><p class="small muted">${T2('Metti questo link nella bio dei tuoi social.', 'Put this link in your social bios.')}</p>
+      <input readonly id="cplink" value="${esc(url)}"><button class="full ghost" id="cpcopy" type="button" style="margin:6px 0">📋 ${T2('Copia il link', 'Copy link')}</button>
+      ${socialButtons(url, T2('Seguimi su Ubi: i miei luoghi da scoprire sul posto.', 'Follow me on Ubi: my places to discover on site.'))}</div>
+    <h2>${T2('I tuoi pin', 'Your pins')}</h2>
+    ${pins.length ? `<div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>Pin</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Iscritti', 'Sign-ups')}</th></tr>
+      ${pins.map((r) => `<tr><td><a href="#/c/${esc(r.slug)}">${esc(r.title)}</a></td><td>${n(r.aperture)}</td><td>${n(r.sblocchi)}</td><td>${n(r.iscritti)}</td></tr>`).join('')}</table></div>`
+      : `<p class="muted">${T2('Non hai ancora pin pubblici. Lascia il primo dalla home: qui vedrai quante persone lo aprono.', 'You have no public pins yet. Leave the first one from the home screen.')}</p>`}
+    <p class="center"><a href="#/creator">← Creator</a> · <a href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></p>`;
+  bindSocials(app);
+  $('#cpcopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cpcopy').textContent = '✓ ' + T2('Copiato', 'Copied'); } catch { $('#cplink').select(); } };
+}
+
 async function viewCreatorPage(slug, user) {
   app.innerHTML = '<p class="muted center">Carico…</p>';
   let c, pins = [], fi = { followers: 0, following: false };
   try { c = await B.creatorPublic(slug); if (c && user) { pins = await B.authorPins(c.user_id).catch(() => []); fi = await B.followInfo(c.user_id).catch(() => fi); } } catch (err) { app.innerHTML = `<div class="msg err">${errText(err)}</div>`; return; }
   if (!c) { app.innerHTML = '<div class="card center"><h2>Pagina non disponibile</h2><p class="muted">Questo spazio creator non esiste o non è ancora attivo.</p><a class="btn" href="#/">Torna alla mappa</a></div>'; return; }
   const me = user && user.id === c.user_id;
+  if (!me) { try { const k = 'ubi_cv_' + c.slug; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); B.trackCreatorVisit(c.slug); } } catch { /* */ } }
+  if (!user && !store.get('ubi_from_pin')) store.set('ubi_from_pin', 'creator:' + c.slug);   // per il cruscotto: iscritti arrivati dalla pagina del creator
   const links = [c.website && ['🌐 ' + hostOf(c.website), c.website], ...Object.entries(c.socials || {}).filter(([, u]) => /^https?:\/\//.test(u || '')).map(([k, u]) => ['↗ ' + k, u])].filter(Boolean)
     .filter(([, u]) => /^https?:\/\//.test(u));
   const photo = c.photo_url ? `<img src="${esc(c.photo_url)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover">` : `<div class="avatar" style="width:110px;height:110px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:44px;border-radius:50%;background:#e4ded4">⭐</div>`;
