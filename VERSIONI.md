@@ -49,7 +49,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.155 | 03/12/2026 | 6c85cef | Idee: nuove schede Ristoranti, Negozi, Garden e fioristi |
 | v.156 | 05/12/2026 | 8c4bc5e | FAQ: ogni pin ha il suo link diretto (cosa succede quando lo si apre) |
 | v.157 | 05/12/2026 | 4a23953 | Nuova icona sulla mappa «ADV» (contenuto sponsorizzato), selezionabile nel pin |
-| v.158 | 05/12/2026 | (da registrare) | Creator: candidatura dalla home e scheda Creator in amministrazione per attivare lo spazio |
+| v.158 | 05/12/2026 | b1fa7a2 | Creator: candidatura dalla home e scheda Creator in amministrazione per attivare lo spazio |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
