@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051148';
+import { CONFIG } from './config.js?v=202612051154';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051148';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051154';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.157';
+const APP_VERSION = 'v.158';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -453,6 +453,11 @@ async function supabaseBackend() {
       return rows.map((r) => ({ ...r, portrait_url: urls[r.portrait_path] || null, works: (r.works || []).map((w) => ({ ...w, url: urls[w.path] || null })) }));
     },
     async adminArtRequestSet(id, patch) { must(await sb.from('artist_requests').update(patch).eq('id', id)); },
+    // Creator: candidatura e attivazione dello spazio (tabella creators)
+    async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
+    async creatorSend(d) { const u = await B.user(); must(await sb.from('creators').insert({ ...d, user_id: u.id })); },
+    async adminCreators() { return must(await sb.from('creators').select('*').order('created_at', { ascending: false })) || []; },
+    async adminCreatorSet(id, patch) { must(await sb.from('creators').update(patch).eq('id', id)); },
     // Copia la caccia con tutte le tappe (stesse foto, testi, indizi e risposte), spostata di dlat/dlng.
     // Le foto vengono copiate nella cartella del nuovo pin, così chi gioca la copia le può vedere.
     async duplicateHunt(id, { title, dlat, dlng }) {
@@ -951,6 +956,10 @@ function demoBackend() {
     },
     async adminArtRequests() { return [...(db.requests || [])].reverse(); },
     async adminArtRequestSet(id, patch) { Object.assign((db.requests || []).find((r) => r.id === id) || {}, patch); save(); },
+    async creatorMine() { return (db.creators || []).find((r) => r.user_id === db.user?.id) || null; },
+    async creatorSend(d) { (db.creators = db.creators || []).push({ ...d, id: crypto.randomUUID(), user_id: db.user.id, status: 'nuova', created_at: new Date().toISOString() }); save(); },
+    async adminCreators() { return [...(db.creators || [])].reverse(); },
+    async adminCreatorSet(id, patch) { Object.assign((db.creators || []).find((r) => r.id === id) || {}, patch); save(); },
     async listHunts() { return (db.hunts || []).filter((h) => h.owner_id === db.user?.id); },
     async getHunt(id) { return (db.hunts || []).find((h) => h.id === id) || null; },
     async createHunt(h) { const x = { id: crypto.randomUUID(), owner_id: db.user.id, created_at: new Date().toISOString(), ...h }; (db.hunts = db.hunts || []).push(x); save(); return x; },
@@ -1243,6 +1252,7 @@ async function routeInner() {
   const user = await B.user();
   if (page === 'artista' && arg) return viewArtist(arg, user);
   if (page === 'arte' && arg === 'candidati') return viewArtApply(user);
+  if (page === 'creator') return viewCreatorApply(user);
   // La caccia in corso e le tappe fatte appartengono all'account, non al telefono: se cambia l'account, si azzerano
   if (user && store.get('ubi_hunt_uid') !== user.id) {
     store.set('ubi_hunt_focus', null);
@@ -1804,6 +1814,7 @@ async function viewHome(user, prof) {
     <a href="#/montagna" class="btn ghost full montagna-btn" style="margin-top:8px">🏔️ Montagna · radioamatori e SOS LoRa</a>
     <a href="#/eventi" class="btn ghost full eventi-btn" style="margin-top:8px">🎉 Eventi · matrimoni e occasioni speciali</a>
     <a href="#/arte" class="btn full artbtn" style="margin-top:10px">🎨 Ubi Arte · ${T2('mostre a cielo aperto', 'open-air exhibitions')}</a><div id="myart"></div>
+    <a href="#/creator" class="btn ghost full" style="margin-top:8px">⭐ Creator · ${T2('presentati e porta i tuoi follower su Ubi', 'introduce yourself and bring your followers to Ubi')}</a>
     <div id="adminrow" hidden>${ADMIN_LINKS}</div><div id="cashrow"></div>
     <div id="adslot" style="margin-top:10px"></div>
     <a href="#/dating" class="btn full datingbtn" style="margin-top:10px">💗 Ubi Dating · incontra chi ama i tuoi luoghi</a>
@@ -3688,7 +3699,7 @@ const bizContacts = (topic = 'Ubi per la mia attività') => `<div class="bizcont
 const PDF_ICON = '<svg class="pdfi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#e53935"/><path d="M15 2v5h5" fill="#ffcdd2"/><text x="13" y="18" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff" font-family="sans-serif">PDF</text></svg>';
 // Video tutorial (cartella /video): un pulsante «▶️ Guarda come funziona» per servizio
 const ADMIN_LINKS = `<div class="card adminbox"><b>🛠️ Area amministratore</b> <span class="muted small">(la vedi solo tu)</span>
-  <div class="admtabs" style="margin-top:8px"><a class="btn ghost" href="#/admin/guida">📘 Guida</a><a class="btn ghost" href="#/admin/negozi">🏪 Negozi</a><a class="btn ghost" href="#/admin/nfc">🏷️ NFC</a><a class="btn ghost" href="#/admin/arte">🎨 Arte</a><a class="btn ghost" href="#/admin/banner">📣 Banner</a><a class="btn ghost" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ghost" href="#/admin/pin">📊 Pin</a><a class="btn ghost" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ghost" href="#/admin/segnalazioni">🚩 Segnalazioni</a></div></div>`;
+  <div class="admtabs" style="margin-top:8px"><a class="btn ghost" href="#/admin/guida">📘 Guida</a><a class="btn ghost" href="#/admin/negozi">🏪 Negozi</a><a class="btn ghost" href="#/admin/nfc">🏷️ NFC</a><a class="btn ghost" href="#/admin/arte">🎨 Arte</a><a class="btn ghost" href="#/admin/creator">⭐ Creator</a><a class="btn ghost" href="#/admin/banner">📣 Banner</a><a class="btn ghost" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ghost" href="#/admin/pin">📊 Pin</a><a class="btn ghost" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ghost" href="#/admin/segnalazioni">🚩 Segnalazioni</a></div></div>`;
 const VIDEOS = {
   pin: { f: 'video/Ubi-tutorial-come-si-apre-un-pin.mp4', s: 20 },
   campagne: { f: 'video/Ubi-tutorial-campagne-regalo.mp4', s: 42 },
@@ -4311,9 +4322,9 @@ async function viewAdmin(tab) {
   if (!(await B.isAdmin())) { app.innerHTML = '<div class="card center">Pagina riservata all\'amministratore. <a href="#/">Torna a Ubi</a></div>'; return; }
   if (tab === 'biglietti') return adminCardsPrint(location.hash.split('/')[3]);
   if (tab === 'segnalazioni') return adminReportsPage();
-  const t = ['iscritti', 'curiosita', 'pin', 'negozi', 'guida', 'nfc', 'arte'].includes(tab) ? tab : 'banner';
+  const t = ['iscritti', 'curiosita', 'pin', 'negozi', 'guida', 'nfc', 'arte', 'creator'].includes(tab) ? tab : 'banner';
   app.innerHTML = `<h1>⚙️ Amministrazione</h1>
-    <div class="admtabs"><a class="btn ${t === 'banner' ? 'on' : 'ghost'}" href="#/admin/banner">📣 Banner</a><a class="btn ${t === 'iscritti' ? 'on' : 'ghost'}" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ${t === 'pin' ? 'on' : 'ghost'}" href="#/admin/pin">📊 Pin</a><a class="btn ${t === 'curiosita' ? 'on' : 'ghost'}" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ${t === 'negozi' ? 'on' : 'ghost'}" href="#/admin/negozi">🏪 Negozi</a><a class="btn ${t === 'guida' ? 'on' : 'ghost'}" href="#/admin/guida">📘 Guida</a><a class="btn ${t === 'nfc' ? 'on' : 'ghost'}" href="#/admin/nfc">🏷️ NFC</a><a class="btn ${t === 'arte' ? 'on' : 'ghost'}" href="#/admin/arte">🎨 Arte</a></div>
+    <div class="admtabs"><a class="btn ${t === 'banner' ? 'on' : 'ghost'}" href="#/admin/banner">📣 Banner</a><a class="btn ${t === 'iscritti' ? 'on' : 'ghost'}" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ${t === 'pin' ? 'on' : 'ghost'}" href="#/admin/pin">📊 Pin</a><a class="btn ${t === 'curiosita' ? 'on' : 'ghost'}" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ${t === 'negozi' ? 'on' : 'ghost'}" href="#/admin/negozi">🏪 Negozi</a><a class="btn ${t === 'guida' ? 'on' : 'ghost'}" href="#/admin/guida">📘 Guida</a><a class="btn ${t === 'nfc' ? 'on' : 'ghost'}" href="#/admin/nfc">🏷️ NFC</a><a class="btn ${t === 'arte' ? 'on' : 'ghost'}" href="#/admin/arte">🎨 Arte</a><a class="btn ${t === 'creator' ? 'on' : 'ghost'}" href="#/admin/creator">⭐ Creator</a></div>
     <div id="adm" style="margin-top:12px"><p class="muted center">Carico…</p></div>
     <p class="center"><a href="#/">Torna a Ubi</a></p>`;
   if (t === 'iscritti') return adminUsersTab($('#adm'));
@@ -4323,6 +4334,7 @@ async function viewAdmin(tab) {
   if (t === 'guida') { $('#adm').innerHTML = ADMIN_GUIDE; return; }
   if (t === 'nfc') return adminNfcTab($('#adm'));
   if (t === 'arte') return adminArtTab($('#adm'));
+  if (t === 'creator') return adminCreatorTab($('#adm'));
   return adminAdsTab($('#adm'));
 }
 // ---------- NFC: adesivi (P..) e card (C..) con destinazione modificabile e tocchi contati ----------
@@ -5897,6 +5909,11 @@ const FAQ_GUIDE = [
       <li>Nelle <b>cacce al tesoro</b> le tappe dal secondo in poi restano bloccate finché non si sblocca la precedente.</li>
     </ol>
     <p><b>A cosa serve:</b> il link e il QR si possono stampare su un cartello, un volantino o una brochure, oppure scrivere su una card NFC: chi li usa arriva proprio a quel pin. Ubi conta quanti si iscrivono arrivando da un link (lo vede l'amministrazione).</p>`],
+  ['⭐ Sei un creator? Come presentarti', `<ol>
+    <li>In home tocca <b>⭐ Creator</b> e compila la presentazione: chi sei, di cosa ti occupi, i tuoi social e cosa vorresti fare con Ubi.</li>
+    <li>Spunta le <b>condizioni per i creator</b>: i contenuti sono tuoi, le collaborazioni pagate o in cambio di omaggi si segnalano con l'icona <b>ADV</b> (la scegli in <i>Icona sulla mappa</i> quando crei il pin), non si usano i dati degli utenti.</li>
+    <li>La tua candidatura arriva all'amministrazione di Ubi, che ti contatta e <b>attiva il tuo spazio</b>. Finché non è attivato non è pubblico nulla.</li>
+    <li>Nella stessa pagina vedi in che stato è la tua candidatura.</li></ol>`],
   ['5 · Sblocca un contenuto', `<ol>
     <li>Apri il link (o tocca il cerchio sulla mappa).</li>
     <li>Vedi il titolo, l'indizio, la mappa e <b>quanti metri mancano</b>. <b>Indicazioni per arrivarci</b> apre il navigatore.</li>
@@ -6851,6 +6868,98 @@ async function adminArtRequestsBox(box, reloadAll) {
         await B.adminArtRequestSet(r.id, { status: 'accettata', notes: r.notes });
         msg(out, `✓ Artista creato (privato). Prima di renderlo pubblico serve l'autorizzazione firmata.`, 'ok'); setTimeout(reloadAll, 1200);
       } catch (err) { msg(out, errText(err)); b.disabled = false; b.textContent = "🎨 Crea l'artista"; }
+    };
+  });
+}
+
+
+// ---------- Creator: chi crea contenuti (food blogger e altri) si presenta; l'amministrazione attiva lo spazio
+const CREATOR_KINDS = { food: 'Food blogger', viaggi: 'Viaggi', musica: 'Musica', sport: 'Sport e benessere', arte: 'Arte e fotografia', altro: 'Altro' };
+const CREATOR_STATUS = { nuova: ['🆕', 'Candidatura ricevuta'], contattato: ['📞', 'Ti abbiamo contattato'], attivo: ['✅', 'Spazio attivo'], sospeso: ['⏸️', 'Spazio sospeso'], rifiutata: ['✕', 'Non adatta per ora'] };
+async function viewCreatorApply(user) {
+  const intro = `<h1>⭐ ${T2('Creator su Ubi', 'Creators on Ubi')}</h1>
+    <p>${T2('Lasci i tuoi contenuti nei luoghi: chi ti segue li sblocca sul posto. Presentati: se sei adatto ti attiviamo il tuo spazio.', 'Leave your content in places: your followers unlock it on site. Introduce yourself: if it fits, we activate your space.')}</p>`;
+  if (!user) {
+    app.innerHTML = `${intro}<div class="card"><ul class="small"><li>${T2('Pin con i tuoi video e consigli nei luoghi giusti', 'Pins with your videos and tips in the right places')}</li><li>${T2('Link e QR per ogni pin da mettere nei tuoi post', 'A link and QR for each pin')}</li><li>${T2('Il tuo spazio lo attiva l\'amministrazione di Ubi', 'Ubi staff activates your space')}</li></ul>
+      <button class="full accent" id="clog">${T2('Registrati e presentati', 'Sign up and apply')}</button><p class="muted small center">${T2('Ubi è gratis.', 'Ubi is free.')}</p></div>`;
+    $('#clog').onclick = () => { setPending('#/creator'); viewLogin('', 'signup'); };
+    return;
+  }
+  if (!(await ensureProfile())) { setPending('#/creator'); return viewConsent(); }
+  const mine = await B.creatorMine();
+  if (mine) {
+    const st = CREATOR_STATUS[mine.status] || CREATOR_STATUS.nuova;
+    app.innerHTML = `${intro}<div class="card center"><p style="font-size:40px;margin:0">${st[0]}</p><h2>${st[1]}</h2>
+      <p>${T2('Inviata il', 'Sent on')} ${new Date(mine.created_at).toLocaleDateString(LOC)}</p>
+      <p class="muted small">${mine.status === 'attivo' ? T2('Il tuo spazio creator è attivo. Quando sarà pronta la tua pagina pubblica ti avvisiamo.', 'Your creator space is active.') : T2('Ti contattiamo noi per telefono o WhatsApp.', 'We will contact you.')}</p></div>
+      <a class="btn ghost full" href="#/">← ${T2('Torna alla mappa', 'Back to the map')}</a>`;
+    return;
+  }
+  const prof = await B.profile().catch(() => null);
+  const f = (id, label, ph = '', type = 'text', val = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" maxlength="200" placeholder="${esc(ph)}" value="${esc(val)}">`;
+  app.innerHTML = `${intro}
+    <div class="card"><h3>👤 ${T2('Chi sei', 'About you')}</h3>
+      ${f('cn', T2('Nome e cognome', 'Full name') + ' *', 'Es. Maria Rossi', 'text', prof?.display_name || '')}${f('cnn', T2('Il nome con cui ti conoscono', 'Your public name') + ' *', 'Es. Maria in cucina')}
+      <label for="ck">${T2('Di cosa ti occupi', 'What you do')}</label><select id="ck">${Object.entries(CREATOR_KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+      ${f('cc', T2('Città', 'City'), 'Es. Trieste')}</div>
+    <div class="card"><h3>📞 ${T2('Contatti e social', 'Contacts and socials')}</h3>
+      ${f('cph', T2('Telefono o WhatsApp', 'Phone or WhatsApp') + ' *', '+39 …', 'tel')}${f('ce', 'Email', '', 'email', user.email || '')}
+      ${f('cw', T2('Sito o blog', 'Website or blog'), 'https://…', 'url')}${f('cig', 'Instagram', 'https://instagram.com/…', 'url')}${f('ctt', 'TikTok', 'https://tiktok.com/@…', 'url')}${f('cyt', 'YouTube', 'https://youtube.com/…', 'url')}${f('cfb', 'Facebook', 'https://facebook.com/…', 'url')}</div>
+    <div class="card"><h3>✍️ ${T2('Raccontaci', 'Tell us')}</h3>
+      <label for="cb">${T2('Chi sei e cosa vorresti fare con Ubi', 'Who you are and what you want to do with Ubi')} *</label><textarea id="cb" rows="5" maxlength="1500" placeholder="${T2('Di cosa parli, dove, quanti ti seguono, che luoghi vorresti collegare ai tuoi contenuti.', 'What you cover, where, your audience, the places you want to connect.')}"></textarea></div>
+    <div class="card"><h3>📜 ${T2('Condizioni per i creator', 'Creator terms')}</h3>
+      <ul class="small"><li>${T2('I contenuti che pubblichi sono tuoi o hai il diritto di usarli.', 'The content you publish is yours or you have the right to use it.')}</li>
+        <li>${T2('Le collaborazioni pagate o in cambio di omaggi si segnalano con l\'icona <b>ADV</b> sul pin.', 'Paid or gifted collaborations are flagged with the <b>ADV</b> icon on the pin.')}</li>
+        <li>${T2('Non usi i dati degli utenti di Ubi per altri scopi.', 'You do not use the data of Ubi users for other purposes.')}</li>
+        <li>${T2('L\'amministrazione può sospendere lo spazio se le regole non vengono rispettate.', 'Ubi may suspend your space if the rules are not respected.')}</li></ul>
+      <label class="inline"><input type="checkbox" id="cterms"> ${T2('Accetto le condizioni e segnalerò con ADV le collaborazioni pagate', 'I accept the terms and will flag paid collaborations with ADV')}</label>
+      <label class="inline"><input type="checkbox" id="ccons"> ${T2('Acconsento al trattamento dei miei dati per essere ricontattato', 'I agree to be contacted')} (<a href="privacy.html" target="_blank">${T2('informativa', 'privacy')}</a>)</label>
+      <p class="muted small">${T2('Lo spazio lo attiva l\'amministrazione di Ubi: nulla è pubblico finché non lo attiviamo.', 'Nothing is public until we activate it.')}</p>
+      <div id="cm"></div><button class="full accent" id="csend">📨 ${T2('Invia la candidatura', 'Send application')}</button></div>
+    <a class="btn ghost full" href="#/">← ${T2('Torna alla mappa', 'Back to the map')}</a>`;
+  $('#csend').onclick = async () => {
+    const v = (id) => $(id).value.trim();
+    if (v('#cn').length < 2) return msg($('#cm'), T2('Scrivi nome e cognome.', 'Write your name.'));
+    if (v('#cnn').length < 2) return msg($('#cm'), T2('Scrivi il nome con cui ti conoscono.', 'Write your public name.'));
+    if (v('#cph').replace(/\D/g, '').length < 6) return msg($('#cm'), T2('Scrivi un telefono: ti contattiamo lì.', 'Write a phone number.'));
+    if (v('#cb').length < 20) return msg($('#cm'), T2('Scrivi qualche riga su di te.', 'Write a few lines about you.'));
+    if (!$('#cterms').checked || !$('#ccons').checked) return msg($('#cm'), T2('Spunta le due caselle per inviare.', 'Tick both boxes.'));
+    const socials = {}; [['instagram', '#cig'], ['tiktok', '#ctt'], ['youtube', '#cyt'], ['facebook', '#cfb']].forEach(([k, id]) => { if (v(id)) socials[k] = v(id); });
+    for (const u of [...Object.values(socials), v('#cw')]) if (u && !/^https:\/\//.test(u)) return msg($('#cm'), T2('I link devono iniziare con https://', 'Links must start with https://'));
+    const b = $('#csend'); b.disabled = true;
+    try {
+      await B.creatorSend({ name: v('#cn'), nickname: v('#cnn'), kind: $('#ck').value, city: v('#cc') || null, email: v('#ce') || null, phone: v('#cph'), website: v('#cw') || null, socials, bio: v('#cb'), consent: true, adv_ack: true, terms: 'v1' });
+      viewCreatorApply(user);
+    } catch (err) { msg($('#cm'), errText(err)); b.disabled = false; }
+  };
+}
+async function adminCreatorTab(box) {
+  let list = []; try { list = await B.adminCreators(); } catch { box.innerHTML = '<div class="msg info small">Creator: esegui il SQL 20261205120000_creator.sql.</div>'; return; }
+  const nuove = list.filter((r) => r.status === 'nuova').length;
+  const wa = (ph) => 'https://wa.me/' + ph.replace(/\D/g, '').replace(/^(?!39)(\d{9,10})$/, '39$1');
+  const slugOf = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'creator';
+  box.innerHTML = `<div class="card"><h3>⭐ Creator ${nuove ? `<span class="msg info small" style="display:inline;padding:2px 8px">${nuove} nuove</span>` : ''}</h3>
+    <p class="small muted">Arrivano dalla home → <a href="#/creator">Creator · presentati</a>. «Attiva lo spazio» lo rende operativo; «Sospendi» lo toglie senza cancellare nulla.</p>
+    ${list.length ? list.map((r) => `<div class="card" style="margin:8px 0" data-id="${esc(r.id)}"><b>${esc(r.nickname)}</b> <span class="small muted">· ${esc(r.name)}</span>
+      <div class="small muted">${esc(CREATOR_KINDS[r.kind] || '')}${r.city ? ' · ' + esc(r.city) : ''} · ${new Date(r.created_at).toLocaleDateString(LOC)}${r.slug ? ' · /' + esc(r.slug) : ''}</div>
+      <p class="small">${esc(r.bio)}</p>
+      <div class="row small" style="flex-wrap:wrap;gap:6px"><a class="btn ghost" href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a><a class="btn ghost" href="${wa(r.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>${r.email ? `<a class="btn ghost" href="mailto:${esc(r.email)}">✉️ Email</a>` : ''}
+        ${[['sito', r.website], ...Object.entries(r.socials || {})].filter(([, u]) => u).map(([k, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)} ↗</a>`).join('')}</div>
+      <label>Stato</label><select data-a="st">${Object.entries(CREATOR_STATUS).map(([k, [e, n]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>
+      <label>Note (solo per te)</label><textarea data-a="nt" rows="2">${esc(r.notes || '')}</textarea>
+      <div class="row"><button class="ghost" data-a="save">Salva</button><button data-a="on">✅ Attiva lo spazio</button><button class="ghost" data-a="off">⏸️ Sospendi</button></div><div class="rqm"></div></div>`).join('') : '<p class="muted small">Ancora nessuna candidatura.</p>'}</div>`;
+  box.querySelectorAll('[data-id]').forEach((c) => {
+    const r = list.find((x) => x.id === c.dataset.id); const out = c.querySelector('.rqm'); const notes = () => c.querySelector('[data-a="nt"]').value.trim() || null;
+    const done = (m) => { msg(out, m, 'ok'); setTimeout(() => adminCreatorTab(box), 900); };
+    c.querySelector('[data-a="save"]').onclick = async () => { try { await B.adminCreatorSet(r.id, { status: c.querySelector('[data-a="st"]').value, notes: notes() }); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
+    c.querySelector('[data-a="off"]').onclick = async () => { try { await B.adminCreatorSet(r.id, { status: 'sospeso', notes: notes() }); done('Spazio sospeso ✓'); } catch (err) { msg(out, errText(err)); } };
+    c.querySelector('[data-a="on"]').onclick = async () => {
+      const base = r.slug || slugOf(r.nickname); let lastErr = null;
+      for (let i = 0; i < 3; i++) {
+        const slug = i ? base.slice(0, 33) + '-' + Math.random().toString(36).slice(2, 5) : base;
+        try { await B.adminCreatorSet(r.id, { status: 'attivo', slug, activated_at: r.activated_at || new Date().toISOString(), notes: notes() }); return done(`✓ Spazio attivo: /${slug}`); } catch (err) { lastErr = err; }
+      }
+      msg(out, errText(lastErr));
     };
   });
 }
