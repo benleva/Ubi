@@ -47,6 +47,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.153 | 03/12/2026 | f9591ef | Guide: voce per scrittori e case editrici (FAQ e guida admin 5e) |
 | v.154 | 03/12/2026 | a577dc6 | Idee: nuova scheda «Scrittori» (libro davanti alla libreria, video e anteprima) |
 | v.155 | 03/12/2026 | 6c85cef | Idee: nuove schede Ristoranti, Negozi, Garden e fioristi |
+| v.156 | 05/12/2026 | (da registrare) | FAQ: ogni pin ha il suo link diretto (cosa succede quando lo si apre) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

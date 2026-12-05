@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612032025';
+import { CONFIG } from './config.js?v=202612051141';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612032025';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051141';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.155';
+const APP_VERSION = 'v.156';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5887,6 +5887,16 @@ const FAQ_GUIDE = [
     <li>Se il pin è riservato, chi non è tra i destinatari non vede nulla del contenuto: trova solo un invito a scoprire Ubi.</li>
     <li>Se hai scelto <i>Persone scelte</i>, chi riceve il link deve accedere a Ubi <b>con la stessa email</b> che hai indicato.</li>
     <li>Se c'è una password, comunicala a parte (o lasciala come indovinello!).</li></ol>`],
+  ['🔗 Ogni pin ha il suo link diretto', `<p>Ogni pin ha un <b>indirizzo suo e permanente</b>, che non cambia: <b>ubipin.it/#/c/</b> seguito da un codice. È il link che si copia con <b>📤 Condividi questo pin</b>, ed è anche quello nascosto nel <b>QR</b> dell'immagine del pin.</p>
+    <p><b>Cosa succede quando qualcuno lo apre</b></p>
+    <ol>
+      <li>Arriva <b>direttamente a quel pin</b>, senza cercarlo sulla mappa: vede il titolo e l'indizio.</li>
+      <li><b>Aprire il link non sblocca il contenuto.</b> Per vederlo bisogna essere sul posto, entro la distanza indicata nella pagina. Da lontano Ubi mostra quanto manca. Fanno eccezione le capsule del tempo e i pin che l'autore ha scelto di aprire da ovunque.</li>
+      <li>Chi non è ancora iscritto vede la pagina di iscrizione e, dopo averla completata, torna a quel pin.</li>
+      <li>Se il pin è riservato (<i>Persone scelte</i> o <i>Solo io</i>), chi non è tra i destinatari non vede il contenuto. Se il pin è stato rimosso, compare un avviso.</li>
+      <li>Nelle <b>cacce al tesoro</b> le tappe dal secondo in poi restano bloccate finché non si sblocca la precedente.</li>
+    </ol>
+    <p><b>A cosa serve:</b> il link e il QR si possono stampare su un cartello, un volantino o una brochure, oppure scrivere su una card NFC: chi li usa arriva proprio a quel pin. Ubi conta quanti si iscrivono arrivando da un link (lo vede l'amministrazione).</p>`],
   ['5 · Sblocca un contenuto', `<ol>
     <li>Apri il link (o tocca il cerchio sulla mappa).</li>
     <li>Vedi il titolo, l'indizio, la mappa e <b>quanti metri mancano</b>. <b>Indicazioni per arrivarci</b> apre il navigatore.</li>
