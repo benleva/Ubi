@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051242';
+import { CONFIG } from './config.js?v=202612051252';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051242';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051252';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.166';
+const APP_VERSION = 'v.167';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1827,7 +1827,7 @@ async function viewHome(user, prof) {
     <a href="#/montagna" class="btn ghost full montagna-btn" style="margin-top:8px">🏔️ Montagna · radioamatori e SOS LoRa</a>
     <a href="#/eventi" class="btn ghost full eventi-btn" style="margin-top:8px">🎉 Eventi · matrimoni e occasioni speciali</a>
     <a href="#/arte" class="btn full artbtn" style="margin-top:10px">🎨 Ubi Arte · ${T2('mostre a cielo aperto', 'open-air exhibitions')}</a><div id="myart"></div>
-    <a href="#/creator" class="btn ghost full" style="margin-top:8px">⭐ Creator · ${T2('presentati e porta i tuoi follower su Ubi', 'introduce yourself and bring your followers to Ubi')}</a>
+    <a href="#/creator" id="crbtn" class="btn ghost full" style="margin-top:8px">⭐ Creator · ${T2('presentati e porta i tuoi follower su Ubi', 'introduce yourself and bring your followers to Ubi')}</a>
     <div id="adminrow" hidden>${ADMIN_LINKS}</div><div id="cashrow"></div>
     <div id="adslot" style="margin-top:10px"></div>
     <a href="#/dating" class="btn full datingbtn" style="margin-top:10px">💗 Ubi Dating · incontra chi ama i tuoi luoghi</a>
@@ -1846,6 +1846,9 @@ async function viewHome(user, prof) {
     el.innerHTML = `<p class="muted small stats-line">📍 <b>${s.total.toLocaleString('it-IT')}</b> contenuti su Ubi in tutto il mondo${newBadge}</p>`;
   }).catch(() => {});
   bindInvite(app);
+  B.creatorMine().then((m) => { const b = $('#crbtn'); if (!b || !m) return;
+    if (m.status === 'attivo') { b.href = '#/creator-pannello'; b.className = 'btn full'; b.textContent = '⭐ ' + T2('Area creator', 'Creator area'); }
+    else if (m.status !== 'rifiutata') b.textContent = '⭐ ' + T2('Creator · stato della tua candidatura', 'Creator · your application status'); }).catch(() => {});
   B.myArtists().then((l) => { const b = $('#myart'); if (b && l.length) b.innerHTML = l.map((a) => `<a class="btn ghost full" style="margin-top:8px" href="#/arte-pannello/${esc(a.slug)}">📊 ${esc(a.name)} · ${T2('pannello', 'dashboard')}</a>`).join(''); }).catch(() => {});
   drawAdSlot($('#adslot'));
   B.myGifts().then((gs) => {

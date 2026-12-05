@@ -58,6 +58,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.164 | 05/12/2026 | 9fab637 | Creator: città modificabile dall'admin, cambio città su richiesta con approvazione, link alla propria pagina; guida admin aggiornata |
 | v.165 | 05/12/2026 | 84bc7ed | Creator: follower dichiarati sui social (facoltativi, pubblici se il creator vuole), verifica dell'admin |
 | v.166 | 05/12/2026 | a91a200 | Creator: cruscotto con numeri (follower, visite, iscritti, pin); corretto il conteggio iscritti dalla pagina di artisti e creator |
+| v.167 | 05/12/2026 | (da registrare) | Home: per i creator attivi il pulsante diventa «Area creator» (cruscotto) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
