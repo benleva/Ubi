@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051220';
+import { CONFIG } from './config.js?v=202612051224';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051220';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051224';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.163';
+const APP_VERSION = 'v.164';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -454,8 +454,9 @@ async function supabaseBackend() {
     },
     async adminArtRequestSet(id, patch) { must(await sb.from('artist_requests').update(patch).eq('id', id)); },
     // Creator: candidatura e attivazione dello spazio (tabella creators)
-    async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
+    async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug,city,city_request').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
     async creatorSend(d) { const u = await B.user(); must(await sb.from('creators').insert({ ...d, user_id: u.id })); },
+    async creatorCityRequest(c) { must(await sb.rpc('creator_city_request', { p_city: c })); },
     async creatorPublic(slug) { return (must(await sb.rpc('creator_public', { p_slug: slug })) || [])[0] || null; },
     async adminCreators() { return must(await sb.from('creators').select('*').order('created_at', { ascending: false })) || []; },
     async adminCreatorSet(id, patch) { must(await sb.from('creators').update(patch).eq('id', id)); },
@@ -959,6 +960,7 @@ function demoBackend() {
     async adminArtRequestSet(id, patch) { Object.assign((db.requests || []).find((r) => r.id === id) || {}, patch); save(); },
     async creatorMine() { return (db.creators || []).find((r) => r.user_id === db.user?.id) || null; },
     async creatorSend(d) { (db.creators = db.creators || []).push({ ...d, id: crypto.randomUUID(), user_id: db.user.id, status: 'nuova', created_at: new Date().toISOString() }); save(); },
+    async creatorCityRequest(c) { const r = (db.creators || []).find((x) => x.user_id === db.user?.id && x.status === 'attivo'); if (!r) throw new Error('Il tuo spazio creator non è attivo'); r.city_request = c; r.city_request_at = new Date().toISOString(); save(); },
     async creatorPublic(slug) { const r = (db.creators || []).find((x) => x.slug === String(slug).toLowerCase() && x.status === 'attivo'); return r ? { user_id: r.user_id, nickname: r.nickname, kind: r.kind, city: r.city, website: r.website, socials: r.socials, bio: r.bio, photo_url: r.photo_url || null, slug: r.slug } : null; },
     async adminCreators() { return [...(db.creators || [])].reverse(); },
     async adminCreatorSet(id, patch) { Object.assign((db.creators || []).find((r) => r.id === id) || {}, patch); save(); },
@@ -4861,6 +4863,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <tr><td>📊 Pin</td><td>Aperture del link, sblocchi, nuovi iscritti (con % di conversione) e codici premio per ogni pin pubblico o di caccia</td></tr>
 <tr><td>🗺️ Curiosità</td><td>Pin pronti dei comuni (testi + foto libere da Wikimedia)</td></tr>
 <tr><td>🏪 Negozi</td><td>Clienti business: Cassa, catalogo, campagne regalo, biglietti, partner</td></tr>
+<tr><td>⭐ Creator</td><td>Candidature dei creator: contatti, foto, città, attivazione della pagina pubblica, richieste di cambio città</td></tr>
 <tr><td>🚩 Segnalazioni</td><td>Pin e profili segnalati dagli utenti: apri, valuta e tocca «Gestita». Se un utente ha più segnalazioni aperte lo vedi subito</td></tr></table>
 <p class="small">Se una scheda dice che manca qualcosa, quasi sempre manca un pezzo di SQL su Supabase (sezione 8).</p></details>
 
@@ -4944,6 +4947,16 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>Ingresso</b>: sulla mappa compare da solo il cartello «🖼️ Ingresso mostra», 20 m prima dell'opera 1; porta alla presentazione.</li>
 <li><b>📰 Kit stampa</b>: nella scheda dell'artista, il link alla sua cartella stampa. Avviso <b>©</b> dell'artista automatico su opere, pagine e anteprima.</li>
 <li><b>Pannello dell'artista</b>: sblocchi per mostra e per opera, commenti, recensioni pubbliche, nuovi iscritti, clic su social e shop, opere dal vivo, «Scarica la tabella per Excel».</li></ol></details>
+<details><summary>5f · Creator</summary>
+<p>Un creator (food blogger, viaggi, musica, sport…) si presenta dalla home con <b>⭐ Creator</b>. La candidatura <b>non genera email</b>: la trovi in <b>Admin → ⭐ Creator</b>, dove un numero accanto al titolo conta le candidature nuove e le richieste di cambio città.</p>
+<ol><li><b>Leggi la scheda</b>: telefono, WhatsApp, email, social e presentazione. Contatta il creator.</li>
+<li><b>Foto</b>: scegli il file e tocca <b>Salva</b>. <b>Città</b>: puoi correggerla tu in ogni momento (poi <b>Salva</b>).</li>
+<li><b>✅ Attiva lo spazio</b>: nasce la pagina pubblica <b>ubipin.it/#/creator/nome</b>. Usa <b>👁 Pagina pubblica</b> per vederla e <b>📋 Copia il link</b> per darla al creator, che la mette nella bio dei social.</li>
+<li><b>⏸️ Sospendi</b> toglie la pagina senza cancellare nulla; lo stato «Rifiutata» chiude la candidatura.</li>
+<li><b>Cambio città</b>: il creator non può cambiarla da solo. La richiesta compare nella sua scheda con «Approva» e «Rifiuta», e ti avvisa se in quella città c'è già un altro creator attivo.</li>
+<li>Le collaborazioni a pagamento si segnalano con l'icona <b>ADV</b> del pin. Nelle note scrivi quello che ti serve: le vedi solo tu.</li></ol>
+<p class="small">Il creator vede la pagina pubblica con foto, presentazione, social, pin e «Segui» con i follower. Il cruscotto con i numeri non c'è ancora.</p></details>
+
 <details><summary>5e · Scrittori e case editrici</summary>
 <p>Uno scrittore (o una casa editrice) ha un <b>negozio gratuito</b> e lascia davanti alle librerie dei <b>pin con un breve video</b> e il link a un estratto del libro. Primo caso: Giunti.</p>
 <ol><li><b>🏪 Negozi</b> → crea il negozio dello scrittore o della casa editrice (logo e nome) e dagli il link della Cassa, come negli altri negozi.</li>
@@ -6849,7 +6862,7 @@ async function viewArtApply(user) {
 }
 async function adminArtRequestsBox(box, reloadAll) {
   let list = []; try { list = await B.adminArtRequests(); } catch { box.innerHTML = '<div class="msg info small">Candidature: esegui il SQL 20261122110000_arte_candidature.sql.</div>'; return; }
-  const nuove = list.filter((r) => r.status === 'nuova').length;
+  const nuove = list.filter((r) => r.status === 'nuova' || r.city_request).length;
   const wa = (ph) => 'https://wa.me/' + ph.replace(/\D/g, '').replace(/^(?!39)(\d{9,10})$/, '39$1');
   box.innerHTML = `<div class="card"><h3>📝 Candidature degli artisti ${nuove ? `<span class="msg info small" style="display:inline;padding:2px 8px">${nuove} nuove</span>` : ''}</h3>
     <p class="small muted">Arrivano dalla pagina <a href="#/arte/candidati">Ubi Arte → Proponi la tua mostra</a>.</p>
@@ -6905,8 +6918,14 @@ async function viewCreatorApply(user) {
     const st = CREATOR_STATUS[mine.status] || CREATOR_STATUS.nuova;
     app.innerHTML = `${intro}${shareBox(mine.status === 'attivo' ? mine.slug : '')}<div class="card center"><p style="font-size:40px;margin:0">${st[0]}</p><h2>${st[1]}</h2>
       <p>${T2('Inviata il', 'Sent on')} ${new Date(mine.created_at).toLocaleDateString(LOC)}</p>
-      <p class="muted small">${mine.status === 'attivo' ? T2('Il tuo spazio creator è attivo. Quando sarà pronta la tua pagina pubblica ti avvisiamo.', 'Your creator space is active.') : T2('Ti contattiamo noi per telefono o WhatsApp.', 'We will contact you.')}</p></div>
+      <p class="muted small">${mine.status === 'attivo' ? T2('Il tuo spazio creator è attivo: la tua pagina pubblica è pronta.', 'Your creator space is active: your public page is ready.') : T2('Ti contattiamo noi per telefono o WhatsApp.', 'We will contact you.')}</p></div>
+      ${mine.status === 'attivo' && mine.slug ? `<a class="btn full accent" style="background:var(--accent);margin-bottom:8px" href="#/creator/${esc(mine.slug)}">👁 ${T2('Vedi la tua pagina pubblica', 'See your public page')}</a>` : ''}
+      ${mine.status === 'attivo' ? `<div class="card"><h3>📍 ${T2('Città', 'City')}: ${esc(mine.city || '—')}</h3>
+        ${mine.city_request ? `<p class="small">${T2('Hai chiesto di passare a', 'You asked to switch to')} <b>${esc(mine.city_request)}</b>. ${T2('Aspetta la risposta dell\'amministrazione.', 'Wait for the admin reply.')}</p>`
+        : `<p class="small muted">${T2('Se cambi città l\'amministrazione deve approvare, perché potrebbe esserci già un creator in quella città.', 'If you change city the admin must approve, as there may already be a creator there.')}</p>
+        <input id="ccity" maxlength="60" placeholder="${T2('Nuova città', 'New city')}"><div id="ccm"></div><button class="full ghost" id="ccsend" type="button">${T2('Chiedi il cambio città', 'Request city change')}</button>`}</div>` : ''}
       <a class="btn ghost full" href="#/">← ${T2('Torna alla mappa', 'Back to the map')}</a>`;
+    if ($('#ccsend')) $('#ccsend').onclick = async () => { const v = $('#ccity').value.trim(); if (v.length < 2) return msg($('#ccm'), T2('Scrivi la città', 'Enter the city')); try { await B.creatorCityRequest(v); viewCreatorApply(user); } catch (err) { msg($('#ccm'), errText(err)); } };
     after();
     return;
   }
@@ -6996,6 +7015,10 @@ async function adminCreatorTab(box) {
       <p class="small">${esc(r.bio)}</p>
       <div class="row small" style="flex-wrap:wrap;gap:6px"><a class="btn ghost" href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a><a class="btn ghost" href="${wa(r.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>${r.email ? `<a class="btn ghost" href="mailto:${esc(r.email)}">✉️ Email</a>` : ''}
         ${[['sito', r.website], ...Object.entries(r.socials || {})].filter(([, u]) => u).map(([k, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)} ↗</a>`).join('')}</div>
+      ${r.city_request ? `<div class="msg info small"><b>📍 Richiesta cambio città</b>: da «${esc(r.city || '—')}» a <b>${esc(r.city_request)}</b> (${new Date(r.city_request_at).toLocaleDateString(LOC)})
+        ${(() => { const o = list.filter((x) => x.id !== r.id && x.status === 'attivo' && (x.city || '').trim().toLowerCase() === r.city_request.trim().toLowerCase()); return o.length ? `<br>⚠️ In quella città c'è già: ${o.map((x) => esc(x.nickname)).join(', ')}` : '<br>✓ Nessun altro creator attivo in quella città'; })()}
+        <div class="row" style="margin-top:6px"><button type="button" data-a="cok">✅ Approva</button><button type="button" class="ghost" data-a="cno">✖ Rifiuta</button></div></div>` : ''}
+      <label>Città</label><input data-a="city" maxlength="60" value="${esc(r.city || '')}">
       <label>Foto del creator</label>${r.photo_url ? `<img src="${esc(r.photo_url)}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;display:block" alt="">` : ''}<input type="file" data-a="ph" accept="image/*">
       ${r.status === 'attivo' && r.slug ? `<a class="btn ghost" href="#/creator/${esc(r.slug)}">👁 Pagina pubblica</a> <button class="ghost" data-a="cp" type="button">📋 Copia il link</button>` : ''}
       <label>Stato</label><select data-a="st">${Object.entries(CREATOR_STATUS).map(([k, [e, n]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>
@@ -7004,8 +7027,11 @@ async function adminCreatorTab(box) {
   box.querySelectorAll('[data-id]').forEach((c) => {
     const r = list.find((x) => x.id === c.dataset.id); const out = c.querySelector('.rqm'); const notes = () => c.querySelector('[data-a="nt"]').value.trim() || null;
     const done = (m) => { msg(out, m, 'ok'); setTimeout(() => adminCreatorTab(box), 900); };
+    const cok = c.querySelector('[data-a="cok"]'), cno = c.querySelector('[data-a="cno"]');
+    if (cok) cok.onclick = async () => { try { await B.adminCreatorSet(r.id, { city: r.city_request, city_request: null, city_request_at: null }); done('Città aggiornata ✓'); } catch (err) { msg(out, errText(err)); } };
+    if (cno) cno.onclick = async () => { try { await B.adminCreatorSet(r.id, { city_request: null, city_request_at: null }); done('Richiesta rifiutata ✓'); } catch (err) { msg(out, errText(err)); } };
     const cp = c.querySelector('[data-a="cp"]'); if (cp) cp.onclick = () => { navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/creator/${r.slug}`); msg(out, 'Link copiato ✓', 'ok'); };
-    c.querySelector('[data-a="save"]').onclick = async () => { try { const patch = { status: c.querySelector('[data-a="st"]').value, notes: notes() }; const fl = c.querySelector('[data-a="ph"]').files[0]; if (fl) patch.photo_url = await B.uploadAdMedia(await fitImage(fl, 600)); await B.adminCreatorSet(r.id, patch); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
+    c.querySelector('[data-a="save"]').onclick = async () => { try { const patch = { status: c.querySelector('[data-a="st"]').value, notes: notes(), city: c.querySelector('[data-a="city"]').value.trim() || null }; const fl = c.querySelector('[data-a="ph"]').files[0]; if (fl) patch.photo_url = await B.uploadAdMedia(await fitImage(fl, 600)); await B.adminCreatorSet(r.id, patch); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="off"]').onclick = async () => { try { await B.adminCreatorSet(r.id, { status: 'sospeso', notes: notes() }); done('Spazio sospeso ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="on"]').onclick = async () => {
       const base = r.slug || slugOf(r.nickname); let lastErr = null;
