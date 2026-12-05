@@ -386,8 +386,8 @@ body.dating .seg button.on { background: linear-gradient(90deg, #7b3fa0, #d94f9a
 .bizcta { margin-top: 20px; }
 
 /* Schede dell'amministrazione: vanno a capo, niente pulsanti tagliati */
-.admtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.admtabs .btn { padding: 10px 6px; font-size: 15px; text-align: center; white-space: nowrap; margin: 0; }
+.admtabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.admtabs .btn { padding: 10px 3px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; text-align: center; white-space: nowrap; margin: 0; }
 .admtabs .btn.on { background: var(--brand, #1f3a5f); color: #fff; }
 
 /* Pulsanti «Scarica il PDF» */

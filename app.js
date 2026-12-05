@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051209';
+import { CONFIG } from './config.js?v=202612051212';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051209';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051212';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.161';
+const APP_VERSION = 'v.162';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6890,9 +6890,14 @@ const CREATOR_STATUS = { nuova: ['🆕', 'Candidatura ricevuta'], contattato: ['
 async function viewCreatorApply(user) {
   const intro = `<h1>⭐ ${T2('Creator su Ubi', 'Creators on Ubi')}</h1>
     <p>${T2('Lasci i tuoi contenuti nei luoghi: chi ti segue li sblocca sul posto. Presentati: se sei adatto ti attiviamo il tuo spazio.', 'Leave your content in places: your followers unlock it on site. Introduce yourself: if it fits, we activate your space.')}</p>`;
+  const base = `${location.origin}${location.pathname}#/creator`;
+  const shareBox = (slug) => { const url = slug ? `${base}/${slug}` : base; const text = slug ? T2('Seguimi su Ubi: i miei luoghi da scoprire sul posto.', 'Follow me on Ubi: my places to discover on site.') : T2('Sei un creator? Su Ubi lasci i tuoi contenuti nei luoghi e chi ti segue li sblocca sul posto.', 'Are you a creator? On Ubi you leave your content in places and your followers unlock it on site.');
+    return `<div class="card"><h3>📤 ${slug ? T2('Condividi la tua pagina', 'Share your page') : T2('Condividi con altri creator', 'Share with other creators')}</h3>${socialButtons(url, text)}</div>`; };
+  const after = () => bindSocials(app);
   if (!user) {
-    app.innerHTML = `${intro}<div class="card"><ul class="small"><li>${T2('Pin con i tuoi video e consigli nei luoghi giusti', 'Pins with your videos and tips in the right places')}</li><li>${T2('Link e QR per ogni pin da mettere nei tuoi post', 'A link and QR for each pin')}</li><li>${T2('Il tuo spazio lo attiva l\'amministrazione di Ubi', 'Ubi staff activates your space')}</li></ul>
+    app.innerHTML = `${intro}${shareBox()}<div class="card"><ul class="small"><li>${T2('Pin con i tuoi video e consigli nei luoghi giusti', 'Pins with your videos and tips in the right places')}</li><li>${T2('Link e QR per ogni pin da mettere nei tuoi post', 'A link and QR for each pin')}</li><li>${T2('Il tuo spazio lo attiva l\'amministrazione di Ubi', 'Ubi staff activates your space')}</li></ul>
       <button class="full accent" id="clog">${T2('Registrati e presentati', 'Sign up and apply')}</button><p class="muted small center">${T2('Ubi è gratis.', 'Ubi is free.')}</p></div>`;
+    after();
     $('#clog').onclick = () => { setPending('#/creator'); viewLogin('', 'signup'); };
     return;
   }
@@ -6900,15 +6905,16 @@ async function viewCreatorApply(user) {
   const mine = await B.creatorMine();
   if (mine) {
     const st = CREATOR_STATUS[mine.status] || CREATOR_STATUS.nuova;
-    app.innerHTML = `${intro}<div class="card center"><p style="font-size:40px;margin:0">${st[0]}</p><h2>${st[1]}</h2>
+    app.innerHTML = `${intro}${shareBox(mine.status === 'attivo' ? mine.slug : '')}<div class="card center"><p style="font-size:40px;margin:0">${st[0]}</p><h2>${st[1]}</h2>
       <p>${T2('Inviata il', 'Sent on')} ${new Date(mine.created_at).toLocaleDateString(LOC)}</p>
       <p class="muted small">${mine.status === 'attivo' ? T2('Il tuo spazio creator è attivo. Quando sarà pronta la tua pagina pubblica ti avvisiamo.', 'Your creator space is active.') : T2('Ti contattiamo noi per telefono o WhatsApp.', 'We will contact you.')}</p></div>
       <a class="btn ghost full" href="#/">← ${T2('Torna alla mappa', 'Back to the map')}</a>`;
+    after();
     return;
   }
   const prof = await B.profile().catch(() => null);
   const f = (id, label, ph = '', type = 'text', val = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" maxlength="200" placeholder="${esc(ph)}" value="${esc(val)}">`;
-  app.innerHTML = `${intro}
+  app.innerHTML = `${intro}${shareBox()}
     <div class="card"><h3>👤 ${T2('Chi sei', 'About you')}</h3>
       ${f('cn', T2('Nome e cognome', 'Full name') + ' *', 'Es. Maria Rossi', 'text', prof?.display_name || '')}${f('cnn', T2('Il nome con cui ti conoscono', 'Your public name') + ' *', 'Es. Maria in cucina')}
       <label for="ck">${T2('Di cosa ti occupi', 'What you do')}</label><select id="ck">${Object.entries(CREATOR_KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
@@ -6928,6 +6934,7 @@ async function viewCreatorApply(user) {
       <p class="muted small">${T2('Lo spazio lo attiva l\'amministrazione di Ubi: nulla è pubblico finché non lo attiviamo.', 'Nothing is public until we activate it.')}</p>
       <div id="cm"></div><button class="full accent" id="csend">📨 ${T2('Invia la candidatura', 'Send application')}</button></div>
     <a class="btn ghost full" href="#/">← ${T2('Torna alla mappa', 'Back to the map')}</a>`;
+  after();
   $('#csend').onclick = async () => {
     const v = (id) => $(id).value.trim();
     if (v('#cn').length < 2) return msg($('#cm'), T2('Scrivi nome e cognome.', 'Write your name.'));
