@@ -63,6 +63,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.169 | 05/12/2026 | 493b0b7 | Negozi: grafici a 30 giorni e confronto tra campagne nella Cassa |
 | v.170 | 05/12/2026 | c73ec32 | Pin: visualizzazioni e sblocchi nella scheda, fiammella sui pin molto aperti, numeri sulla mappa per l'admin, classifica dei pin |
 | v.171 | 05/12/2026 | 4862edb | Condivisioni per canale: link con canale, conteggio aperture e tocchi, grafici per creator, negozi e amministrazione |
+| v.172 | 05/12/2026 | (da registrare) | Report mensile in PDF per creator e negozi (numeri, grafici, canali di condivisione) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

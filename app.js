@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051319';
+import { CONFIG } from './config.js?v=202612051323';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051319';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051323';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.171';
+const APP_VERSION = 'v.172';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3890,11 +3890,13 @@ async function viewCashier(token) {
         <div class="msg info small">${T2('Il catalogo è ancora vuoto: chiedi a Ubi di aggiungere gli articoli.', 'The catalogue is still empty: ask Ubi to add the items.')}</div></div>`}
       ${info.campaigns.length ? `<div class="card"><h2>📊 ${T2('Numeri', 'Numbers')}</h2>${info.campaigns.map((c) => `<p><b>${themeOf(c.theme).e} ${esc(c.title)}</b><br>
         <span class="small">${c.kind === 'omaggio' ? `${T2('Biglietti', 'Cards')}: ${c.total} · ${T2('attivati', 'activated')}: ${c.claimed} · ` : `${T2('Venduti', 'Sold')}: ${c.total} · `}${T2('regalati ad altri', 'given to others')}: ${c.gifted} · ${T2('aperti', 'opened')}: ${c.unlocked} · ${T2('ritirati', 'collected')}: <b>${c.redeemed}</b>${c.redeemed_gifted ? ` (${c.redeemed_gifted} ${T2('da chi l\'ha ricevuto in regalo', 'by gift recipients')})` : ''}</span></p>`).join('')}</div>` : ''}
+      <button class="full ghost" id="crep" type="button" style="margin:8px 0">📄 ${T2('Report mensile (PDF)', 'Monthly report (PDF)')}</button>
       <div id="cseries"></div>
       <div id="cshares"></div>
       <div id="cstats"></div>
       ${videoBtn('cassa')}
       <p class="center small">${linked ? `<a href="#/">← ${T2('Torna a Ubi', 'Back to Ubi')}</a> · <a href="#" id="cunlink">${T2('Scollega dal mio account', 'Unlink from my account')}</a>` : `<a href="#" id="cexit">${T2('Esci dalla cassa', 'Leave the till')}</a>`}</p></div>`;
+    $('#crep').onclick = async () => { const b = $('#crep'); b.disabled = true; try { await cashierReport(token, pin, info.business); } catch (err) { alert(errText(err)); } b.disabled = false; };
     B.cashierShares(token, pin).then((r) => { const b = $('#cshares'); if (!b || !r || r.status !== 'ok') return; if (!(r.channels || []).length) return;
       b.innerHTML = `<h2>📣 ${T2('Da dove arrivano le persone', 'Where people come from')}</h2><div class="card">${shareBars(r.channels)}</div>`; }).catch(() => {});
     B.cashierSeries(token, pin).then((sr) => {
@@ -5037,7 +5039,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>⏸️ Sospendi</b> toglie la pagina senza cancellare nulla; lo stato «Rifiutata» chiude la candidatura.</li>
 <li><b>Cambio città</b>: il creator non può cambiarla da solo. La richiesta compare nella sua scheda con «Approva» e «Rifiuta», e ti avvisa se in quella città c'è già un altro creator attivo.</li>
 <li><b>Follower</b>: il creator può indicare quanti ne ha su Instagram, TikTok, YouTube e Facebook (facoltativo, sono numeri suoi). Li vedi nella scheda, con il totale e i follower che ha su Ubi. Dopo aver visto uno screenshot delle sue statistiche spunta <b>Follower verificati ✓</b> e Salva: in pubblico compare «verificati da Ubi» al posto di «dichiarati dal creator». Se il creator cambia i numeri la verifica decade. I numeri sono pubblici solo se lo sceglie lui.</li>
-<li><b>Cruscotto del creator</b>: dalla sua pagina Creator tocca <b>📊 Il tuo cruscotto</b>. Vede follower su Ubi, visite alla pagina, nuovi iscritti arrivati dalla pagina e dai pin, aperture e sblocchi per ogni pin, i <b>grafici degli ultimi 30 giorni</b> (sblocchi, aperture, visite, nuovi follower, risposte: tocca il grafico per vedere il giorno) con la tabella giorno per giorno, una mini-curva per ogni pin e il link da copiare o condividere. Sono solo numeri, senza nomi né email: gli stessi che puoi mostrare a un brand.</li>
+<li><b>Cruscotto del creator</b>: dalla sua pagina Creator tocca <b>📊 Il tuo cruscotto</b>. Vede follower su Ubi, visite alla pagina, nuovi iscritti arrivati dalla pagina e dai pin, aperture e sblocchi per ogni pin, i <b>grafici degli ultimi 30 giorni</b> (sblocchi, aperture, visite, nuovi follower, risposte: tocca il grafico per vedere il giorno) con la tabella giorno per giorno, una mini-curva per ogni pin e il link da copiare o condividere. Il pulsante <b>📄 Report mensile (PDF)</b> (anche nella Cassa dei negozi) apre un foglio con numeri e grafici degli ultimi 30 giorni: tocca «Salva come PDF» e, dal menu di stampa del telefono, condividilo o salvalo, per mostrarlo a un brand. Sono solo numeri, senza nomi né email: gli stessi che puoi mostrare a un brand.</li>
 <li>Le collaborazioni a pagamento si segnalano con l'icona <b>ADV</b> del pin. Nelle note scrivi quello che ti serve: le vedi solo tu.</li></ol>
 <p class="small">Il creator vede la pagina pubblica con foto, presentazione, social, pin e «Segui» con i follower, e il suo cruscotto con i numeri.</p></details>
 
@@ -7143,6 +7145,46 @@ async function creatorCharts(box) {
   if (pins.length) { const ex = $('#cppins'); if (ex) pins.forEach((p) => { const cell = ex.querySelector(`[data-sp="${p.slug}"]`); if (cell) cell.innerHTML = spark(p.s || []); }); }
 }
 
+// ---------- Report mensile (stampa / salva PDF): creator e negozi ----------
+function showReport(title, sub, inner) {
+  document.querySelector('.repov')?.remove();
+  const ov = document.createElement('div'); ov.className = 'repov';
+  ov.innerHTML = `<div class="repbar noprint"><button type="button" class="ghost" id="repclose">← ${T2('Chiudi', 'Close')}</button><button type="button" class="accent" id="repprint">📄 ${T2('Salva come PDF', 'Save as PDF')}</button></div>
+    <div class="rep"><div class="rephead"><img src="icon-192.png" alt="" width="44" height="44"><div><div class="reptitle">${esc(title)}</div><div class="small muted">${sub}</div></div></div>${inner}
+    <p class="small muted repfoot">${T2('Numeri generati da Ubi (ubipin.it). Solo conteggi: nessun nome, email o dato personale degli utenti. Visite e aperture dei link si contano dal 28/11/2026, le condivisioni per canale dal 05/12/2026.', 'Numbers generated by Ubi (ubipin.it). Counts only: no names, emails or personal data. Visits and link opens are counted since 28/11/2026, shares by channel since 05/12/2026.')}</p></div>`;
+  document.body.append(ov); document.body.classList.add('repopen'); ov.scrollTop = 0;
+  const close = () => { ov.remove(); document.body.classList.remove('repopen'); };
+  ov.querySelector('#repclose').onclick = close;
+  ov.querySelector('#repprint').onclick = () => { try { window.print(); } catch { /* */ } };
+}
+const repKpi = (v, l) => `<div class="repkpi"><div class="repv">${fmtN(Number(v || 0))}</div><div class="small muted">${l}</div></div>`;
+function repChart(title, days, key, color) {
+  const vals = days.map((d) => Number(d[key] || 0)), tot = vals.reduce((a, b) => a + b, 0), c = lineSvg(vals, color);
+  const dl = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+  return `<div class="repbox"><div class="small"><b>${title}</b> · ${fmtN(tot)} ${T2('in 30 giorni', 'in 30 days')}</div>${c.svg}<div class="small muted" style="display:flex;justify-content:space-between;padding:0 8px"><span>${dl(days[0].d)}</span><span>${dl(days[days.length - 1].d)}</span></div></div>`;
+}
+async function creatorReport(mine) {
+  const [st, ser, sh] = await Promise.all([B.creatorStats(), B.creatorSeries(), B.creatorShares().catch(() => [])]);
+  const days = ser.days || [], pins = st.pins || [], tot = (k) => pins.reduce((a, r) => a + Number(r[k] || 0), 0);
+  const per = days.length ? `${new Date(days[0].d + 'T12:00:00').toLocaleDateString(LOC)} – ${new Date(days[days.length - 1].d + 'T12:00:00').toLocaleDateString(LOC)}` : '';
+  showReport(`${mine.nickname} · ${T2('Report su Ubi', 'Report on Ubi')}`, `${T2('Ultimi 30 giorni', 'Last 30 days')} · ${per}`, `
+    <div class="repkpis">${repKpi(st.followers, T2('follower su Ubi', 'followers on Ubi'))}${repKpi(st.visits_30, T2('visite alla pagina', 'page visits'))}${repKpi(Number(st.page_signups) + tot('iscritti'), T2('nuovi iscritti portati', 'new sign-ups brought'))}${repKpi(tot('aperture'), T2('aperture dei link dei pin', 'pin link opens'))}${repKpi(tot('sblocchi'), T2('pin sbloccati', 'pins unlocked'))}</div>
+    ${days.length > 1 ? repChart(T2('Sblocchi dei pin', 'Pin unlocks'), days, 'sblocchi', '#1f3a5f') + repChart(T2('Aperture dei link', 'Link opens'), days, 'aperture', '#e8743b') + repChart(T2('Visite alla pagina', 'Page visits'), days, 'visite', '#2f7d6d') : ''}
+    <h3>${T2('Da dove arrivano le persone', 'Where people come from')}</h3>${shareBars(sh)}
+    ${pins.length ? `<h3>${T2('I pin', 'Pins')}</h3><table class="tbl"><tr><th>Pin</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Iscritti', 'Sign-ups')}</th></tr>${pins.map((r) => `<tr><td>${esc(r.title)}</td><td>${fmtN(r.aperture)}</td><td>${fmtN(r.sblocchi)}</td><td>${fmtN(r.iscritti)}</td></tr>`).join('')}</table>` : ''}`);
+}
+async function cashierReport(token, pin, name) {
+  const [sr, sh] = await Promise.all([B.cashierSeries(token, pin), B.cashierShares(token, pin)]);
+  if (!sr || sr.status !== 'ok') throw new Error(T2('Numeri non disponibili.', 'Numbers not available.'));
+  const days = sr.days || [], sum = (k) => days.reduce((a, d) => a + Number(d[k] || 0), 0);
+  const per = days.length ? `${new Date(days[0].d + 'T12:00:00').toLocaleDateString(LOC)} – ${new Date(days[days.length - 1].d + 'T12:00:00').toLocaleDateString(LOC)}` : '';
+  showReport(`${name} · ${T2('Report su Ubi', 'Report on Ubi')}`, `${T2('Ultimi 30 giorni', 'Last 30 days')} · ${per}`, `
+    <div class="repkpis">${repKpi(sum('ritirati'), T2('regali ritirati in negozio', 'gifts collected in store'))}${repKpi(sum('sbloccati'), T2('regali sbloccati', 'gifts unlocked'))}${repKpi(sum('pin_sblocchi'), T2('pin sbloccati', 'pins unlocked'))}${repKpi(sum('aperture'), T2('aperture dei link', 'link opens'))}${repKpi(sum('iscritti'), T2('nuovi iscritti', 'new sign-ups'))}${repKpi(sum('nfc'), T2('tocchi NFC', 'NFC taps'))}</div>
+    ${days.length > 1 ? repChart(T2('Regali ritirati', 'Gifts collected'), days, 'ritirati', '#2f7d6d') + repChart(T2('Sblocchi dei pin', 'Pin unlocks'), days, 'pin_sblocchi', '#1f3a5f') + repChart(T2('Aperture dei link', 'Link opens'), days, 'aperture', '#e8743b') : ''}
+    ${(sr.campaigns || []).length ? `<h3>${T2('Confronto tra campagne', 'Campaign comparison')}</h3><table class="tbl"><tr><th>${T2('Campagna', 'Campaign')}</th><th>${T2('Regali', 'Gifts')}</th><th>${T2('Sbloccati', 'Unlocked')}</th><th>${T2('Ritirati', 'Redeemed')}</th><th>${T2('Ritiro', 'Rate')}</th></tr>${sr.campaigns.map((c) => `<tr><td>${esc(c.title)}</td><td>${c.totale}</td><td>${c.sbloccati}</td><td>${c.ritirati}</td><td>${c.totale ? Math.round((c.ritirati / c.totale) * 100) + '%' : '—'}</td></tr>`).join('')}</table>` : ''}
+    ${sh && sh.status === 'ok' && (sh.channels || []).length ? `<h3>${T2('Da dove arrivano le persone', 'Where people come from')}</h3>${shareBars(sh.channels)}` : ''}`);
+}
+
 async function viewCreatorPanel(user) {
   if (!user) { setPending('#/creator-pannello'); return viewLogin('', 'login'); }
   app.innerHTML = '<p class="muted center">Carico…</p>';
@@ -7160,6 +7202,7 @@ async function viewCreatorPanel(user) {
       ${tile(st.page_signups, T2('nuovi iscritti dalla tua pagina', 'new sign-ups from your page'))}${tile(tot('iscritti'), T2('nuovi iscritti dai tuoi pin', 'new sign-ups from your pins'))}
       ${tile(tot('aperture'), T2('aperture dei link dei tuoi pin', 'pin link opens'))}${tile(tot('sblocchi'), T2('sblocchi da altre persone', 'unlocks by others'))}</div>
     <p class="small muted">${T2('Visite in tutto:', 'Total visits:')} ${n(st.visits_total)}. ${T2('Un nuovo iscritto è contato quando si registra entro 2 giorni dopo aver aperto il tuo link. Sono solo numeri: non vedi nomi né email.', 'A new sign-up is counted when someone registers within 2 days of opening your link. Numbers only: no names or emails.')}</p>
+    <button class="full ghost" id="cprep" type="button" style="margin:8px 0">📄 ${T2('Report mensile (PDF)', 'Monthly report (PDF)')}</button>
     <div id="cpchart"></div>
     <div id="cpshares"></div>
     <div class="card"><h3>📤 ${T2('Porta più gente', 'Bring more people')}</h3><p class="small muted">${T2('Metti questo link nella bio dei tuoi social.', 'Put this link in your social bios.')}</p>
@@ -7171,6 +7214,7 @@ async function viewCreatorPanel(user) {
       : `<p class="muted">${T2('Non hai ancora pin pubblici. Lascia il primo dalla home: qui vedrai quante persone lo aprono.', 'You have no public pins yet. Leave the first one from the home screen.')}</p>`}
     <p class="center"><a href="#/creator">← Creator</a> · <a href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></p>`;
   bindSocials(app); creatorCharts($('#cpchart'));
+  $('#cprep').onclick = async () => { const b = $('#cprep'); b.disabled = true; try { await creatorReport(mine); } catch (err) { alert(errText(err)); } b.disabled = false; };
   B.creatorShares().then((ch) => { const b = $('#cpshares'); if (b) b.innerHTML = `<h2>📣 ${T2('Da dove arrivano le persone', 'Where people come from')}</h2><div class="card">${shareBars(ch)}</div>`; }).catch(() => {});
   $('#cpcopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cpcopy').textContent = '✓ ' + T2('Copiato', 'Copied'); } catch { $('#cplink').select(); } };
 }

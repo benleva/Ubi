@@ -612,3 +612,23 @@ body.vp-on { overflow: hidden; }
 /* numeri e fiammella sui pin della mappa */
 .pflame { position: absolute; top: -9px; right: -8px; font-size: 15px; line-height: 1; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
 .pcnt { position: absolute; top: 36px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 700; background: rgba(31,58,95,.92); color: #fff; padding: 1px 6px; border-radius: 9px; pointer-events: none; }
+
+/* report mensile: schermo intero a video, pagina A4 in stampa */
+.repov { position: fixed; inset: 0; z-index: 9999; background: #f6f3ee; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.repbar { position: sticky; top: 0; display: flex; gap: 8px; padding: 10px 14px; background: #1f3a5f; z-index: 2; }
+.repbar button { flex: 1; margin: 0; }
+.rep { max-width: 760px; margin: 0 auto; padding: 16px 16px 40px; background: #fff; }
+.rephead { display: flex; gap: 12px; align-items: center; border-bottom: 3px solid #e8743b; padding-bottom: 10px; margin-bottom: 12px; }
+.reptitle { font-size: 20px; font-weight: 800; color: #1f3a5f; }
+.repkpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.repkpi { border: 1px solid #e4ded4; border-radius: 10px; padding: 8px; text-align: center; }
+.repv { font-size: 26px; font-weight: 800; color: #1f3a5f; }
+.repbox { border: 1px solid #e4ded4; border-radius: 10px; padding: 8px; margin-bottom: 10px; break-inside: avoid; }
+.repfoot { margin-top: 18px; border-top: 1px solid #e4ded4; padding-top: 8px; }
+.rep h3 { margin: 16px 0 6px; color: #1f3a5f; }
+.rep .tbl, .rep .repbox { break-inside: avoid; }
+@media print {
+  body.repopen > *:not(.repov) { display: none !important; }
+  .repov { position: static !important; overflow: visible !important; background: #fff !important; }
+  .rep { max-width: none; padding: 0; }
+}
