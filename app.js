@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051257';
+import { CONFIG } from './config.js?v=202612051302';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051257';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051302';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.168';
+const APP_VERSION = 'v.169';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -292,6 +292,7 @@ async function supabaseBackend() {
     async giftAccept(t) { return must(await sb.rpc('gift_accept', { p_token: t })); },
     async giftTrees(b) { return must(await sb.rpc('map_gift_trees', { s: b.s, w: b.w, n: b.n, e: b.e })) || []; },
     async cashierInfo(t, pin) { return must(await sb.rpc('cashier_info', { p_token: t, p_pin: pin })); },
+    async cashierSeries(t, pin) { try { return must(await sb.rpc('cashier_series', { p_token: t, p_pin: pin })); } catch { return null; } },
     async cashierStats(t, pin) { try { return must(await sb.rpc('cashier_stats', { p_token: t, p_pin: pin })); } catch { return null; } },   // null se il database non è aggiornato
     async cashierCheck(t, pin, code, redeem = false) { return must(await sb.rpc('cashier_check', { p_token: t, p_pin: pin, p_code: code, p_redeem: redeem })); },
     async cashierExtend(t, pin, code, days) { return must(await sb.rpc('cashier_extend', { p_token: t, p_pin: pin, p_code: code, p_days: days })); },
@@ -3860,9 +3861,18 @@ async function viewCashier(token) {
         <div class="msg info small">${T2('Il catalogo è ancora vuoto: chiedi a Ubi di aggiungere gli articoli.', 'The catalogue is still empty: ask Ubi to add the items.')}</div></div>`}
       ${info.campaigns.length ? `<div class="card"><h2>📊 ${T2('Numeri', 'Numbers')}</h2>${info.campaigns.map((c) => `<p><b>${themeOf(c.theme).e} ${esc(c.title)}</b><br>
         <span class="small">${c.kind === 'omaggio' ? `${T2('Biglietti', 'Cards')}: ${c.total} · ${T2('attivati', 'activated')}: ${c.claimed} · ` : `${T2('Venduti', 'Sold')}: ${c.total} · `}${T2('regalati ad altri', 'given to others')}: ${c.gifted} · ${T2('aperti', 'opened')}: ${c.unlocked} · ${T2('ritirati', 'collected')}: <b>${c.redeemed}</b>${c.redeemed_gifted ? ` (${c.redeemed_gifted} ${T2('da chi l\'ha ricevuto in regalo', 'by gift recipients')})` : ''}</span></p>`).join('')}</div>` : ''}
+      <div id="cseries"></div>
       <div id="cstats"></div>
       ${videoBtn('cassa')}
       <p class="center small">${linked ? `<a href="#/">← ${T2('Torna a Ubi', 'Back to Ubi')}</a> · <a href="#" id="cunlink">${T2('Scollega dal mio account', 'Unlink from my account')}</a>` : `<a href="#" id="cexit">${T2('Esci dalla cassa', 'Leave the till')}</a>`}</p></div>`;
+    B.cashierSeries(token, pin).then((sr) => {
+      const box = $('#cseries'); if (!box || !sr || sr.status !== 'ok') return;
+      const days = sr.days || []; const any = days.some((d) => ['attivati', 'sbloccati', 'ritirati', 'pin_sblocchi', 'aperture', 'iscritti', 'nfc'].some((k) => +d[k]));
+      if (!any && !(sr.campaigns || []).length) return;
+      box.innerHTML = '<div id="cstrend"></div>' + ((sr.campaigns || []).length ? `<h2>🎁 ${T2('Confronto tra campagne', 'Campaign comparison')}</h2><div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>${T2('Campagna', 'Campaign')}</th><th>${T2('Regali', 'Gifts')}</th><th>${T2('Sbloccati', 'Unlocked')}</th><th>${T2('Ritirati', 'Redeemed')}</th><th>${T2('Ritiro', 'Rate')}</th></tr>
+        ${sr.campaigns.map((c) => `<tr><td>${esc(c.title)}</td><td>${c.totale}</td><td>${c.sbloccati}</td><td>${c.ritirati}</td><td>${c.totale ? Math.round((c.ritirati / c.totale) * 100) + '%' : '—'}</td></tr>`).join('')}</table><p class="small muted">${T2('«Ritiro» = regali ritirati in negozio su quelli emessi.', '«Rate» = gifts collected in store out of those issued.')}</p></div>` : '');
+      trendChart($('#cstrend'), days, [['ritirati', 'Regali ritirati', 'Gifts collected', '#2f7d6d'], ['sbloccati', 'Regali sbloccati', 'Gifts unlocked', '#1f3a5f'], ['attivati', 'Regali attivati', 'Gifts activated', '#6b4fa0'], ['pin_sblocchi', 'Sblocchi dei pin', 'Pin unlocks', '#e8743b'], ['aperture', 'Aperture dei link', 'Link opens', '#8a6d00'], ['iscritti', 'Nuovi iscritti', 'New sign-ups', '#b4472f'], ['nfc', 'Tocchi NFC', 'NFC taps', '#4a6fa5']]);
+    }).catch(() => {});
     // I numeri del negozio su Ubi: pin, nuovi iscritti, «Sei già cliente?», NFC (solo totali)
     B.cashierStats(token, pin).then((st) => {
       const box = $('#cstats'); if (!box || !st || st.status === 'error') return;
@@ -4232,6 +4242,9 @@ function demoGifts(getDb, save) {
       return Object.entries(db.nfc).sort().map(([code, t]) => ({ code, label: t.label, target: t.target || null, business_id: t.business_id || null, taps: (t.hits || []).length, taps30: (t.hits || []).filter((x) => x > m30).length, last_tap: (t.hits || []).length ? new Date(Math.max(...t.hits)).toISOString() : null })); },
     async adminNfcSave(t) { const db = getDb(); db.nfc = db.nfc || {}; const c = String(t.code).toUpperCase(); db.nfc[c] = { ...(db.nfc[c] || {}), label: t.label, target: t.target || null, business_id: t.business_id || null }; save(); },
     async adminNfcDelete(code) { const db = getDb(); delete (db.nfc || {})[code]; save(); },
+    async cashierSeries(t, pin) { const a = auth(t, pin); if (a.err) return { status: 'error', message: a.err }; const days = [];
+      for (let i = 29; i >= 0; i--) { const k = 29 - i; days.push({ d: new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), attivati: k % 4 === 0 ? 2 : 1, sbloccati: (k * 3) % 4, ritirati: (k * 5) % 3 + (k > 20 ? 1 : 0), pin_sblocchi: (k * 7) % 5, aperture: 5 + (k * 5) % 8, iscritti: k % 5 === 0 ? 1 : 0, nfc: (k * 2) % 6 }); }
+      return { status: 'ok', days, campaigns: D().camps.filter((c) => c.business_id === a.b.id).map((c) => { const st = stats(c); return { title: c.title, kind: c.kind, totale: st.total, attivati: st.claimed || 0, sbloccati: st.unlocked || 0, ritirati: st.redeemed || 0 }; }) }; },
     async cashierStats(t, pin) { const a = auth(t, pin); if (a.err) return { status: 'error', message: a.err }; const db = getDb();
       const cs = { abituali: 0, occasionali: 0, nuovi: 0, non_detto: 0 };
       Object.values(db.cust || {}).forEach((m) => { const x = m[a.b.id]; if (x) cs[{ abituale: 'abituali', occasionale: 'occasionali', nuovo: 'nuovi', nd: 'non_detto' }[x]]++; });
@@ -4886,6 +4899,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li>Facoltativi: telefono, link «Come acquistare», note solo per te.</li>
 <li>Scegli il <b>PIN della Cassa</b> (4–8 cifre) e premi <b>Salva</b>.</li>
 <li>Apri <b>🧾 Cassa → Copia link</b> e mandalo al negozio. Il PIN <b>a voce</b>, mai nello stesso messaggio.</li></ol>
+<p><b>📈 Grafici del negozio</b>: nella Cassa, sotto «Numeri», il negozio vede l'andamento degli ultimi 30 giorni (regali ritirati, sbloccati e attivati, sblocchi e aperture dei pin, nuovi iscritti, tocchi NFC; tocca il grafico per il giorno) e il <b>confronto tra campagne</b> con la percentuale di regali ritirati. Solo numeri, mai nomi o email dei clienti. Sono i dati da mostrare a un nuovo negozio o a uno sponsor.</p>
 <p><b>🔗 Cassa collegata all'account</b>: se il titolare (o un dipendente) ha un account Ubi, gli basta aprire il link della Cassa da loggato e mettere il PIN una volta: compare «🔗 Collega la Cassa al tuo account» → <b>Collega</b>. Da quel momento nella sua home (e nel profilo) c'è il pulsante verde <b>🧾 Cassa · nome negozio</b> e la Cassa si apre senza PIN. Nella scheda del negozio, sezione 🧾 Cassa, vedi gli <b>account collegati</b> con <b>✕ Scollega</b>. Se sospendi il negozio, il pulsante sparisce a tutti; cambiare il PIN non scollega nessuno. Chi non ha un account usa la Cassa come sempre, con link e PIN.</p>
 <table class="tbl"><tr><th>Comando</th><th>Cosa succede (non si cancella niente)</th></tr>
 <tr><td>☑️ Area riservata attiva</td><td>Tolta: la Cassa dice «servizio sospeso». I regali già dati restano apribili</td></tr>
@@ -7019,24 +7033,23 @@ function spark(vals, color = '#1f3a5f') {
   const w = 80, h = 22, mx = Math.max(1, ...vals), n = vals.length;
   return `<svg viewBox="0 0 ${w} ${h}" width="80" height="22" aria-hidden="true"><polyline points="${vals.map((v, i) => `${((w * i) / (n - 1)).toFixed(1)},${(h - 2 - ((h - 4) * v) / mx).toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
-async function creatorCharts(box) {
-  let ser; try { ser = await B.creatorSeries(); } catch { box.innerHTML = ''; return; }
-  const days = ser.days || []; if (days.length < 2) { box.innerHTML = ''; return; }
-  let cur = 'sblocchi';
+function trendChart(box, days, metrics) {
+  if (days.length < 2) { box.innerHTML = ''; return; }
+  let cur = metrics[0][0];
   const n = (x) => fmtN(Number(x || 0));
   const dl = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
   const draw = () => {
-    const m = CH_METRICS.find((x) => x[0] === cur), vals = days.map((d) => Number(d[cur] || 0)), tot = vals.reduce((a, b) => a + b, 0);
+    const m = metrics.find((x) => x[0] === cur), vals = days.map((d) => Number(d[cur] || 0)), tot = vals.reduce((a, b) => a + b, 0);
     const half = vals.slice(0, 15).reduce((a, b) => a + b, 0), last = vals.slice(15).reduce((a, b) => a + b, 0);
     const trend = half === 0 && last === 0 ? '' : half === 0 ? T2('in crescita rispetto alle due settimane prima', 'up on the previous two weeks') : `${last >= half ? '▲' : '▼'} ${Math.abs(Math.round(((last - half) / half) * 100))}% ${T2('rispetto alle 2 settimane prima', 'vs the previous 2 weeks')}`;
     const c = lineSvg(vals, m[3]);
     box.innerHTML = `<h2>📈 ${T2('Andamento (30 giorni)', 'Trend (30 days)')}</h2>
-      <div class="chips" role="tablist" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${CH_METRICS.map(([k, it, en]) => `<button type="button" class="${k === cur ? '' : 'ghost'} small" data-m="${k}" style="padding:6px 10px">${T2(it, en)}</button>`).join('')}</div>
+      <div class="chips" role="tablist" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${metrics.map(([k, it, en]) => `<button type="button" class="${k === cur ? '' : 'ghost'} small" data-m="${k}" style="padding:6px 10px">${T2(it, en)}</button>`).join('')}</div>
       <div class="card" style="padding:10px"><div class="small" id="chtip" style="min-height:20px"><b>${n(tot)}</b> ${T2(m[1].toLowerCase(), m[2].toLowerCase())} ${T2('negli ultimi 30 giorni', 'in the last 30 days')}${trend ? ` · <span class="muted">${trend}</span>` : ''}</div>
         <div id="chwrap">${c.svg}</div>
         <div class="small muted" style="display:flex;justify-content:space-between;padding:0 8px"><span>${dl(days[0].d)}</span><span>${dl(days[days.length - 1].d)}</span></div></div>
-      <details class="small"><summary>${T2('Vedi i numeri giorno per giorno', 'See the day-by-day numbers')}</summary><div style="overflow-x:auto"><table class="tbl"><tr><th>${T2('Giorno', 'Day')}</th>${CH_METRICS.map(([, it, en]) => `<th>${T2(it, en)}</th>`).join('')}</tr>
-        ${[...days].reverse().map((d) => `<tr><td>${dl(d.d)}</td>${CH_METRICS.map(([k]) => `<td>${d[k] || 0}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
+      <details class="small"><summary>${T2('Vedi i numeri giorno per giorno', 'See the day-by-day numbers')}</summary><div style="overflow-x:auto"><table class="tbl"><tr><th>${T2('Giorno', 'Day')}</th>${metrics.map(([, it, en]) => `<th>${T2(it, en)}</th>`).join('')}</tr>
+        ${[...days].reverse().map((d) => `<tr><td>${dl(d.d)}</td>${metrics.map(([k]) => `<td>${d[k] || 0}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
     box.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { cur = b.dataset.m; draw(); }; });
     const wrap = $('#chwrap'), tip = $('#chtip'), svg = wrap.querySelector('svg'), dot = wrap.querySelector('#chdot');
     const at = (ev) => { const r = svg.getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width) * 340, i = Math.max(0, Math.min(days.length - 1, Math.round(((x - 30) / (340 - 38)) * (days.length - 1))));
@@ -7044,6 +7057,10 @@ async function creatorCharts(box) {
     svg.addEventListener('pointermove', at); svg.addEventListener('pointerdown', at);
   };
   draw();
+}
+async function creatorCharts(box) {
+  let ser; try { ser = await B.creatorSeries(); } catch { box.innerHTML = ''; return; }
+  trendChart(box, ser.days || [], CH_METRICS);
   const pins = ser.pins || [];
   if (pins.length) { const ex = $('#cppins'); if (ex) pins.forEach((p) => { const cell = ex.querySelector(`[data-sp="${p.slug}"]`); if (cell) cell.innerHTML = spark(p.s || []); }); }
 }
