@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051154';
+import { CONFIG } from './config.js?v=202612051200';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051154';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051200';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.158';
+const APP_VERSION = 'v.159';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -456,6 +456,7 @@ async function supabaseBackend() {
     // Creator: candidatura e attivazione dello spazio (tabella creators)
     async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
     async creatorSend(d) { const u = await B.user(); must(await sb.from('creators').insert({ ...d, user_id: u.id })); },
+    async creatorPublic(slug) { return (must(await sb.rpc('creator_public', { p_slug: slug })) || [])[0] || null; },
     async adminCreators() { return must(await sb.from('creators').select('*').order('created_at', { ascending: false })) || []; },
     async adminCreatorSet(id, patch) { must(await sb.from('creators').update(patch).eq('id', id)); },
     // Copia la caccia con tutte le tappe (stesse foto, testi, indizi e risposte), spostata di dlat/dlng.
@@ -958,6 +959,7 @@ function demoBackend() {
     async adminArtRequestSet(id, patch) { Object.assign((db.requests || []).find((r) => r.id === id) || {}, patch); save(); },
     async creatorMine() { return (db.creators || []).find((r) => r.user_id === db.user?.id) || null; },
     async creatorSend(d) { (db.creators = db.creators || []).push({ ...d, id: crypto.randomUUID(), user_id: db.user.id, status: 'nuova', created_at: new Date().toISOString() }); save(); },
+    async creatorPublic(slug) { const r = (db.creators || []).find((x) => x.slug === String(slug).toLowerCase() && x.status === 'attivo'); return r ? { user_id: r.user_id, nickname: r.nickname, kind: r.kind, city: r.city, website: r.website, socials: r.socials, bio: r.bio, photo_url: r.photo_url || null, slug: r.slug } : null; },
     async adminCreators() { return [...(db.creators || [])].reverse(); },
     async adminCreatorSet(id, patch) { Object.assign((db.creators || []).find((r) => r.id === id) || {}, patch); save(); },
     async listHunts() { return (db.hunts || []).filter((h) => h.owner_id === db.user?.id); },
@@ -1252,6 +1254,7 @@ async function routeInner() {
   const user = await B.user();
   if (page === 'artista' && arg) return viewArtist(arg, user);
   if (page === 'arte' && arg === 'candidati') return viewArtApply(user);
+  if (page === 'creator' && arg) return viewCreatorPage(arg, user);
   if (page === 'creator') return viewCreatorApply(user);
   // La caccia in corso e le tappe fatte appartengono all'account, non al telefono: se cambia l'account, si azzerano
   if (user && store.get('ubi_hunt_uid') !== user.id) {
@@ -5913,7 +5916,8 @@ const FAQ_GUIDE = [
     <li>In home tocca <b>⭐ Creator</b> e compila la presentazione: chi sei, di cosa ti occupi, i tuoi social e cosa vorresti fare con Ubi.</li>
     <li>Spunta le <b>condizioni per i creator</b>: i contenuti sono tuoi, le collaborazioni pagate o in cambio di omaggi si segnalano con l'icona <b>ADV</b> (la scegli in <i>Icona sulla mappa</i> quando crei il pin), non si usano i dati degli utenti.</li>
     <li>La tua candidatura arriva all'amministrazione di Ubi, che ti contatta e <b>attiva il tuo spazio</b>. Finché non è attivato non è pubblico nulla.</li>
-    <li>Nella stessa pagina vedi in che stato è la tua candidatura.</li></ol>`],
+    <li>Nella stessa pagina vedi in che stato è la tua candidatura.</li>
+    <li>Quando il tuo spazio è attivo hai una <b>pagina pubblica</b> con foto, presentazione, social, i tuoi pin e il pulsante <b>Segui</b> (con i follower). L'amministrazione ti manda il link: lo metti nella bio dei tuoi social.</li></ol>`],
   ['5 · Sblocca un contenuto', `<ol>
     <li>Apri il link (o tocca il cerchio sulla mappa).</li>
     <li>Vedi il titolo, l'indizio, la mappa e <b>quanti metri mancano</b>. <b>Indicazioni per arrivarci</b> apre il navigatore.</li>
@@ -6850,6 +6854,8 @@ async function adminArtRequestsBox(box, reloadAll) {
       ${(r.works || []).length ? `<div class="artworks">${r.works.map((w) => `<figure>${w.url ? `<a href="${esc(w.url)}" target="_blank"><img src="${esc(w.url)}" alt=""></a>` : ''}<figcaption>${esc(w.title || '')}</figcaption></figure>`).join('')}</div>` : ''}
       <div class="row small" style="flex-wrap:wrap;gap:6px"><a class="btn ghost" href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a><a class="btn ghost" href="${wa(r.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>${r.email ? `<a class="btn ghost" href="mailto:${esc(r.email)}">✉️ Email</a>` : ''}
         ${[['sito', r.website], ...Object.entries(r.socials || {}), ['shop', r.shop_url]].filter(([, u]) => u).map(([k, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)} ↗</a>`).join('')}</div>
+      <label>Foto del creator</label>${r.photo_url ? `<img src="${esc(r.photo_url)}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;display:block" alt="">` : ''}<input type="file" data-a="ph" accept="image/*">
+      ${r.status === 'attivo' && r.slug ? `<a class="btn ghost" href="#/creator/${esc(r.slug)}">👁 Pagina pubblica</a> <button class="ghost" data-a="cp" type="button">📋 Copia il link</button>` : ''}
       <label>Stato</label><select data-a="st">${Object.entries(REQ_STATUS).map(([k, [e, n]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>
       <label>Note (solo per te)</label><textarea data-a="nt" rows="2">${esc(r.notes || '')}</textarea>
       <div class="row"><button class="ghost" data-a="save">Salva</button><button data-a="mk">🎨 Crea l'artista</button></div><div class="rqm"></div></div>`).join('') : '<p class="muted small">Ancora nessuna candidatura.</p>'}</div>`;
@@ -6933,6 +6939,41 @@ async function viewCreatorApply(user) {
     } catch (err) { msg($('#cm'), errText(err)); b.disabled = false; }
   };
 }
+async function viewCreatorPage(slug, user) {
+  app.innerHTML = '<p class="muted center">Carico…</p>';
+  let c, pins = [], fi = { followers: 0, following: false };
+  try { c = await B.creatorPublic(slug); if (c && user) { pins = await B.authorPins(c.user_id).catch(() => []); fi = await B.followInfo(c.user_id).catch(() => fi); } } catch (err) { app.innerHTML = `<div class="msg err">${errText(err)}</div>`; return; }
+  if (!c) { app.innerHTML = '<div class="card center"><h2>Pagina non disponibile</h2><p class="muted">Questo spazio creator non esiste o non è ancora attivo.</p><a class="btn" href="#/">Torna alla mappa</a></div>'; return; }
+  const me = user && user.id === c.user_id;
+  const links = [c.website && ['🌐 ' + hostOf(c.website), c.website], ...Object.entries(c.socials || {}).filter(([, u]) => /^https?:\/\//.test(u || '')).map(([k, u]) => ['↗ ' + k, u])].filter(Boolean)
+    .filter(([, u]) => /^https?:\/\//.test(u));
+  const photo = c.photo_url ? `<img src="${esc(c.photo_url)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover">` : `<div class="avatar" style="width:110px;height:110px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:44px;border-radius:50%;background:#e4ded4">⭐</div>`;
+  const fw = () => (fi.followers ? T2(`${fi.followers} follower`, `${fi.followers} followers`) : '');
+  app.innerHTML = `
+    <div class="card center profile">
+      ${photo}
+      <h1 style="margin-bottom:2px">${esc(c.nickname)}</h1>
+      <div><span class="msg info small" style="display:inline;padding:2px 10px">⭐ Creator · ${esc(CREATOR_KINDS[c.kind] || '')}</span></div>
+      <div class="small muted">${c.city ? esc(c.city) : ''}</div>
+      <div class="muted" id="fwc">${fw()}</div>
+      <p class="bio">${linkify(c.bio || '')}</p>
+      ${links.length ? `<div class="contacts">${links.map(([n, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('')}</div>` : ''}
+      ${me ? '' : user ? `<button class="full ${fi.following ? 'ghost' : 'accent'}" id="fwbtn" type="button" style="margin-top:8px">${fi.following ? '✓ ' + T2('Segui già', 'Following') : '➕ ' + T2('Segui', 'Follow')}</button><div id="fwm"></div>`
+        : `<a class="btn full accent" style="margin-top:8px;background:var(--accent)" href="#/login">➕ ${T2('Accedi per seguire', 'Sign in to follow')}</a>`}
+    </div>
+    <h2>${T2('I pin di', 'Pins by')} ${esc(c.nickname)}</h2>
+    ${!user ? `<p class="muted">${T2('Accedi o iscriviti (gratis) per vedere i suoi pin.', 'Sign in (free) to see its pins.')}</p>` : pins.length ? pins.map((p) => `<a class="card item pinrow" href="#/c/${esc(p.share_slug)}"><div class="ico">${badge(p.media_type)}</div>
+        <div><div class="t">${esc(p.title)}</div>${tagChips(p.tags)}</div></a>`).join('') : `<p class="muted">${T2('Nessun pin da mostrare per ora.', 'No pins to show yet.')}</p>`}
+    <p class="center"><a href="#/">Torna alla mappa</a></p>`;
+  if ($('#fwbtn')) $('#fwbtn').onclick = async () => {
+    const b = $('#fwbtn'), on = !fi.following; b.disabled = true;
+    try { await B.followSet(c.user_id, on); fi = { followers: Math.max(0, fi.followers + (on ? 1 : -1)), following: on };
+      b.className = 'full ' + (on ? 'ghost' : 'accent'); b.textContent = on ? '✓ ' + T2('Segui già', 'Following') : '➕ ' + T2('Segui', 'Follow'); $('#fwc').textContent = fw(); }
+    catch (err) { msg($('#fwm'), errText(err)); }
+    b.disabled = false;
+  };
+}
+
 async function adminCreatorTab(box) {
   let list = []; try { list = await B.adminCreators(); } catch { box.innerHTML = '<div class="msg info small">Creator: esegui il SQL 20261205120000_creator.sql.</div>'; return; }
   const nuove = list.filter((r) => r.status === 'nuova').length;
@@ -6951,7 +6992,8 @@ async function adminCreatorTab(box) {
   box.querySelectorAll('[data-id]').forEach((c) => {
     const r = list.find((x) => x.id === c.dataset.id); const out = c.querySelector('.rqm'); const notes = () => c.querySelector('[data-a="nt"]').value.trim() || null;
     const done = (m) => { msg(out, m, 'ok'); setTimeout(() => adminCreatorTab(box), 900); };
-    c.querySelector('[data-a="save"]').onclick = async () => { try { await B.adminCreatorSet(r.id, { status: c.querySelector('[data-a="st"]').value, notes: notes() }); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
+    const cp = c.querySelector('[data-a="cp"]'); if (cp) cp.onclick = () => { navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/creator/${r.slug}`); msg(out, 'Link copiato ✓', 'ok'); };
+    c.querySelector('[data-a="save"]').onclick = async () => { try { const patch = { status: c.querySelector('[data-a="st"]').value, notes: notes() }; const fl = c.querySelector('[data-a="ph"]').files[0]; if (fl) patch.photo_url = await B.uploadAdMedia(await fitImage(fl, 600)); await B.adminCreatorSet(r.id, patch); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="off"]').onclick = async () => { try { await B.adminCreatorSet(r.id, { status: 'sospeso', notes: notes() }); done('Spazio sospeso ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="on"]').onclick = async () => {
       const base = r.slug || slugOf(r.nickname); let lastErr = null;
