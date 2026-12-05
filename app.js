@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051329';
+import { CONFIG } from './config.js?v=202612051400';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051329';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051400';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.173';
+const APP_VERSION = 'v.174';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5422,22 +5422,25 @@ function reportPanel(box, kind, slug, user) {
 async function viewNews() {
   app.innerHTML = '<p class="muted center">Carico le novità…</p>';
   let list; try { list = await B.followFeed(); } catch (err) { app.innerHTML = `<div class="msg err">${errText(err)}</div>`; return; }
+  const prevSeen = +store.get('ubi_news_seen') || 0; let flt = 'all';
   store.set('ubi_news_seen', String(Date.now()));
   const draw = (pos) => {
-    const rows = list.map((c) => ({ ...c, d: pos ? distanceM(pos.lat, pos.lng, c.lat, c.lng) : null }));
+    const rows = list.filter((c) => flt === 'all' || (flt === 'fr' ? c.is_friend : !c.is_friend)).map((c) => ({ ...c, d: pos ? distanceM(pos.lat, pos.lng, c.lat, c.lng) : null, isNew: prevSeen && Date.parse(c.created_at) > prevSeen }));
     if (pos) rows.sort((a, b) => a.d - b.d);
     $('#nl').innerHTML = rows.length ? rows.map((c) => `<a class="card item pinrow" href="#/c/${esc(c.share_slug)}"><div class="ico">${badge(c.media_type)}</div>
-      <div><div class="t">${esc(c.title)}</div><div class="meta">${c.is_friend ? '👥 ' : '⭐ '}<span translate="no">${esc(c.owner_name)}</span> · ${new Date(c.created_at).toLocaleDateString(LOC)}${c.d != null ? ' · ' + (c.d < 1000 ? Math.round(c.d) + ' m' : (c.d / 1000).toFixed(1) + ' km') + T2(' da te', ' away') : ''}</div></div></a>`).join('')
+      <div><div class="t">${c.isNew ? '<span class="pill">'+T2('Nuovo','New')+'</span> ' : ''}${esc(c.title)}</div><div class="meta">${c.is_friend ? '👥 ' : '⭐ '}<span translate="no">${esc(c.owner_name)}</span> · ${new Date(c.created_at).toLocaleDateString(LOC)}${c.d != null ? ' · ' + (c.d < 1000 ? Math.round(c.d) + ' m' : (c.d / 1000).toFixed(1) + ' km') + T2(' da te', ' away') : ''}</div></div></a>`).join('')
       : `<div class="card center muted">${T2('Nessuna novità negli ultimi 30 giorni. Qui trovi i pin dei tuoi amici e di chi segui.', 'Nothing new in the last 30 days.')}</div>`;
   };
   app.innerHTML = `<h1>⭐ ${T2('Novità da amici e seguiti', 'News from friends and people you follow')}</h1>
     <p class="muted small">${T2('I pin pubblici degli ultimi 30 giorni. Tocca «Vicino a me» per ordinarli per distanza.', 'Public pins from the last 30 days.')}</p>
+    <div class="row" id="nflt" style="margin-bottom:8px"><button class="ghost small" data-f="all" type="button">${T2('Tutti', 'All')}</button><button class="ghost small" data-f="fr" type="button">👥 ${T2('Amici', 'Friends')}</button><button class="ghost small" data-f="fo" type="button">⭐ ${T2('Seguiti', 'Following')}</button></div>
     <button class="ghost full" id="nnear" type="button" style="margin-bottom:10px">📍 ${T2('Vicino a me', 'Near me')}</button><div id="nm"></div><div id="nl"></div>
     <p class="center"><a href="#/amici">${T2('Chi seguo', 'Following')}</a> · <a href="#/">${T2('Torna a Ubi', 'Back to Ubi')}</a></p>`;
-  draw(null);
+  let lastPos = null; draw(null);
+  $('#nflt').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; flt = b.dataset.f; document.querySelectorAll('#nflt button').forEach((x) => x.classList.toggle('accent', x === b)); draw(lastPos); };
   $('#nnear').onclick = () => {
     if (!navigator.geolocation) return msg($('#nm'), T2('Il telefono non permette di usare la posizione.', 'Location not available.'));
-    navigator.geolocation.getCurrentPosition((p) => { draw({ lat: p.coords.latitude, lng: p.coords.longitude }); $('#nm').innerHTML = ''; },
+    navigator.geolocation.getCurrentPosition((p) => { lastPos = { lat: p.coords.latitude, lng: p.coords.longitude }; draw(lastPos); $('#nm').innerHTML = ''; },
       () => msg($('#nm'), T2('Posizione non disponibile: controlla il permesso del browser.', 'Location denied.')), { enableHighAccuracy: false, timeout: 10000 });
   };
 }

@@ -65,6 +65,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.171 | 05/12/2026 | 4862edb | Condivisioni per canale: link con canale, conteggio aperture e tocchi, grafici per creator, negozi e amministrazione |
 | v.172 | 05/12/2026 | f479dab | Report mensile in PDF per creator e negozi (numeri, grafici, canali di condivisione) |
 | v.173 | 05/12/2026 | a52dcf3 | Creator: percorsi gastronomici (tappe in ordine, mappa, Google Maps, condivisione, pagina del creator) |
+| v.174 | 05/12/2026 | (da registrare) | Novità: filtri Tutti/Amici/Seguiti e segnaposto Nuovo sui pin non ancora visti |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
