@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051202';
+import { CONFIG } from './config.js?v=202612051209';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051202';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051209';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.160';
+const APP_VERSION = 'v.161';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5919,6 +5919,10 @@ const FAQ_GUIDE = [
     <li>La tua candidatura arriva all'amministrazione di Ubi, che ti contatta e <b>attiva il tuo spazio</b>. Finché non è attivato non è pubblico nulla.</li>
     <li>Nella stessa pagina vedi in che stato è la tua candidatura.</li>
     <li>Quando il tuo spazio è attivo hai una <b>pagina pubblica</b> con foto, presentazione, social, i tuoi pin e il pulsante <b>Segui</b> (con i follower). L'amministrazione ti manda il link: lo metti nella bio dei tuoi social.</li></ol>`],
+  ['⭐ Cosa sono i creator su Ubi', `<p>I <b>creator</b> sono persone che raccontano luoghi, cibo, viaggi, musica o sport e hanno su Ubi una <b>pagina pubblica</b> con foto, presentazione, social e i loro pin.</p>
+    <ul><li>Tocca <b>➕ Segui</b> per vedere le loro novità (serve essere iscritti, è gratis).</li>
+    <li>I contenuti di una collaborazione sponsorizzata hanno l'icona <b>ADV</b> sulla mappa.</li>
+    <li>Segui un creator e i suoi pin compaiono in <b>Novità</b>.</li></ul>`],
   ['5 · Sblocca un contenuto', `<ol>
     <li>Apri il link (o tocca il cerchio sulla mappa).</li>
     <li>Vedi il titolo, l'indizio, la mappa e <b>quanti metri mancano</b>. <b>Indicazioni per arrivarci</b> apre il navigatore.</li>

@@ -52,6 +52,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.158 | 05/12/2026 | b1fa7a2 | Creator: candidatura dalla home e scheda Creator in amministrazione per attivare lo spazio |
 | v.159 | 05/12/2026 | 88f7776 | Creator: pagina pubblica (foto, presentazione, social, pin, Segui) e foto dall'admin |
 | v.160 | 05/12/2026 | 6d50d8a | Home: niente errore rosso se si cambia pagina mentre i pin si caricano |
+| v.161 | 05/12/2026 | (da registrare) | FAQ: cosa sono i creator su Ubi (per gli utenti) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
