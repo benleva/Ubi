@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051200';
+import { CONFIG } from './config.js?v=202612051202';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051200';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051202';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.159';
+const APP_VERSION = 'v.160';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1847,7 +1847,8 @@ async function viewHome(user, prof) {
   B.isAdmin().then((ok) => { if (ok && $('#adminrow')) $('#adminrow').hidden = false; });
   drawCashRow();
   let items;
-  try { items = await B.listMine(); } catch (err) { msg($('#list'), errText(err)); return; }
+  try { items = await B.listMine(); } catch (err) { if ($('#list')) msg($('#list'), errText(err)); return; }
+  if (!$('#list')) return;   // l'utente ha già cambiato pagina mentre i pin si caricavano
   if (!items.length) { $('#list').innerHTML = '<div class="card center muted">Non hai ancora lasciato nulla.<br>Inizia da un luogo che conta per te.</div>'; return; }
   // cerca nei miei contenuti: testo (titolo, indizio, tag) + categoria
   const CATS = [['all', 'Tutto'], ...Object.entries(TYPES).map(([k, x]) => [k, x.n]), ['monu', 'Monumenti'], ['lit', 'Scrittori'], ['dating', 'Dating']];
