@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051312';
+import { CONFIG } from './config.js?v=202612051319';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051312';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051319';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.170';
+const APP_VERSION = 'v.171';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -654,6 +654,10 @@ async function supabaseBackend() {
       must(await sb.from('contents').delete().eq('id', c.id));
     },
     async mapStats() { try { return must(await sb.rpc('map_stats')); } catch { return null; } },
+    async trackShare(kind, ch, ref) { try { await sb.rpc('track_share', { p_kind: kind, p_channel: ch, p_ref: ref }); } catch { /* database non aggiornato */ } },
+    async creatorShares() { return must(await sb.rpc('creator_shares')) || []; },
+    async cashierShares(t, pin) { try { return must(await sb.rpc('cashier_shares', { p_token: t, p_pin: pin })); } catch { return null; } },
+    async adminShareStats() { return must(await sb.rpc('admin_share_stats')); },
     async pinCounts(slugs) { try { return must(await sb.rpc('pin_counts', { p_slugs: slugs.slice(0, 300) })) || []; } catch { return []; } },
     async hotPins() { try { return must(await sb.rpc('hot_pins')) || []; } catch { return []; } },
     async teaser(slug) { return (must(await sb.rpc('get_teaser', { p_slug: slug })) || [])[0] || null; },
@@ -1183,6 +1187,12 @@ function demoBackend() {
         expires_at: c.expires_at || null, created_at: c.created_at || null,
       };
     },
+    async trackShare(kind, ch, ref) { const x = (db.shares = db.shares || []); x.push({ kind, ch, ref, d: new Date().toISOString().slice(0, 10) }); save(); },
+    async creatorShares() { return [{ channel: 'wa', tap30: 14, open30: 31, tap: 20, open: 44 }, { channel: 'ig', tap30: 9, open30: 12, tap: 11, open: 15 }, { channel: 'fb', tap30: 3, open30: 4, tap: 3, open: 4 }]; },
+    async cashierShares() { return { status: 'ok', channels: [{ channel: 'wa', tap30: 8, open30: 17, tap: 8, open: 17 }, { channel: 'tg', tap30: 2, open30: 3, tap: 2, open: 3 }] }; },
+    async adminShareStats() { const days = []; for (let i = 29; i >= 0; i--) { const k = 29 - i; days.push({ d: new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), tap: 3 + (k * 5) % 7, open: 8 + (k * 3) % 9 + (k > 15 ? 5 : 0) }); }
+      return { channels: [{ channel: 'wa', tap30: 120, open30: 260, tap: 140, open: 300 }, { channel: 'ig', tap30: 70, open30: 90, tap: 80, open: 100 }, { channel: 'fb', tap30: 30, open30: 41, tap: 30, open: 41 }, { channel: 'tt', tap30: 18, open30: 12, tap: 18, open: 12 }], days,
+        authors: [{ name: 'Giulia in Cucina', creator: true, tap: 80, open: 210, best: 'wa' }, { name: 'Caffè Prova', creator: false, tap: 40, open: 95, best: 'ig' }] }; },
     async pinCounts(slugs) { return (db.contents || []).filter((c) => slugs.includes(c.share_slug) && c.visibility === 'public').map((c, i) => ({ slug: c.share_slug, views: 20 + i * 11, unlocks: (db.unlocks || []).filter((u) => u.c === c.id).length + 3 })); },
     async hotPins() { return (db.contents || []).filter((c) => c.visibility === 'public').slice(0, 1).map((c) => ({ slug: c.share_slug })); },
     async mapStats() {
@@ -3881,9 +3891,12 @@ async function viewCashier(token) {
       ${info.campaigns.length ? `<div class="card"><h2>📊 ${T2('Numeri', 'Numbers')}</h2>${info.campaigns.map((c) => `<p><b>${themeOf(c.theme).e} ${esc(c.title)}</b><br>
         <span class="small">${c.kind === 'omaggio' ? `${T2('Biglietti', 'Cards')}: ${c.total} · ${T2('attivati', 'activated')}: ${c.claimed} · ` : `${T2('Venduti', 'Sold')}: ${c.total} · `}${T2('regalati ad altri', 'given to others')}: ${c.gifted} · ${T2('aperti', 'opened')}: ${c.unlocked} · ${T2('ritirati', 'collected')}: <b>${c.redeemed}</b>${c.redeemed_gifted ? ` (${c.redeemed_gifted} ${T2('da chi l\'ha ricevuto in regalo', 'by gift recipients')})` : ''}</span></p>`).join('')}</div>` : ''}
       <div id="cseries"></div>
+      <div id="cshares"></div>
       <div id="cstats"></div>
       ${videoBtn('cassa')}
       <p class="center small">${linked ? `<a href="#/">← ${T2('Torna a Ubi', 'Back to Ubi')}</a> · <a href="#" id="cunlink">${T2('Scollega dal mio account', 'Unlink from my account')}</a>` : `<a href="#" id="cexit">${T2('Esci dalla cassa', 'Leave the till')}</a>`}</p></div>`;
+    B.cashierShares(token, pin).then((r) => { const b = $('#cshares'); if (!b || !r || r.status !== 'ok') return; if (!(r.channels || []).length) return;
+      b.innerHTML = `<h2>📣 ${T2('Da dove arrivano le persone', 'Where people come from')}</h2><div class="card">${shareBars(r.channels)}</div>`; }).catch(() => {});
     B.cashierSeries(token, pin).then((sr) => {
       const box = $('#cseries'); if (!box || !sr || sr.status !== 'ok') return;
       const days = sr.days || []; const any = days.some((d) => ['attivati', 'sbloccati', 'ritirati', 'pin_sblocchi', 'aperture', 'iscritti', 'nfc'].some((k) => +d[k]));
@@ -4705,6 +4718,7 @@ async function adminPinTab(box) {
   box.innerHTML = `<div class="card"><p><b>${rows.length}</b> pin pubblici o di cacce · <b>${aper}</b> aperture del link · <b>${tot}</b> sblocchi da altre persone · <b>${nuovi}</b> nuovi iscritti arrivati da un pin${aper ? ` (<b>${(nuovi / aper * 100).toFixed(1)}%</b> delle aperture)` : ''}</p>
     <button class="accent full" id="pxls">📥 Scarica per Excel</button>
     <p class="muted small">Sono numeri vostri, per il marketing: a un locale potete dire quante persone hanno sbloccato il suo pin e quante si sono iscritte arrivando da lì, senza dare nomi né email. «Nuovi iscritti» conta chi ha aperto il link del pin prima di registrarsi (dal 19/11/2026).</p></div>
+    <div id="pshare"></div>
     <h3 style="margin-bottom:6px">🏆 Classifica dei pin</h3>
     <div class="chips" id="psort" style="margin-bottom:8px"><button class="chip on" data-k="aperture" type="button">👁 Più visti</button><button class="chip" data-k="sblocchi" type="button">🔓 Più sbloccati</button><button class="chip" data-k="nuovi_iscritti" type="button">➕ Più iscritti</button></div>
     <div class="card" style="overflow-x:auto" id="ptab"></div>`;
@@ -4716,6 +4730,17 @@ async function adminPinTab(box) {
         <td>${r.codici_dati == null ? '' : `${r.codici_dati} / ${r.codici_ritirati}`}</td><td>${d(r.ultimo_sblocco)}</td></tr>`).join('')}</table>`;
   };
   drawTab();
+  B.adminShareStats().then((st) => {
+    const el = $('#pshare'); if (!el || !st) return;
+    const chs = st.channels || [], sum = (k) => chs.reduce((a, c) => a + (+c[k] || 0), 0);
+    el.innerHTML = `<h3 style="margin-bottom:6px">📣 Condivisioni (traffico)</h3>
+      <div class="card"><p><b>${fmtN(sum('open30'))}</b> persone hanno aperto un link condiviso negli ultimi 30 giorni · <b>${fmtN(sum('tap30'))}</b> tocchi sui pulsanti Condividi · in tutto <b>${fmtN(sum('open'))}</b> aperture.</p>
+        <p class="small muted">Conta chi apre un link condiviso con i pulsanti di Ubi (WhatsApp, Facebook, TikTok, Telegram, Instagram, Altro), dal giorno della v.171. I link incollati a mano non hanno il canale e non entrano qui.</p>${shareBars(chs)}</div>
+      <div id="pstrend"></div>
+      ${(st.authors || []).length ? `<h3 style="margin-bottom:6px">🌟 Chi genera più condivisioni</h3><div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>#</th><th>Chi</th><th>Aperture</th><th>Tocchi</th><th>Canale migliore</th></tr>
+        ${st.authors.map((a, i) => `<tr><td>${i + 1}</td><td>${a.creator ? '⭐ ' : ''}${esc(a.name)}</td><td><b>${a.open}</b></td><td>${a.tap}</td><td>${esc(SHARE_CH[a.best] || '—')}</td></tr>`).join('')}</table><p class="small muted">⭐ = creator. Gli altri sono autori di pin (negozi, utenti).</p></div>` : ''}`;
+    trendChart($('#pstrend'), st.days || [], [['open', 'Aperture da condivisioni', 'Opens from shares', '#e8743b'], ['tap', 'Tocchi su Condividi', 'Share taps', '#1f3a5f']]);
+  }).catch(() => {});
   box.querySelectorAll('#psort [data-k]').forEach((b) => { b.onclick = () => { sortK = b.dataset.k; box.querySelectorAll('#psort [data-k]').forEach((x) => x.classList.toggle('on', x === b)); drawTab(); }; });
   $('#pxls').onclick = () => downloadCsv('statistiche-pin-ubi',
     ['Pin', 'Link', 'Autore', 'Email autore', 'Visibilità', 'Caccia', 'Tappa', 'Creato il', 'Sblocchi', 'Primo sblocco', 'Ultimo sblocco', 'Aperture del link', 'Nuovi iscritti dal pin', 'Codici dati', 'Codici ritirati'],
@@ -4916,7 +4941,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <table class="tbl"><tr><th>Scheda</th><th>A cosa serve</th></tr>
 <tr><td>📣 Banner</td><td>Pubblicità in home: crea, modifica, accendi e spegni</td></tr>
 <tr><td>👥 Iscritti</td><td>Elenco iscritti, piano Gratis/Pro, download per Excel</td></tr>
-<tr><td>📊 Pin</td><td>🏆 Classifica dei pin (più visti, più sbloccati, più iscritti), aperture del link, sblocchi, nuovi iscritti (con % di conversione) e codici premio per ogni pin pubblico o di caccia. Sulla mappa il pulsante <b>📊 Mostra i numeri sui pin</b> (solo per te) scrive 👁 visualizzazioni e 🔓 sblocchi accanto a ogni pin; tutti vedono 🔥 sui pin molto aperti (da 5 sblocchi o 40 visualizzazioni) e i numeri nella scheda del pin</td></tr>
+<tr><td>📊 Pin</td><td>🏆 Classifica dei pin (più visti, più sbloccati, più iscritti), aperture del link, sblocchi, nuovi iscritti (con % di conversione) e codici premio per ogni pin pubblico o di caccia. Sulla mappa il pulsante <b>📊 Mostra i numeri sui pin</b> (solo per te) scrive 👁 visualizzazioni e 🔓 sblocchi accanto a ogni pin; tutti vedono 🔥 sui pin molto aperti (da 5 sblocchi o 40 visualizzazioni) e i numeri nella scheda del pin. In cima alla scheda trovi anche <b>📣 Condivisioni (traffico)</b>: quante persone aprono i link condivisi, per canale (WhatsApp, Facebook, TikTok, Telegram, Instagram), l'andamento a 30 giorni e la classifica di <b>chi genera più condivisioni</b>, con i creator segnati ⭐ e il loro canale migliore. Creator e negozi vedono la stessa cosa solo per i propri pin</td></tr>
 <tr><td>🗺️ Curiosità</td><td>Pin pronti dei comuni (testi + foto libere da Wikimedia)</td></tr>
 <tr><td>🏪 Negozi</td><td>Clienti business: Cassa, catalogo, campagne regalo, biglietti, partner</td></tr>
 <tr><td>⭐ Creator</td><td>Candidature dei creator: contatti, foto, città, attivazione della pagina pubblica, richieste di cambio città</td></tr>
@@ -5086,14 +5111,36 @@ const SOCIAL_SVG = {
   ig: '<svg viewBox="0 0 24 24"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".35" stop-color="#FA7E1E"/><stop offset=".6" stop-color="#D62976"/><stop offset=".85" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#igg)"/><rect x="6.5" y="6.5" width="11" height="11" rx="3.2" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="15.3" cy="8.7" r=".8" fill="#fff"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#687385"/><circle cx="7.5" cy="12" r="1.5" fill="#fff"/><circle cx="12" cy="12" r="1.5" fill="#fff"/><circle cx="16.5" cy="12" r="1.5" fill="#fff"/></svg>',
 };
+// Condivisioni: il link condiviso porta il canale (?f=wa…) così contiamo chi lo apre da WhatsApp, Facebook ecc.
+const SHARE_CH = { wa: 'WhatsApp', fb: 'Facebook', tt: 'TikTok', tg: 'Telegram', ig: 'Instagram', more: 'Altro' };
+const withSrc = (url, ch) => { try { const u = new URL(url); u.searchParams.set('f', ch); return u.toString(); } catch { return url; } };
+const shareRef = (url) => { try { const h = new URL(url).hash; const m = /^#\/(c|creator)\/([A-Za-z0-9_-]{1,40})/.exec(h); return m ? (m[1] === 'c' ? 'c:' : 'k:') + m[2] : 'o:'; } catch { return 'o:'; } };
+function captureShareSource() {
+  try {
+    const f = new URLSearchParams(location.search).get('f'); if (!f || !SHARE_CH[f]) return;
+    const ref = shareRef(location.href), k = 'ubi_fs_' + f + ref;
+    if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
+    B.trackShare('open', f, ref);
+  } catch { /* */ }
+}
+function shareBars(chs) {
+  const rows = Object.keys(SHARE_CH).map((k) => { const c = (chs || []).find((x) => x.channel === k) || {}; return { k, n: SHARE_CH[k], open30: +c.open30 || 0, tap30: +c.tap30 || 0, open: +c.open || 0, tap: +c.tap || 0 }; })
+    .filter((r) => r.open || r.tap).sort((a, b) => b.open30 - a.open30 || b.tap30 - a.tap30);
+  if (!rows.length) return `<p class="muted small">${T2('Ancora nessuna condivisione: appena qualcuno condivide un pin o la pagina con i pulsanti, compare qui.', 'No shares yet: as soon as someone shares a pin or the page with the buttons, it shows up here.')}</p>`;
+  const mx = Math.max(1, ...rows.map((r) => Math.max(r.open30, r.tap30)));
+  return `<div>${rows.map((r) => `<div style="margin:8px 0"><div class="small"><b>${r.n}</b> <span class="muted">· ${T2('aperture del link', 'link opens')} <b>${r.open30}</b> · ${T2('condivisioni toccate', 'share taps')} <b>${r.tap30}</b></span></div>
+      <div style="height:10px;background:#efe9de;border-radius:5px;overflow:hidden"><div style="height:10px;width:${(r.open30 / mx) * 100}%;background:#e8743b;border-radius:5px"></div></div>
+      <div style="height:6px;margin-top:3px;background:#efe9de;border-radius:3px;overflow:hidden"><div style="height:6px;width:${(r.tap30 / mx) * 100}%;background:#1f3a5f;border-radius:3px"></div></div></div>`).join('')}
+    <p class="small muted"><span style="color:#e8743b">■</span> ${T2('persone che aprono il link (30 giorni)', 'people who open the link (30 days)')} · <span style="color:#1f3a5f">■</span> ${T2('tocchi sui pulsanti Condividi', 'taps on the Share buttons')}</p></div>`;
+}
 function socialButtons(url, text, card = { k: 'invite' }) {
-  const u = encodeURIComponent(url), t = encodeURIComponent(text);
-  const a = (k, href, label) => `<a class="soc" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${SOCIAL_SVG[k]}<span>${label}</span></a>`;
+  const u = (k) => encodeURIComponent(withSrc(url, k)), t = encodeURIComponent(text);
+  const a = (k, href, label) => `<a class="soc" data-ch="${k}" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${SOCIAL_SVG[k]}<span>${label}</span></a>`;
   return `<div class="socials" data-url="${esc(url)}" data-text="${esc(text)}" data-card="${esc(JSON.stringify(card))}">
-    ${a('wa', `https://wa.me/?text=${t}%20${u}`, 'WhatsApp')}
-    ${a('fb', `https://www.facebook.com/sharer/sharer.php?u=${u}`, 'Facebook')}
+    ${a('wa', `https://wa.me/?text=${t}%20${u('wa')}`, 'WhatsApp')}
+    ${a('fb', `https://www.facebook.com/sharer/sharer.php?u=${u('fb')}`, 'Facebook')}
     <button type="button" class="soc" data-soc="tt" aria-label="TikTok" title="TikTok">${SOCIAL_SVG.tt}<span>TikTok</span></button>
-    ${a('tg', `https://t.me/share/url?url=${u}&text=${t}`, 'Telegram')}
+    ${a('tg', `https://t.me/share/url?url=${u('tg')}&text=${t}`, 'Telegram')}
     <button type="button" class="soc" data-soc="ig" aria-label="Instagram" title="Instagram">${SOCIAL_SVG.ig}<span>Instagram</span></button>
     <button type="button" class="soc" data-soc="more" aria-label="Altro" title="Altro">${SOCIAL_SVG.more}<span>Altro</span></button>
   </div><div class="socmsg"></div>`;
@@ -5109,15 +5156,17 @@ function bindSocials(root = document) {
     const getFile = () => (filePromise = filePromise || cardFile(card, url));
     if (isPhone() && navigator.share) getFile();          // la prepariamo subito, così il tocco apre il menu senza attese
     box.onclick = async (e) => {
+      const an = e.target.closest('a.soc[data-ch]'); if (an) { B.trackShare('tap', an.dataset.ch, shareRef(url)); return; }
       const b = e.target.closest('button[data-soc]'); if (!b) return;
-      const full = `${text} ${url}`;
+      const ch = b.dataset.soc; B.trackShare('tap', ch, shareRef(url)); const lnk = withSrc(url, ch);
+      const full = `${text} ${lnk}`;
       navigator.clipboard?.writeText(full).catch(() => {});
       const app_ = b.dataset.soc === 'tt' ? 'TikTok' : b.dataset.soc === 'ig' ? 'Instagram' : '';
       if (navigator.share && (isPhone() || b.dataset.soc === 'more')) {
         try {
           const file = await getFile();
-          let data = { title: 'Ubi', text, url };
-          if (file && navigator.canShare && navigator.canShare({ files: [file] })) data = { files: [file], text: `${text} ${url}` };   // vedi sopra: foto + link nel testo
+          let data = { title: 'Ubi', text, url: lnk };
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) data = { files: [file], text: `${text} ${lnk}` };   // vedi sopra: foto + link nel testo
           await navigator.share(data);
           if (app_) msg(out, `Messaggio e link copiati ✓ Su ${app_} incolla il testo nella descrizione o nel messaggio.`, 'ok');
           return;
@@ -7112,6 +7161,7 @@ async function viewCreatorPanel(user) {
       ${tile(tot('aperture'), T2('aperture dei link dei tuoi pin', 'pin link opens'))}${tile(tot('sblocchi'), T2('sblocchi da altre persone', 'unlocks by others'))}</div>
     <p class="small muted">${T2('Visite in tutto:', 'Total visits:')} ${n(st.visits_total)}. ${T2('Un nuovo iscritto è contato quando si registra entro 2 giorni dopo aver aperto il tuo link. Sono solo numeri: non vedi nomi né email.', 'A new sign-up is counted when someone registers within 2 days of opening your link. Numbers only: no names or emails.')}</p>
     <div id="cpchart"></div>
+    <div id="cpshares"></div>
     <div class="card"><h3>📤 ${T2('Porta più gente', 'Bring more people')}</h3><p class="small muted">${T2('Metti questo link nella bio dei tuoi social.', 'Put this link in your social bios.')}</p>
       <input readonly id="cplink" value="${esc(url)}"><button class="full ghost" id="cpcopy" type="button" style="margin:6px 0">📋 ${T2('Copia il link', 'Copy link')}</button>
       ${socialButtons(url, T2('Seguimi su Ubi: i miei luoghi da scoprire sul posto.', 'Follow me on Ubi: my places to discover on site.'))}</div>
@@ -7121,6 +7171,7 @@ async function viewCreatorPanel(user) {
       : `<p class="muted">${T2('Non hai ancora pin pubblici. Lascia il primo dalla home: qui vedrai quante persone lo aprono.', 'You have no public pins yet. Leave the first one from the home screen.')}</p>`}
     <p class="center"><a href="#/creator">← Creator</a> · <a href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></p>`;
   bindSocials(app); creatorCharts($('#cpchart'));
+  B.creatorShares().then((ch) => { const b = $('#cpshares'); if (b) b.innerHTML = `<h2>📣 ${T2('Da dove arrivano le persone', 'Where people come from')}</h2><div class="card">${shareBars(ch)}</div>`; }).catch(() => {});
   $('#cpcopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cpcopy').textContent = '✓ ' + T2('Copiato', 'Copied'); } catch { $('#cplink').select(); } };
 }
 
@@ -7640,6 +7691,7 @@ function demoGroups(getDb, save) {
     $('#mode').hidden = !B.demo;
     if ($('#ver')) $('#ver').textContent = APP_VERSION;
     window.addEventListener('hashchange', route);
+    captureShareSource();
     appReady = true;
     await route();
     setTimeout(checkUpdate, 4000);
