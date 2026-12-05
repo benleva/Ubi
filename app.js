@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051224';
+import { CONFIG } from './config.js?v=202612051238';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051224';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051238';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.164';
+const APP_VERSION = 'v.165';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -454,8 +454,9 @@ async function supabaseBackend() {
     },
     async adminArtRequestSet(id, patch) { must(await sb.from('artist_requests').update(patch).eq('id', id)); },
     // Creator: candidatura e attivazione dello spazio (tabella creators)
-    async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug,city,city_request').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
+    async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug,city,city_request,followers,followers_public,followers_verified').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
     async creatorSend(d) { const u = await B.user(); must(await sb.from('creators').insert({ ...d, user_id: u.id })); },
+    async creatorFollowersSet(f, pub) { must(await sb.rpc('creator_followers_set', { p_followers: f, p_public: !!pub })); },
     async creatorCityRequest(c) { must(await sb.rpc('creator_city_request', { p_city: c })); },
     async creatorPublic(slug) { return (must(await sb.rpc('creator_public', { p_slug: slug })) || [])[0] || null; },
     async adminCreators() { return must(await sb.from('creators').select('*').order('created_at', { ascending: false })) || []; },
@@ -960,8 +961,9 @@ function demoBackend() {
     async adminArtRequestSet(id, patch) { Object.assign((db.requests || []).find((r) => r.id === id) || {}, patch); save(); },
     async creatorMine() { return (db.creators || []).find((r) => r.user_id === db.user?.id) || null; },
     async creatorSend(d) { (db.creators = db.creators || []).push({ ...d, id: crypto.randomUUID(), user_id: db.user.id, status: 'nuova', created_at: new Date().toISOString() }); save(); },
+    async creatorFollowersSet(f, pub) { const r = (db.creators || []).find((x) => x.user_id === db.user?.id); if (!r) throw new Error('Non hai una candidatura creator'); if (JSON.stringify(r.followers || {}) !== JSON.stringify(f)) r.followers_verified = false; r.followers = f; r.followers_public = !!pub; r.followers_at = new Date().toISOString(); save(); },
     async creatorCityRequest(c) { const r = (db.creators || []).find((x) => x.user_id === db.user?.id && x.status === 'attivo'); if (!r) throw new Error('Il tuo spazio creator non è attivo'); r.city_request = c; r.city_request_at = new Date().toISOString(); save(); },
-    async creatorPublic(slug) { const r = (db.creators || []).find((x) => x.slug === String(slug).toLowerCase() && x.status === 'attivo'); return r ? { user_id: r.user_id, nickname: r.nickname, kind: r.kind, city: r.city, website: r.website, socials: r.socials, bio: r.bio, photo_url: r.photo_url || null, slug: r.slug } : null; },
+    async creatorPublic(slug) { const r = (db.creators || []).find((x) => x.slug === String(slug).toLowerCase() && x.status === 'attivo'); return r ? { user_id: r.user_id, nickname: r.nickname, kind: r.kind, city: r.city, website: r.website, socials: r.socials, bio: r.bio, photo_url: r.photo_url || null, slug: r.slug, followers: r.followers_public ? (r.followers || {}) : null, followers_verified: !!r.followers_verified, followers_at: r.followers_at || null } : null; },
     async adminCreators() { return [...(db.creators || [])].reverse(); },
     async adminCreatorSet(id, patch) { Object.assign((db.creators || []).find((r) => r.id === id) || {}, patch); save(); },
     async listHunts() { return (db.hunts || []).filter((h) => h.owner_id === db.user?.id); },
@@ -4954,6 +4956,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>✅ Attiva lo spazio</b>: nasce la pagina pubblica <b>ubipin.it/#/creator/nome</b>. Usa <b>👁 Pagina pubblica</b> per vederla e <b>📋 Copia il link</b> per darla al creator, che la mette nella bio dei social.</li>
 <li><b>⏸️ Sospendi</b> toglie la pagina senza cancellare nulla; lo stato «Rifiutata» chiude la candidatura.</li>
 <li><b>Cambio città</b>: il creator non può cambiarla da solo. La richiesta compare nella sua scheda con «Approva» e «Rifiuta», e ti avvisa se in quella città c'è già un altro creator attivo.</li>
+<li><b>Follower</b>: il creator può indicare quanti ne ha su Instagram, TikTok, YouTube e Facebook (facoltativo, sono numeri suoi). Li vedi nella scheda, con il totale e i follower che ha su Ubi. Dopo aver visto uno screenshot delle sue statistiche spunta <b>Follower verificati ✓</b> e Salva: in pubblico compare «verificati da Ubi» al posto di «dichiarati dal creator». Se il creator cambia i numeri la verifica decade. I numeri sono pubblici solo se lo sceglie lui.</li>
 <li>Le collaborazioni a pagamento si segnalano con l'icona <b>ADV</b> del pin. Nelle note scrivi quello che ti serve: le vedi solo tu.</li></ol>
 <p class="small">Il creator vede la pagina pubblica con foto, presentazione, social, pin e «Segui» con i follower. Il cruscotto con i numeri non c'è ancora.</p></details>
 
@@ -6898,6 +6901,20 @@ async function adminArtRequestsBox(box, reloadAll) {
 // ---------- Creator: chi crea contenuti (food blogger e altri) si presenta; l'amministrazione attiva lo spazio
 const CREATOR_KINDS = { food: 'Food blogger', viaggi: 'Viaggi', musica: 'Musica', sport: 'Sport e benessere', arte: 'Arte e fotografia', altro: 'Altro' };
 const CREATOR_STATUS = { nuova: ['🆕', 'Candidatura ricevuta'], contattato: ['📞', 'Ti abbiamo contattato'], attivo: ['✅', 'Spazio attivo'], sospeso: ['⏸️', 'Spazio sospeso'], rifiutata: ['✕', 'Non adatta per ora'] };
+const FOLLOW_KEYS = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['facebook', 'Facebook']];
+const fmtN = (n) => Number(n).toLocaleString(LOC);
+function followersForm(cur = {}, pub = false) {
+  return `<p class="small muted">${T2('Facoltativo. Scrivi quanti follower hai: li vede l\'amministrazione di Ubi. Se vuoi, li mostri anche sulla tua pagina come «dichiarati».', 'Optional. Enter your follower counts: Ubi admins see them. If you want, show them on your page as «declared».')}</p>
+    ${FOLLOW_KEYS.map(([k, n]) => `<label for="fw_${k}">${n}</label><input id="fw_${k}" type="number" inputmode="numeric" min="0" max="1000000000" placeholder="${T2('Es. 12500', 'E.g. 12500')}" value="${cur[k] ?? ''}">`).join('')}
+    <label class="inline"><input type="checkbox" id="fw_pub" ${pub ? 'checked' : ''}> ${T2('Mostra i numeri sulla mia pagina (dichiarati da me)', 'Show the numbers on my page (declared by me)')}</label>`;
+}
+function followersRead() {
+  const o = {};
+  for (const [k, n] of FOLLOW_KEYS) { const t = $('#fw_' + k).value.trim(); if (!t) continue; const x = Number(t); if (!Number.isInteger(x) || x < 0 || x > 1e9) throw new Error(T2('Numero non valido: ', 'Invalid number: ') + n); o[k] = x; }
+  return [o, $('#fw_pub').checked];
+}
+function followersLine(f) { const e = FOLLOW_KEYS.filter(([k]) => f && f[k] != null); return e.length ? `${e.map(([k, n]) => `${n} ${fmtN(f[k])}`).join(' · ')} — ${T2('totale', 'total')} ${fmtN(e.reduce((a, [k]) => a + f[k], 0))}` : ''; }
+
 async function viewCreatorApply(user) {
   const intro = `<h1>⭐ ${T2('Creator su Ubi', 'Creators on Ubi')}</h1>
     <p>${T2('Lasci i tuoi contenuti nei luoghi: chi ti segue li sblocca sul posto. Presentati: se sei adatto ti attiviamo il tuo spazio.', 'Leave your content in places: your followers unlock it on site. Introduce yourself: if it fits, we activate your space.')}</p>`;
@@ -6920,11 +6937,13 @@ async function viewCreatorApply(user) {
       <p>${T2('Inviata il', 'Sent on')} ${new Date(mine.created_at).toLocaleDateString(LOC)}</p>
       <p class="muted small">${mine.status === 'attivo' ? T2('Il tuo spazio creator è attivo: la tua pagina pubblica è pronta.', 'Your creator space is active: your public page is ready.') : T2('Ti contattiamo noi per telefono o WhatsApp.', 'We will contact you.')}</p></div>
       ${mine.status === 'attivo' && mine.slug ? `<a class="btn full accent" style="background:var(--accent);margin-bottom:8px" href="#/creator/${esc(mine.slug)}">👁 ${T2('Vedi la tua pagina pubblica', 'See your public page')}</a>` : ''}
+      ${mine.status === 'attivo' ? `<div class="card"><h3>👥 ${T2('I tuoi follower', 'Your followers')}${mine.followers_verified ? ' ✓' : ''}</h3>${followersForm(mine.followers || {}, mine.followers_public)}<div id="fwm2"></div><button class="full ghost" id="fwsave" type="button">${T2('Salva i follower', 'Save followers')}</button>${mine.followers_verified ? `<p class="small muted">${T2('Verificati dall\'amministrazione. Se cambi i numeri la verifica decade.', 'Verified by the admin. Changing the numbers removes the verification.')}</p>` : ''}</div>` : ''}
       ${mine.status === 'attivo' ? `<div class="card"><h3>📍 ${T2('Città', 'City')}: ${esc(mine.city || '—')}</h3>
         ${mine.city_request ? `<p class="small">${T2('Hai chiesto di passare a', 'You asked to switch to')} <b>${esc(mine.city_request)}</b>. ${T2('Aspetta la risposta dell\'amministrazione.', 'Wait for the admin reply.')}</p>`
         : `<p class="small muted">${T2('Se cambi città l\'amministrazione deve approvare, perché potrebbe esserci già un creator in quella città.', 'If you change city the admin must approve, as there may already be a creator there.')}</p>
         <input id="ccity" maxlength="60" placeholder="${T2('Nuova città', 'New city')}"><div id="ccm"></div><button class="full ghost" id="ccsend" type="button">${T2('Chiedi il cambio città', 'Request city change')}</button>`}</div>` : ''}
       <a class="btn ghost full" href="#/">← ${T2('Torna alla mappa', 'Back to the map')}</a>`;
+    if ($('#fwsave')) $('#fwsave').onclick = async () => { try { const [fl, fpub] = followersRead(); await B.creatorFollowersSet(fl, fpub); msg($('#fwm2'), T2('Salvato ✓', 'Saved ✓'), 'ok'); } catch (err) { msg($('#fwm2'), errText(err)); } };
     if ($('#ccsend')) $('#ccsend').onclick = async () => { const v = $('#ccity').value.trim(); if (v.length < 2) return msg($('#ccm'), T2('Scrivi la città', 'Enter the city')); try { await B.creatorCityRequest(v); viewCreatorApply(user); } catch (err) { msg($('#ccm'), errText(err)); } };
     after();
     return;
@@ -6939,6 +6958,7 @@ async function viewCreatorApply(user) {
     <div class="card"><h3>📞 ${T2('Contatti e social', 'Contacts and socials')}</h3>
       ${f('cph', T2('Telefono o WhatsApp', 'Phone or WhatsApp') + ' *', '+39 …', 'tel')}${f('ce', 'Email', '', 'email', user.email || '')}
       ${f('cw', T2('Sito o blog', 'Website or blog'), 'https://…', 'url')}${f('cig', 'Instagram', 'https://instagram.com/…', 'url')}${f('ctt', 'TikTok', 'https://tiktok.com/@…', 'url')}${f('cyt', 'YouTube', 'https://youtube.com/…', 'url')}${f('cfb', 'Facebook', 'https://facebook.com/…', 'url')}</div>
+    <div class="card"><h3>👥 ${T2('I tuoi follower', 'Your followers')}</h3>${followersForm()}</div>
     <div class="card"><h3>✍️ ${T2('Raccontaci', 'Tell us')}</h3>
       <label for="cb">${T2('Chi sei e cosa vorresti fare con Ubi', 'Who you are and what you want to do with Ubi')} *</label><textarea id="cb" rows="5" maxlength="1500" placeholder="${T2('Di cosa parli, dove, quanti ti seguono, che luoghi vorresti collegare ai tuoi contenuti.', 'What you cover, where, your audience, the places you want to connect.')}"></textarea></div>
     <div class="card"><h3>📜 ${T2('Condizioni per i creator', 'Creator terms')}</h3>
@@ -6961,9 +6981,10 @@ async function viewCreatorApply(user) {
     if (!$('#cterms').checked || !$('#ccons').checked) return msg($('#cm'), T2('Spunta le due caselle per inviare.', 'Tick both boxes.'));
     const socials = {}; [['instagram', '#cig'], ['tiktok', '#ctt'], ['youtube', '#cyt'], ['facebook', '#cfb']].forEach(([k, id]) => { if (v(id)) socials[k] = v(id); });
     for (const u of [...Object.values(socials), v('#cw')]) if (u && !/^https:\/\//.test(u)) return msg($('#cm'), T2('I link devono iniziare con https://', 'Links must start with https://'));
+    let fl, fpub; try { [fl, fpub] = followersRead(); } catch (err) { return msg($('#cm'), errText(err)); }
     const b = $('#csend'); b.disabled = true;
     try {
-      await B.creatorSend({ name: v('#cn'), nickname: v('#cnn'), kind: $('#ck').value, city: v('#cc') || null, email: v('#ce') || null, phone: v('#cph'), website: v('#cw') || null, socials, bio: v('#cb'), consent: true, adv_ack: true, terms: 'v1' });
+      await B.creatorSend({ followers: fl, followers_public: fpub, name: v('#cn'), nickname: v('#cnn'), kind: $('#ck').value, city: v('#cc') || null, email: v('#ce') || null, phone: v('#cph'), website: v('#cw') || null, socials, bio: v('#cb'), consent: true, adv_ack: true, terms: 'v1' });
       viewCreatorApply(user);
     } catch (err) { msg($('#cm'), errText(err)); b.disabled = false; }
   };
@@ -6986,6 +7007,7 @@ async function viewCreatorPage(slug, user) {
       <div class="small muted">${c.city ? esc(c.city) : ''}</div>
       <div class="muted" id="fwc">${fw()}</div>
       <p class="bio">${linkify(c.bio || '')}</p>
+      ${c.followers && followersLine(c.followers) ? `<p class="small muted">👥 ${esc(followersLine(c.followers))}<br>${c.followers_verified ? '✓ ' + T2('verificati da Ubi', 'verified by Ubi') : T2('dichiarati dal creator', 'declared by the creator')}</p>` : ''}
       ${links.length ? `<div class="contacts">${links.map(([n, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('')}</div>` : ''}
       ${me ? '' : user ? `<button class="full ${fi.following ? 'ghost' : 'accent'}" id="fwbtn" type="button" style="margin-top:8px">${fi.following ? '✓ ' + T2('Segui già', 'Following') : '➕ ' + T2('Segui', 'Follow')}</button><div id="fwm"></div>`
         : `<a class="btn full accent" style="margin-top:8px;background:var(--accent)" href="#/login">➕ ${T2('Accedi per seguire', 'Sign in to follow')}</a>`}
@@ -7018,6 +7040,8 @@ async function adminCreatorTab(box) {
       ${r.city_request ? `<div class="msg info small"><b>📍 Richiesta cambio città</b>: da «${esc(r.city || '—')}» a <b>${esc(r.city_request)}</b> (${new Date(r.city_request_at).toLocaleDateString(LOC)})
         ${(() => { const o = list.filter((x) => x.id !== r.id && x.status === 'attivo' && (x.city || '').trim().toLowerCase() === r.city_request.trim().toLowerCase()); return o.length ? `<br>⚠️ In quella città c'è già: ${o.map((x) => esc(x.nickname)).join(', ')}` : '<br>✓ Nessun altro creator attivo in quella città'; })()}
         <div class="row" style="margin-top:6px"><button type="button" data-a="cok">✅ Approva</button><button type="button" class="ghost" data-a="cno">✖ Rifiuta</button></div></div>` : ''}
+      <div class="small"><b>👥 Follower dichiarati</b>${r.followers_public ? ' <span class="muted">(pubblici sulla pagina)</span>' : ' <span class="muted">(solo per te)</span>'}: ${esc(followersLine(r.followers) || 'non indicati')}${r.followers_at ? ` <span class="muted">· aggiornati il ${new Date(r.followers_at).toLocaleDateString(LOC)}</span>` : ''}${r.status === 'attivo' ? `<br>Su Ubi: <span data-a="ubifw" data-u="${esc(r.user_id)}">…</span>` : ''}</div>
+      <label class="inline"><input type="checkbox" data-a="fver" ${r.followers_verified ? 'checked' : ''}> Follower verificati ✓ (dopo aver visto le statistiche)</label>
       <label>Città</label><input data-a="city" maxlength="60" value="${esc(r.city || '')}">
       <label>Foto del creator</label>${r.photo_url ? `<img src="${esc(r.photo_url)}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;display:block" alt="">` : ''}<input type="file" data-a="ph" accept="image/*">
       ${r.status === 'attivo' && r.slug ? `<a class="btn ghost" href="#/creator/${esc(r.slug)}">👁 Pagina pubblica</a> <button class="ghost" data-a="cp" type="button">📋 Copia il link</button>` : ''}
@@ -7027,11 +7051,12 @@ async function adminCreatorTab(box) {
   box.querySelectorAll('[data-id]').forEach((c) => {
     const r = list.find((x) => x.id === c.dataset.id); const out = c.querySelector('.rqm'); const notes = () => c.querySelector('[data-a="nt"]').value.trim() || null;
     const done = (m) => { msg(out, m, 'ok'); setTimeout(() => adminCreatorTab(box), 900); };
+    const ufw = c.querySelector('[data-a="ubifw"]'); if (ufw) B.followInfo(r.user_id).then((i) => { ufw.textContent = fmtN(i.followers) + ' follower'; }).catch(() => { ufw.textContent = '—'; });
     const cok = c.querySelector('[data-a="cok"]'), cno = c.querySelector('[data-a="cno"]');
     if (cok) cok.onclick = async () => { try { await B.adminCreatorSet(r.id, { city: r.city_request, city_request: null, city_request_at: null }); done('Città aggiornata ✓'); } catch (err) { msg(out, errText(err)); } };
     if (cno) cno.onclick = async () => { try { await B.adminCreatorSet(r.id, { city_request: null, city_request_at: null }); done('Richiesta rifiutata ✓'); } catch (err) { msg(out, errText(err)); } };
     const cp = c.querySelector('[data-a="cp"]'); if (cp) cp.onclick = () => { navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/creator/${r.slug}`); msg(out, 'Link copiato ✓', 'ok'); };
-    c.querySelector('[data-a="save"]').onclick = async () => { try { const patch = { status: c.querySelector('[data-a="st"]').value, notes: notes(), city: c.querySelector('[data-a="city"]').value.trim() || null }; const fl = c.querySelector('[data-a="ph"]').files[0]; if (fl) patch.photo_url = await B.uploadAdMedia(await fitImage(fl, 600)); await B.adminCreatorSet(r.id, patch); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
+    c.querySelector('[data-a="save"]').onclick = async () => { try { const patch = { status: c.querySelector('[data-a="st"]').value, notes: notes(), city: c.querySelector('[data-a="city"]').value.trim() || null, followers_verified: c.querySelector('[data-a="fver"]').checked }; const fl = c.querySelector('[data-a="ph"]').files[0]; if (fl) patch.photo_url = await B.uploadAdMedia(await fitImage(fl, 600)); await B.adminCreatorSet(r.id, patch); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="off"]').onclick = async () => { try { await B.adminCreatorSet(r.id, { status: 'sospeso', notes: notes() }); done('Spazio sospeso ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="on"]').onclick = async () => {
       const base = r.slug || slugOf(r.nickname); let lastErr = null;
