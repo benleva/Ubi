@@ -59,7 +59,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.165 | 05/12/2026 | 84bc7ed | Creator: follower dichiarati sui social (facoltativi, pubblici se il creator vuole), verifica dell'admin |
 | v.166 | 05/12/2026 | a91a200 | Creator: cruscotto con numeri (follower, visite, iscritti, pin); corretto il conteggio iscritti dalla pagina di artisti e creator |
 | v.167 | 05/12/2026 | 80806e3 | Home: per i creator attivi il pulsante diventa «Area creator» (cruscotto) |
-| v.168 | 05/12/2026 | (da registrare) | Creator: grafici dell'andamento a 30 giorni nel cruscotto (sblocchi, aperture, visite, follower, risposte) |
+| v.168 | 05/12/2026 | 979ab7b | Creator: grafici dell'andamento a 30 giorni nel cruscotto (sblocchi, aperture, visite, follower, risposte) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
