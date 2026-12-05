@@ -632,3 +632,7 @@ body.vp-on { overflow: hidden; }
   .repov { position: static !important; overflow: visible !important; background: #fff !important; }
   .rep { max-width: none; padding: 0; }
 }
+
+/* percorsi gastronomici */
+.rtn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #e8743b; color: #fff; font-weight: 800; font-size: 13px; flex: none; }
+.rtn.big { width: 30px; height: 30px; font-size: 15px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }

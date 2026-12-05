@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051323';
+import { CONFIG } from './config.js?v=202612051329';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051323';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051329';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.172';
+const APP_VERSION = 'v.173';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -654,6 +654,21 @@ async function supabaseBackend() {
       must(await sb.from('contents').delete().eq('id', c.id));
     },
     async mapStats() { try { return must(await sb.rpc('map_stats')); } catch { return null; } },
+    async routeGet(slug) { return must(await sb.rpc('route_get', { p_slug: slug })) || null; },
+    async creatorRoutesPublic(slug) { try { return must(await sb.rpc('creator_routes_public', { p_slug: slug })) || []; } catch { return []; } },
+    async routeMine() { const u = await B.user(); const rs = must(await sb.from('routes').select('id,slug,title,city,published,created_at').eq('owner_id', u.id).order('created_at', { ascending: false })) || [];
+      const st = rs.length ? (must(await sb.from('route_stops').select('route_id').in('route_id', rs.map((r) => r.id))) || []) : [];
+      return rs.map((r) => ({ ...r, stops: st.filter((x) => x.route_id === r.id).length })); },
+    async routeLoad(id) { const r = (must(await sb.from('routes').select('*').eq('id', id).limit(1)) || [])[0]; if (!r) return null;
+      const st = must(await sb.from('route_stops').select('content_id,position,note').eq('route_id', id).order('position')) || []; return { ...r, stops: st }; },
+    async routeSave(d) { const u = await B.user(); let id = d.id;
+      const row = { title: d.title, intro: d.intro || null, city: d.city || null, published: !!d.published };
+      if (id) must(await sb.from('routes').update(row).eq('id', id));
+      else { const slug = d.slug; id = (must(await sb.from('routes').insert({ ...row, slug, owner_id: u.id }).select('id')) || [])[0].id; }
+      must(await sb.from('route_stops').delete().eq('route_id', id));
+      if (d.stops.length) must(await sb.from('route_stops').insert(d.stops.map((x, i) => ({ route_id: id, content_id: x.content_id, position: i + 1, note: x.note || null }))));
+      return id; },
+    async routeDelete(id) { must(await sb.from('routes').delete().eq('id', id)); },
     async trackShare(kind, ch, ref) { try { await sb.rpc('track_share', { p_kind: kind, p_channel: ch, p_ref: ref }); } catch { /* database non aggiornato */ } },
     async creatorShares() { return must(await sb.rpc('creator_shares')) || []; },
     async cashierShares(t, pin) { try { return must(await sb.rpc('cashier_shares', { p_token: t, p_pin: pin })); } catch { return null; } },
@@ -1187,6 +1202,19 @@ function demoBackend() {
         expires_at: c.expires_at || null, created_at: c.created_at || null,
       };
     },
+    async routeGet(slug) { const db_ = db; const r = (db_.routes || []).find((x) => x.slug === String(slug).toLowerCase()); if (!r) return null; const cr = (db_.creators || []).find((c) => c.user_id === r.owner_id && c.status === 'attivo'); if (!cr) return null;
+      if (!r.published && r.owner_id !== db_.user?.id) return null;
+      return { id: r.id, slug: r.slug, title: r.title, intro: r.intro, city: r.city, published: r.published, is_owner: r.owner_id === db_.user?.id, creator: { nickname: cr.nickname, slug: cr.slug, photo_url: cr.photo_url || null },
+        stops: (db_.route_stops || []).filter((s) => s.route_id === r.id).sort((a, b) => a.position - b.position).map((s) => { const c = db_.contents.find((x) => x.id === s.content_id); return c ? { slug: c.share_slug, title: c.title, media_type: c.media_type, lat: c.lat, lng: c.lng, note: s.note, pos: s.position } : null; }).filter(Boolean) }; },
+    async creatorRoutesPublic(slug) { const cr = (db.creators || []).find((c) => c.slug === String(slug).toLowerCase() && c.status === 'attivo'); if (!cr) return [];
+      return (db.routes || []).filter((r) => r.owner_id === cr.user_id && r.published).map((r) => ({ slug: r.slug, title: r.title, city: r.city, stops: (db.route_stops || []).filter((s) => s.route_id === r.id).length })); },
+    async routeMine() { return (db.routes || []).filter((r) => r.owner_id === db.user.id).map((r) => ({ ...r, stops: (db.route_stops || []).filter((s) => s.route_id === r.id).length })); },
+    async routeLoad(id) { const r = (db.routes || []).find((x) => x.id === id); if (!r) return null; return { ...r, stops: (db.route_stops || []).filter((s) => s.route_id === id).sort((a, b) => a.position - b.position).map((s) => ({ content_id: s.content_id, position: s.position, note: s.note })) }; },
+    async routeSave(d) { db.routes = db.routes || []; db.route_stops = db.route_stops || []; let r = d.id ? db.routes.find((x) => x.id === d.id) : null;
+      if (!r) { r = { id: crypto.randomUUID(), slug: d.slug, owner_id: db.user.id, created_at: new Date().toISOString() }; db.routes.push(r); }
+      Object.assign(r, { title: d.title, intro: d.intro || null, city: d.city || null, published: !!d.published });
+      db.route_stops = db.route_stops.filter((s) => s.route_id !== r.id).concat(d.stops.map((x, i) => ({ route_id: r.id, content_id: x.content_id, position: i + 1, note: x.note || null }))); save(); return r.id; },
+    async routeDelete(id) { db.routes = (db.routes || []).filter((r) => r.id !== id); db.route_stops = (db.route_stops || []).filter((s) => s.route_id !== id); save(); },
     async trackShare(kind, ch, ref) { const x = (db.shares = db.shares || []); x.push({ kind, ch, ref, d: new Date().toISOString().slice(0, 10) }); save(); },
     async creatorShares() { return [{ channel: 'wa', tap30: 14, open30: 31, tap: 20, open: 44 }, { channel: 'ig', tap30: 9, open30: 12, tap: 11, open: 15 }, { channel: 'fb', tap30: 3, open30: 4, tap: 3, open: 4 }]; },
     async cashierShares() { return { status: 'ok', channels: [{ channel: 'wa', tap30: 8, open30: 17, tap: 8, open: 17 }, { channel: 'tg', tap30: 2, open30: 3, tap: 2, open: 3 }] }; },
@@ -1282,6 +1310,8 @@ async function routeInner() {
   if (page === 'artista' && arg) return viewArtist(arg, user);
   if (page === 'arte' && arg === 'candidati') return viewArtApply(user);
   if (page === 'creator-pannello') return viewCreatorPanel(user);
+  if (page === 'percorso' && arg) return viewRoute(arg, user);
+  if (page === 'percorso-modifica') return viewRouteEdit(arg, user);
   if (page === 'creator' && arg) return viewCreatorPage(arg, user);
   if (page === 'creator') return viewCreatorApply(user);
   // La caccia in corso e le tappe fatte appartengono all'account, non al telefono: se cambia l'account, si azzerano
@@ -5039,6 +5069,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>⏸️ Sospendi</b> toglie la pagina senza cancellare nulla; lo stato «Rifiutata» chiude la candidatura.</li>
 <li><b>Cambio città</b>: il creator non può cambiarla da solo. La richiesta compare nella sua scheda con «Approva» e «Rifiuta», e ti avvisa se in quella città c'è già un altro creator attivo.</li>
 <li><b>Follower</b>: il creator può indicare quanti ne ha su Instagram, TikTok, YouTube e Facebook (facoltativo, sono numeri suoi). Li vedi nella scheda, con il totale e i follower che ha su Ubi. Dopo aver visto uno screenshot delle sue statistiche spunta <b>Follower verificati ✓</b> e Salva: in pubblico compare «verificati da Ubi» al posto di «dichiarati dal creator». Se il creator cambia i numeri la verifica decade. I numeri sono pubblici solo se lo sceglie lui.</li>
+<li><b>Percorsi gastronomici</b>: il creator attivo crea percorsi (tappe = suoi pin pubblici, in ordine, con una nota) dall'Area creator; la pagina del percorso ha mappa, tappe e link a Google Maps, e le condivisioni si contano come le altre. Non c'è un'approvazione: se sospendi il creator, i suoi percorsi spariscono.</li>
 <li><b>Cruscotto del creator</b>: dalla sua pagina Creator tocca <b>📊 Il tuo cruscotto</b>. Vede follower su Ubi, visite alla pagina, nuovi iscritti arrivati dalla pagina e dai pin, aperture e sblocchi per ogni pin, i <b>grafici degli ultimi 30 giorni</b> (sblocchi, aperture, visite, nuovi follower, risposte: tocca il grafico per vedere il giorno) con la tabella giorno per giorno, una mini-curva per ogni pin e il link da copiare o condividere. Il pulsante <b>📄 Report mensile (PDF)</b> (anche nella Cassa dei negozi) apre un foglio con numeri e grafici degli ultimi 30 giorni: tocca «Salva come PDF» e, dal menu di stampa del telefono, condividilo o salvalo, per mostrarlo a un brand. Sono solo numeri, senza nomi né email: gli stessi che puoi mostrare a un brand.</li>
 <li>Le collaborazioni a pagamento si segnalano con l'icona <b>ADV</b> del pin. Nelle note scrivi quello che ti serve: le vedi solo tu.</li></ol>
 <p class="small">Il creator vede la pagina pubblica con foto, presentazione, social, pin e «Segui» con i follower, e il suo cruscotto con i numeri.</p></details>
@@ -5116,7 +5147,7 @@ const SOCIAL_SVG = {
 // Condivisioni: il link condiviso porta il canale (?f=wa…) così contiamo chi lo apre da WhatsApp, Facebook ecc.
 const SHARE_CH = { wa: 'WhatsApp', fb: 'Facebook', tt: 'TikTok', tg: 'Telegram', ig: 'Instagram', more: 'Altro' };
 const withSrc = (url, ch) => { try { const u = new URL(url); u.searchParams.set('f', ch); return u.toString(); } catch { return url; } };
-const shareRef = (url) => { try { const h = new URL(url).hash; const m = /^#\/(c|creator)\/([A-Za-z0-9_-]{1,40})/.exec(h); return m ? (m[1] === 'c' ? 'c:' : 'k:') + m[2] : 'o:'; } catch { return 'o:'; } };
+const shareRef = (url) => { try { const h = new URL(url).hash; const m = /^#\/(c|creator|percorso)\/([A-Za-z0-9_-]{1,50})/.exec(h); return m ? (m[1] === 'c' ? 'c:' : m[1] === 'creator' ? 'k:' : 'r:') + m[2] : 'o:'; } catch { return 'o:'; } };
 function captureShareSource() {
   try {
     const f = new URLSearchParams(location.search).get('f'); if (!f || !SHARE_CH[f]) return;
@@ -6041,6 +6072,7 @@ const FAQ_GUIDE = [
     <li>Spunta le <b>condizioni per i creator</b>: i contenuti sono tuoi, le collaborazioni pagate o in cambio di omaggi si segnalano con l'icona <b>ADV</b> (la scegli in <i>Icona sulla mappa</i> quando crei il pin), non si usano i dati degli utenti.</li>
     <li>La tua candidatura arriva all'amministrazione di Ubi, che ti contatta e <b>attiva il tuo spazio</b>. Finché non è attivato non è pubblico nulla.</li>
     <li>Nella stessa pagina vedi in che stato è la tua candidatura.</li>
+    <li>Quando sei attivo puoi creare <b>percorsi gastronomici</b>: dall'Area creator tocca <b>＋ Nuovo percorso</b>, scegli tra i tuoi pin pubblici le tappe, mettile in ordine e scrivi una riga per ognuna. Pubblicato, il percorso ha la sua pagina con mappa e tappe, il link da condividere e compare sulla tua pagina.</li>
     <li>Quando il tuo spazio è attivo hai una <b>pagina pubblica</b> con foto, presentazione, social, i tuoi pin e il pulsante <b>Segui</b> (con i follower). L'amministrazione ti manda il link: lo metti nella bio dei tuoi social.</li></ol>`],
   ['⭐ Cosa sono i creator su Ubi', `<p>I <b>creator</b> sono persone che raccontano luoghi, cibo, viaggi, musica o sport e hanno su Ubi una <b>pagina pubblica</b> con foto, presentazione, social e i loro pin.</p>
     <ul><li>Tocca <b>➕ Segui</b> per vedere le loro novità (serve essere iscritti, è gratis).</li>
@@ -7185,6 +7217,81 @@ async function cashierReport(token, pin, name) {
     ${sh && sh.status === 'ok' && (sh.channels || []).length ? `<h3>${T2('Da dove arrivano le persone', 'Where people come from')}</h3>${shareBars(sh.channels)}` : ''}`);
 }
 
+// ---------- Percorsi gastronomici dei creator ----------
+const routeSlugOf = (t) => (t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'percorso') + '-' + Math.random().toString(36).slice(2, 6);
+const routeUrl = (slug) => `${location.origin}${location.pathname}#/percorso/${slug}`;
+async function viewRoute(slug, user) {
+  app.innerHTML = '<p class="muted center">Carico…</p>';
+  let r; try { r = await B.routeGet(slug); } catch (err) { app.innerHTML = `<div class="msg err">${esc(errText(err))}</div>`; return; }
+  if (!r) { app.innerHTML = `<div class="card center"><h2>${T2('Percorso non disponibile', 'Route not available')}</h2><p class="muted">${T2('Non esiste o non è ancora pubblicato.', 'It does not exist or is not published yet.')}</p><a class="btn" href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></div>`; return; }
+  if (!user && !store.get('ubi_from_pin')) store.set('ubi_from_pin', 'creator:' + r.creator.slug);
+  const st = r.stops || [];
+  const dir = st.length ? `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${st[st.length - 1].lat},${st[st.length - 1].lng}${st.length > 1 ? `&origin=${st[0].lat},${st[0].lng}` : ''}${st.length > 2 ? `&waypoints=${st.slice(1, -1).slice(0, 8).map((x) => `${x.lat},${x.lng}`).join('|')}` : ''}` : '';
+  app.innerHTML = `<h1>🍽️ ${esc(r.title)}</h1>
+    <p class="muted small">${T2('Un percorso di', 'A route by')} <a href="#/creator/${esc(r.creator.slug)}"><b>${esc(r.creator.nickname)}</b></a>${r.city ? ' · ' + esc(r.city) : ''} · ${st.length} ${T2('tappe', 'stops')}</p>
+    ${!r.published ? `<div class="msg warn small">${T2('Bozza: la vedi solo tu. Pubblicala dalla modifica del percorso.', 'Draft: only you can see it. Publish it from the route editor.')}</div>` : ''}
+    ${r.intro ? `<p>${linkify(r.intro)}</p>` : ''}
+    ${st.length ? '<div id="rtmap" class="map" style="height:260px"></div>' : ''}
+    ${dir ? `<a class="btn full accent" style="background:var(--accent);margin:8px 0" href="${esc(dir)}" target="_blank" rel="noopener">🧭 ${T2('Tutto il percorso in Google Maps', 'Whole route in Google Maps')}</a>` : ''}
+    <div class="msg info small">${T2('Di ogni tappa vedi titolo e indizio da lontano; il contenuto si apre quando arrivi sul posto.', 'For each stop you see the title and hint from afar; the content opens when you get there.')}</div>
+    ${st.map((x, i) => `<a class="card item pinrow" href="#/c/${esc(x.slug)}"><div class="ico"><span class="rtn">${i + 1}</span></div><div><div class="t">${esc(x.title)}</div>${x.note ? `<div class="small muted">${esc(x.note)}</div>` : ''}</div></a>`).join('') || `<p class="muted">${T2('Questo percorso non ha ancora tappe.', 'This route has no stops yet.')}</p>`}
+    <div class="card"><h3>📤 ${T2('Condividi il percorso', 'Share the route')}</h3>${socialButtons(routeUrl(r.slug), T2(`Un percorso gastronomico su Ubi: ${r.title}`, `A food route on Ubi: ${r.title}`))}</div>
+    ${r.is_owner ? `<a class="btn ghost full" href="#/percorso-modifica/${esc(r.id)}">✏️ ${T2('Modifica il percorso', 'Edit route')}</a>` : ''}
+    <p class="center"><a href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></p>`;
+  bindSocials(app);
+  if (st.length) { await waitLeaflet(); const el = $('#rtmap'); if (el && window.L) {
+    const map = makeMap(el, st[0].lat, st[0].lng, 15);
+    if (map) { const pts = st.map((x) => [x.lat, x.lng]);
+      if (L.polyline) L.polyline(pts, { color: '#e8743b', weight: 3, dashArray: '6 8', opacity: 0.9 }).addTo(map);
+      st.forEach((x, i) => L.marker([x.lat, x.lng], { icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<span class="rtn big">${i + 1}</span>` }), title: x.title }).addTo(map).on('click', () => { location.hash = `#/c/${x.slug}`; }));
+      if (pts.length > 1 && map.fitBounds) map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 }); } } }
+}
+async function viewRouteEdit(arg, user) {
+  if (!user) { setPending('#/percorso-modifica'); return viewLogin('', 'login'); }
+  app.innerHTML = '<p class="muted center">Carico…</p>';
+  let mine, pins, cur = null;
+  try { mine = await B.creatorMine(); if (!mine || mine.status !== 'attivo') throw new Error(T2('I percorsi si creano dopo l\'attivazione del tuo spazio creator.', 'Routes are created once your creator space is active.'));
+    pins = (await B.listMine()).filter((c) => c.visibility === 'public' && !c.is_dating);
+    if (arg && arg !== 'nuovo') { cur = await B.routeLoad(arg); if (!cur) throw new Error(T2('Percorso non trovato.', 'Route not found.')); } } catch (err) { app.innerHTML = `<div class="msg err">${esc(errText(err))}</div><a class="btn" href="#/creator">← Creator</a>`; return; }
+  const byId = new Map(pins.map((c) => [c.id, c]));
+  let stops = cur ? cur.stops.filter((x) => byId.has(x.content_id)).map((x) => ({ content_id: x.content_id, note: x.note || '' })) : [];
+  const draw = () => {
+    const chosen = new Set(stops.map((x) => x.content_id)), q = ($('#rfilter')?.value || '').trim().toLowerCase();
+    $('#rstops').innerHTML = stops.length ? stops.map((x, i) => { const c = byId.get(x.content_id); return `<div class="card" style="margin:6px 0"><div class="row" style="align-items:center"><span class="rtn">${i + 1}</span><b style="flex:1">${esc(c.title)}</b>
+        <button type="button" class="ghost small" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Su">▲</button><button type="button" class="ghost small" data-dn="${i}" ${i < stops.length - 1 ? '' : 'disabled'} aria-label="Giù">▼</button><button type="button" class="ghost small" data-rm="${i}" aria-label="Togli">✕</button></div>
+        <input data-note="${i}" maxlength="200" placeholder="${T2('Una riga su questa tappa (cosa ordinare, perché ci vai…)', 'One line about this stop (what to order, why go…)')}" value="${esc(x.note)}"></div>`; }).join('') : `<p class="muted small">${T2('Nessuna tappa: aggiungine dalla lista qui sotto.', 'No stops yet: add some from the list below.')}</p>`;
+    const free = pins.filter((c) => !chosen.has(c.id) && (!q || c.title.toLowerCase().includes(q)));
+    $('#rfree').innerHTML = free.slice(0, 40).map((c) => `<button type="button" class="ghost full" style="text-align:left;margin:4px 0" data-add="${esc(c.id)}">＋ ${esc(c.title)}</button>`).join('') || `<p class="muted small">${pins.length ? T2('Nessun altro pin pubblico.', 'No other public pins.') : T2('Non hai ancora pin pubblici: lasciane uno dalla home, poi torna qui.', 'You have no public pins yet: leave one from the home screen, then come back.')}</p>`;
+    app.querySelectorAll('[data-note]').forEach((i) => { i.oninput = () => { stops[+i.dataset.note].note = i.value; }; });
+    app.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => { const i = +b.dataset.up; [stops[i - 1], stops[i]] = [stops[i], stops[i - 1]]; draw(); }; });
+    app.querySelectorAll('[data-dn]').forEach((b) => { b.onclick = () => { const i = +b.dataset.dn; [stops[i + 1], stops[i]] = [stops[i], stops[i + 1]]; draw(); }; });
+    app.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { stops.splice(+b.dataset.rm, 1); draw(); }; });
+    app.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { if (stops.length >= 30) return; stops.push({ content_id: b.dataset.add, note: '' }); draw(); }; });
+  };
+  app.innerHTML = `<h1>🍽️ ${cur ? T2('Modifica il percorso', 'Edit route') : T2('Nuovo percorso gastronomico', 'New food route')}</h1>
+    <div class="card"><label for="rt">${T2('Titolo', 'Title')} *</label><input id="rt" maxlength="80" placeholder="${T2('Es. 5 posti dove mangiare a Trieste', 'E.g. 5 places to eat in Trieste')}" value="${esc(cur?.title || '')}">
+      <label for="rc">${T2('Città', 'City')}</label><input id="rc" maxlength="60" value="${esc(cur?.city || mine.city || '')}">
+      <label for="ri">${T2('Presentazione', 'Intro')}</label><textarea id="ri" rows="3" maxlength="500" placeholder="${T2('Di che percorso si tratta, a chi lo consigli…', 'What the route is about and who it is for…')}">${esc(cur?.intro || '')}</textarea></div>
+    <h2>${T2('Le tappe, in ordine', 'Stops, in order')}</h2><div id="rstops"></div>
+    <h3>${T2('Aggiungi un tuo pin pubblico', 'Add one of your public pins')}</h3>
+    <input id="rfilter" type="search" placeholder="🔍 ${T2('Cerca tra i tuoi pin', 'Search your pins')}"><div id="rfree"></div>
+    <div class="card"><label class="inline"><input type="checkbox" id="rpub" ${cur?.published ? 'checked' : ''}> ${T2('Pubblica il percorso (visibile a tutti)', 'Publish the route (visible to everyone)')}</label></div>
+    <div id="rm"></div><button class="full accent" id="rsave" type="button">${T2('Salva', 'Save')}</button>
+    ${cur ? `<button class="full ghost" id="rdel" type="button" style="margin-top:8px">🗑 ${T2('Elimina il percorso', 'Delete route')}</button>` : ''}
+    <p class="center"><a href="#/creator-pannello">← ${T2('Area creator', 'Creator area')}</a></p>`;
+  draw(); $('#rfilter').oninput = draw;
+  $('#rsave').onclick = async () => {
+    const title = $('#rt').value.trim(); if (title.length < 3) return msg($('#rm'), T2('Scrivi un titolo (almeno 3 lettere).', 'Write a title (3+ letters).'));
+    if ($('#rpub').checked && !stops.length) return msg($('#rm'), T2('Per pubblicarlo servono almeno una tappa.', 'Add at least one stop to publish.'));
+    const b = $('#rsave'); b.disabled = true;
+    try { const id = await B.routeSave({ id: cur?.id, slug: cur?.slug || routeSlugOf(title), title, city: $('#rc').value.trim(), intro: $('#ri').value.trim(), published: $('#rpub').checked, stops });
+      const slug = cur?.slug || (await B.routeMine()).find((x) => x.id === id)?.slug; location.hash = `#/percorso/${slug}`; }
+    catch (err) { msg($('#rm'), errText(err)); b.disabled = false; }
+  };
+  if ($('#rdel')) $('#rdel').onclick = async (e) => { const b = e.target; if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = T2('Conferma: elimina', 'Confirm: delete'); return; }
+    try { await B.routeDelete(cur.id); location.hash = '#/creator-pannello'; } catch (err) { msg($('#rm'), errText(err)); } };
+}
+
 async function viewCreatorPanel(user) {
   if (!user) { setPending('#/creator-pannello'); return viewLogin('', 'login'); }
   app.innerHTML = '<p class="muted center">Carico…</p>';
@@ -7205,6 +7312,7 @@ async function viewCreatorPanel(user) {
     <button class="full ghost" id="cprep" type="button" style="margin:8px 0">📄 ${T2('Report mensile (PDF)', 'Monthly report (PDF)')}</button>
     <div id="cpchart"></div>
     <div id="cpshares"></div>
+    <div id="cproutes"></div>
     <div class="card"><h3>📤 ${T2('Porta più gente', 'Bring more people')}</h3><p class="small muted">${T2('Metti questo link nella bio dei tuoi social.', 'Put this link in your social bios.')}</p>
       <input readonly id="cplink" value="${esc(url)}"><button class="full ghost" id="cpcopy" type="button" style="margin:6px 0">📋 ${T2('Copia il link', 'Copy link')}</button>
       ${socialButtons(url, T2('Seguimi su Ubi: i miei luoghi da scoprire sul posto.', 'Follow me on Ubi: my places to discover on site.'))}</div>
@@ -7215,6 +7323,9 @@ async function viewCreatorPanel(user) {
     <p class="center"><a href="#/creator">← Creator</a> · <a href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></p>`;
   bindSocials(app); creatorCharts($('#cpchart'));
   $('#cprep').onclick = async () => { const b = $('#cprep'); b.disabled = true; try { await creatorReport(mine); } catch (err) { alert(errText(err)); } b.disabled = false; };
+  B.routeMine().then((rs) => { const b = $('#cproutes'); if (!b) return;
+    b.innerHTML = `<h2>🍽️ ${T2('I tuoi percorsi', 'Your routes')}</h2>${rs.length ? rs.map((r) => `<div class="card" style="margin:6px 0"><div class="row" style="align-items:center"><div style="flex:1"><b>${esc(r.title)}</b><div class="small muted">${r.stops} ${T2('tappe', 'stops')} · ${r.published ? '🟢 ' + T2('pubblicato', 'published') : '🔒 ' + T2('bozza', 'draft')}</div></div><a class="btn ghost" href="#/percorso/${esc(r.slug)}">👁</a><a class="btn ghost" href="#/percorso-modifica/${esc(r.id)}">✏️</a></div></div>`).join('') : `<p class="muted small">${T2('Un percorso è una serie di tappe, per esempio «i miei 5 posti dove mangiare a Trieste»: chi lo apre vede la mappa e le tappe in ordine.', 'A route is a series of stops, e.g. «my 5 places to eat in Trieste»: people see the map and the stops in order.')}</p>`}
+      <a class="btn full" href="#/percorso-modifica/nuovo">＋ ${T2('Nuovo percorso', 'New route')}</a>`; }).catch(() => {});
   B.creatorShares().then((ch) => { const b = $('#cpshares'); if (b) b.innerHTML = `<h2>📣 ${T2('Da dove arrivano le persone', 'Where people come from')}</h2><div class="card">${shareBars(ch)}</div>`; }).catch(() => {});
   $('#cpcopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cpcopy').textContent = '✓ ' + T2('Copiato', 'Copied'); } catch { $('#cplink').select(); } };
 }
@@ -7244,10 +7355,12 @@ async function viewCreatorPage(slug, user) {
       ${me ? '' : user ? `<button class="full ${fi.following ? 'ghost' : 'accent'}" id="fwbtn" type="button" style="margin-top:8px">${fi.following ? '✓ ' + T2('Segui già', 'Following') : '➕ ' + T2('Segui', 'Follow')}</button><div id="fwm"></div>`
         : `<a class="btn full accent" style="margin-top:8px;background:var(--accent)" href="#/login">➕ ${T2('Accedi per seguire', 'Sign in to follow')}</a>`}
     </div>
+    <div id="crroutes"></div>
     <h2>${T2('I pin di', 'Pins by')} ${esc(c.nickname)}</h2>
     ${!user ? `<p class="muted">${T2('Accedi o iscriviti (gratis) per vedere i suoi pin.', 'Sign in (free) to see its pins.')}</p>` : pins.length ? pins.map((p) => `<a class="card item pinrow" href="#/c/${esc(p.share_slug)}"><div class="ico">${badge(p.media_type)}</div>
         <div><div class="t">${esc(p.title)}</div>${tagChips(p.tags)}</div></a>`).join('') : `<p class="muted">${T2('Nessun pin da mostrare per ora.', 'No pins to show yet.')}</p>`}
     <p class="center"><a href="#/">Torna alla mappa</a></p>`;
+  B.creatorRoutesPublic(c.slug).then((rs) => { const b = $('#crroutes'); if (b && rs.length) b.innerHTML = `<h2>🍽️ ${T2('Percorsi', 'Routes')}</h2>${rs.map((r) => `<a class="card item pinrow" href="#/percorso/${esc(r.slug)}"><div class="ico">🍽️</div><div><div class="t">${esc(r.title)}</div><div class="small muted">${r.city ? esc(r.city) + ' · ' : ''}${r.stops} ${T2('tappe', 'stops')}</div></div></a>`).join('')}`; }).catch(() => {});
   if ($('#fwbtn')) $('#fwbtn').onclick = async () => {
     const b = $('#fwbtn'), on = !fi.following; b.disabled = true;
     try { await B.followSet(c.user_id, on); fi = { followers: Math.max(0, fi.followers + (on ? 1 : -1)), following: on };
