@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051212';
+import { CONFIG } from './config.js?v=202612051220';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051212';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051220';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.162';
+const APP_VERSION = 'v.163';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6859,8 +6859,6 @@ async function adminArtRequestsBox(box, reloadAll) {
       ${(r.works || []).length ? `<div class="artworks">${r.works.map((w) => `<figure>${w.url ? `<a href="${esc(w.url)}" target="_blank"><img src="${esc(w.url)}" alt=""></a>` : ''}<figcaption>${esc(w.title || '')}</figcaption></figure>`).join('')}</div>` : ''}
       <div class="row small" style="flex-wrap:wrap;gap:6px"><a class="btn ghost" href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a><a class="btn ghost" href="${wa(r.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>${r.email ? `<a class="btn ghost" href="mailto:${esc(r.email)}">✉️ Email</a>` : ''}
         ${[['sito', r.website], ...Object.entries(r.socials || {}), ['shop', r.shop_url]].filter(([, u]) => u).map(([k, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)} ↗</a>`).join('')}</div>
-      <label>Foto del creator</label>${r.photo_url ? `<img src="${esc(r.photo_url)}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;display:block" alt="">` : ''}<input type="file" data-a="ph" accept="image/*">
-      ${r.status === 'attivo' && r.slug ? `<a class="btn ghost" href="#/creator/${esc(r.slug)}">👁 Pagina pubblica</a> <button class="ghost" data-a="cp" type="button">📋 Copia il link</button>` : ''}
       <label>Stato</label><select data-a="st">${Object.entries(REQ_STATUS).map(([k, [e, n]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>
       <label>Note (solo per te)</label><textarea data-a="nt" rows="2">${esc(r.notes || '')}</textarea>
       <div class="row"><button class="ghost" data-a="save">Salva</button><button data-a="mk">🎨 Crea l'artista</button></div><div class="rqm"></div></div>`).join('') : '<p class="muted small">Ancora nessuna candidatura.</p>'}</div>`;
@@ -6998,6 +6996,8 @@ async function adminCreatorTab(box) {
       <p class="small">${esc(r.bio)}</p>
       <div class="row small" style="flex-wrap:wrap;gap:6px"><a class="btn ghost" href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a><a class="btn ghost" href="${wa(r.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>${r.email ? `<a class="btn ghost" href="mailto:${esc(r.email)}">✉️ Email</a>` : ''}
         ${[['sito', r.website], ...Object.entries(r.socials || {})].filter(([, u]) => u).map(([k, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)} ↗</a>`).join('')}</div>
+      <label>Foto del creator</label>${r.photo_url ? `<img src="${esc(r.photo_url)}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;display:block" alt="">` : ''}<input type="file" data-a="ph" accept="image/*">
+      ${r.status === 'attivo' && r.slug ? `<a class="btn ghost" href="#/creator/${esc(r.slug)}">👁 Pagina pubblica</a> <button class="ghost" data-a="cp" type="button">📋 Copia il link</button>` : ''}
       <label>Stato</label><select data-a="st">${Object.entries(CREATOR_STATUS).map(([k, [e, n]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>
       <label>Note (solo per te)</label><textarea data-a="nt" rows="2">${esc(r.notes || '')}</textarea>
       <div class="row"><button class="ghost" data-a="save">Salva</button><button data-a="on">✅ Attiva lo spazio</button><button class="ghost" data-a="off">⏸️ Sospendi</button></div><div class="rqm"></div></div>`).join('') : '<p class="muted small">Ancora nessuna candidatura.</p>'}</div>`;
