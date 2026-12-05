@@ -54,7 +54,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.160 | 05/12/2026 | 6d50d8a | Home: niente errore rosso se si cambia pagina mentre i pin si caricano |
 | v.161 | 05/12/2026 | ce311a5 | FAQ: cosa sono i creator su Ubi (per gli utenti) |
 | v.162 | 05/12/2026 | af577fd | Admin: pulsanti nel riquadro; Creator: Condividi (WhatsApp, social) nella pagina candidatura |
-| v.163 | 05/12/2026 | (da registrare) | Admin Creator: pulsante Pagina pubblica, Copia link e foto (erano finiti nella scheda Arte) |
+| v.163 | 05/12/2026 | 6709dda | Admin Creator: pulsante Pagina pubblica, Copia link e foto (erano finiti nella scheda Arte) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
