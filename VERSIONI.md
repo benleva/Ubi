@@ -55,7 +55,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.161 | 05/12/2026 | ce311a5 | FAQ: cosa sono i creator su Ubi (per gli utenti) |
 | v.162 | 05/12/2026 | af577fd | Admin: pulsanti nel riquadro; Creator: Condividi (WhatsApp, social) nella pagina candidatura |
 | v.163 | 05/12/2026 | 6709dda | Admin Creator: pulsante Pagina pubblica, Copia link e foto (erano finiti nella scheda Arte) |
-| v.164 | 05/12/2026 | (da registrare) | Creator: città modificabile dall'admin, cambio città su richiesta con approvazione, link alla propria pagina; guida admin aggiornata |
+| v.164 | 05/12/2026 | 9fab637 | Creator: città modificabile dall'admin, cambio città su richiesta con approvazione, link alla propria pagina; guida admin aggiornata |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
