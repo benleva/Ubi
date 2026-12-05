@@ -56,7 +56,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.162 | 05/12/2026 | af577fd | Admin: pulsanti nel riquadro; Creator: Condividi (WhatsApp, social) nella pagina candidatura |
 | v.163 | 05/12/2026 | 6709dda | Admin Creator: pulsante Pagina pubblica, Copia link e foto (erano finiti nella scheda Arte) |
 | v.164 | 05/12/2026 | 9fab637 | Creator: città modificabile dall'admin, cambio città su richiesta con approvazione, link alla propria pagina; guida admin aggiornata |
-| v.165 | 05/12/2026 | (da registrare) | Creator: follower dichiarati sui social (facoltativi, pubblici se il creator vuole), verifica dell'admin |
+| v.165 | 05/12/2026 | 84bc7ed | Creator: follower dichiarati sui social (facoltativi, pubblici se il creator vuole), verifica dell'admin |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
