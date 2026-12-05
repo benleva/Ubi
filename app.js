@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051252';
+import { CONFIG } from './config.js?v=202612051257';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051252';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051257';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.167';
+const APP_VERSION = 'v.168';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -457,6 +457,7 @@ async function supabaseBackend() {
     async creatorMine() { try { return (must(await sb.from('creators').select('id,status,created_at,nickname,slug,city,city_request,followers,followers_public,followers_verified').eq('user_id', (await B.user()).id).limit(1)) || [])[0] || null; } catch { return null; } },
     async creatorSend(d) { const u = await B.user(); must(await sb.from('creators').insert({ ...d, user_id: u.id })); },
     async creatorStats() { return must(await sb.rpc('creator_stats')); },
+    async creatorSeries() { return must(await sb.rpc('creator_series')); },
     async trackCreatorVisit(sl) { try { await sb.rpc('track_creator_visit', { p_slug: sl }); } catch { /* database non aggiornato */ } },
     async creatorFollowersSet(f, pub) { must(await sb.rpc('creator_followers_set', { p_followers: f, p_public: !!pub })); },
     async creatorCityRequest(c) { must(await sb.rpc('creator_city_request', { p_city: c })); },
@@ -966,6 +967,8 @@ function demoBackend() {
     async creatorStats() { const r = (db.creators || []).find((x) => x.user_id === db.user?.id && x.status === 'attivo'); if (!r) throw new Error('Il tuo spazio creator non è attivo');
       return { followers: 12, visits_total: 87, visits_30: 40, page_signups: 3, pins: (db.contents || []).filter((c) => c.owner_id === db.user.id && c.visibility === 'public').map((c, i) => ({ slug: c.share_slug, title: c.title, aperture: 30 - i * 7, sblocchi: 9 - i * 2, iscritti: 2 })) }; },
     async trackCreatorVisit() {},
+    async creatorSeries() { const days = []; for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5), k = 29 - i; days.push({ d: d.toISOString().slice(0, 10), visite: 2 + (k * 7) % 5 + (k > 18 ? 3 : 0), aperture: 4 + (k * 5) % 7 + (k > 15 ? 4 : 0), sblocchi: (k * 3) % 4 + (k > 20 ? 2 : 0), risposte: k % 6 === 0 ? 1 : 0, follower: k % 3 === 0 ? 1 : 0 }); }
+      return { days, pins: (db.contents || []).filter((c) => c.owner_id === db.user.id && c.visibility === 'public').map((c) => ({ slug: c.share_slug, title: c.title, s: days.map((x, j) => (j * 3 + c.title.length) % 5) })) }; },
     async creatorFollowersSet(f, pub) { const r = (db.creators || []).find((x) => x.user_id === db.user?.id); if (!r) throw new Error('Non hai una candidatura creator'); if (JSON.stringify(r.followers || {}) !== JSON.stringify(f)) r.followers_verified = false; r.followers = f; r.followers_public = !!pub; r.followers_at = new Date().toISOString(); save(); },
     async creatorCityRequest(c) { const r = (db.creators || []).find((x) => x.user_id === db.user?.id && x.status === 'attivo'); if (!r) throw new Error('Il tuo spazio creator non è attivo'); r.city_request = c; r.city_request_at = new Date().toISOString(); save(); },
     async creatorPublic(slug) { const r = (db.creators || []).find((x) => x.slug === String(slug).toLowerCase() && x.status === 'attivo'); return r ? { user_id: r.user_id, nickname: r.nickname, kind: r.kind, city: r.city, website: r.website, socials: r.socials, bio: r.bio, photo_url: r.photo_url || null, slug: r.slug, followers: r.followers_public ? (r.followers || {}) : null, followers_verified: !!r.followers_verified, followers_at: r.followers_at || null } : null; },
@@ -4966,7 +4969,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>⏸️ Sospendi</b> toglie la pagina senza cancellare nulla; lo stato «Rifiutata» chiude la candidatura.</li>
 <li><b>Cambio città</b>: il creator non può cambiarla da solo. La richiesta compare nella sua scheda con «Approva» e «Rifiuta», e ti avvisa se in quella città c'è già un altro creator attivo.</li>
 <li><b>Follower</b>: il creator può indicare quanti ne ha su Instagram, TikTok, YouTube e Facebook (facoltativo, sono numeri suoi). Li vedi nella scheda, con il totale e i follower che ha su Ubi. Dopo aver visto uno screenshot delle sue statistiche spunta <b>Follower verificati ✓</b> e Salva: in pubblico compare «verificati da Ubi» al posto di «dichiarati dal creator». Se il creator cambia i numeri la verifica decade. I numeri sono pubblici solo se lo sceglie lui.</li>
-<li><b>Cruscotto del creator</b>: dalla sua pagina Creator tocca <b>📊 Il tuo cruscotto</b>. Vede follower su Ubi, visite alla pagina, nuovi iscritti arrivati dalla pagina e dai pin, aperture e sblocchi per ogni pin, e il link da copiare o condividere. Sono solo numeri, senza nomi né email: gli stessi che puoi mostrare a un brand.</li>
+<li><b>Cruscotto del creator</b>: dalla sua pagina Creator tocca <b>📊 Il tuo cruscotto</b>. Vede follower su Ubi, visite alla pagina, nuovi iscritti arrivati dalla pagina e dai pin, aperture e sblocchi per ogni pin, i <b>grafici degli ultimi 30 giorni</b> (sblocchi, aperture, visite, nuovi follower, risposte: tocca il grafico per vedere il giorno) con la tabella giorno per giorno, una mini-curva per ogni pin e il link da copiare o condividere. Sono solo numeri, senza nomi né email: gli stessi che puoi mostrare a un brand.</li>
 <li>Le collaborazioni a pagamento si segnalano con l'icona <b>ADV</b> del pin. Nelle note scrivi quello che ti serve: le vedi solo tu.</li></ol>
 <p class="small">Il creator vede la pagina pubblica con foto, presentazione, social, pin e «Segui» con i follower, e il suo cruscotto con i numeri.</p></details>
 
@@ -7000,6 +7003,51 @@ async function viewCreatorApply(user) {
     } catch (err) { msg($('#cm'), errText(err)); b.disabled = false; }
   };
 }
+const CH_METRICS = [['sblocchi', 'Sblocchi', 'Unlocks', '#1f3a5f'], ['aperture', 'Aperture dei link', 'Link opens', '#e8743b'], ['visite', 'Visite alla pagina', 'Page visits', '#2f7d6d'], ['follower', 'Nuovi follower', 'New followers', '#6b4fa0'], ['risposte', 'Risposte ai pin', 'Pin replies', '#8a6d00']];
+function lineSvg(vals, color, w = 340, h = 150) {
+  const L = 30, R = 8, T = 10, Bm = 22, pw = w - L - R, ph = h - T - Bm, n = vals.length, mx = Math.max(4, ...vals), nice = Math.ceil(mx / 4) * 4;
+  const X = (i) => L + (pw * i) / (n - 1), Y = (v) => T + ph - (ph * v) / nice;
+  const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const grid = [0, 1, 2, 3, 4].map((g) => { const v = (nice * g) / 4, y = Y(v); return `<line x1="${L}" x2="${w - R}" y1="${y}" y2="${y}" stroke="#e4ded4" stroke-width="1"/><text x="${L - 5}" y="${y + 3}" font-size="9" text-anchor="end" fill="#687385">${Number.isInteger(v) ? v : v.toFixed(1)}</text>`; }).join('');
+  return { n, X, Y, nice, svg: `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" style="touch-action:pan-y">${grid}
+    <polyline points="${L},${Y(0)} ${pts} ${w - R},${Y(0)}" fill="${color}" fill-opacity=".08" stroke="none"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle id="chdot" cx="${X(n - 1)}" cy="${Y(vals[n - 1])}" r="4" fill="${color}" stroke="#fff" stroke-width="2"/>
+    <g id="chx"></g></svg>` };
+}
+function spark(vals, color = '#1f3a5f') {
+  const w = 80, h = 22, mx = Math.max(1, ...vals), n = vals.length;
+  return `<svg viewBox="0 0 ${w} ${h}" width="80" height="22" aria-hidden="true"><polyline points="${vals.map((v, i) => `${((w * i) / (n - 1)).toFixed(1)},${(h - 2 - ((h - 4) * v) / mx).toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+async function creatorCharts(box) {
+  let ser; try { ser = await B.creatorSeries(); } catch { box.innerHTML = ''; return; }
+  const days = ser.days || []; if (days.length < 2) { box.innerHTML = ''; return; }
+  let cur = 'sblocchi';
+  const n = (x) => fmtN(Number(x || 0));
+  const dl = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+  const draw = () => {
+    const m = CH_METRICS.find((x) => x[0] === cur), vals = days.map((d) => Number(d[cur] || 0)), tot = vals.reduce((a, b) => a + b, 0);
+    const half = vals.slice(0, 15).reduce((a, b) => a + b, 0), last = vals.slice(15).reduce((a, b) => a + b, 0);
+    const trend = half === 0 && last === 0 ? '' : half === 0 ? T2('in crescita rispetto alle due settimane prima', 'up on the previous two weeks') : `${last >= half ? '▲' : '▼'} ${Math.abs(Math.round(((last - half) / half) * 100))}% ${T2('rispetto alle 2 settimane prima', 'vs the previous 2 weeks')}`;
+    const c = lineSvg(vals, m[3]);
+    box.innerHTML = `<h2>📈 ${T2('Andamento (30 giorni)', 'Trend (30 days)')}</h2>
+      <div class="chips" role="tablist" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${CH_METRICS.map(([k, it, en]) => `<button type="button" class="${k === cur ? '' : 'ghost'} small" data-m="${k}" style="padding:6px 10px">${T2(it, en)}</button>`).join('')}</div>
+      <div class="card" style="padding:10px"><div class="small" id="chtip" style="min-height:20px"><b>${n(tot)}</b> ${T2(m[1].toLowerCase(), m[2].toLowerCase())} ${T2('negli ultimi 30 giorni', 'in the last 30 days')}${trend ? ` · <span class="muted">${trend}</span>` : ''}</div>
+        <div id="chwrap">${c.svg}</div>
+        <div class="small muted" style="display:flex;justify-content:space-between;padding:0 8px"><span>${dl(days[0].d)}</span><span>${dl(days[days.length - 1].d)}</span></div></div>
+      <details class="small"><summary>${T2('Vedi i numeri giorno per giorno', 'See the day-by-day numbers')}</summary><div style="overflow-x:auto"><table class="tbl"><tr><th>${T2('Giorno', 'Day')}</th>${CH_METRICS.map(([, it, en]) => `<th>${T2(it, en)}</th>`).join('')}</tr>
+        ${[...days].reverse().map((d) => `<tr><td>${dl(d.d)}</td>${CH_METRICS.map(([k]) => `<td>${d[k] || 0}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
+    box.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { cur = b.dataset.m; draw(); }; });
+    const wrap = $('#chwrap'), tip = $('#chtip'), svg = wrap.querySelector('svg'), dot = wrap.querySelector('#chdot');
+    const at = (ev) => { const r = svg.getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width) * 340, i = Math.max(0, Math.min(days.length - 1, Math.round(((x - 30) / (340 - 38)) * (days.length - 1))));
+      dot.setAttribute('cx', c.X(i)); dot.setAttribute('cy', c.Y(vals[i])); tip.innerHTML = `<b>${dl(days[i].d)}</b>: ${vals[i]} ${T2(m[1].toLowerCase(), m[2].toLowerCase())}`; };
+    svg.addEventListener('pointermove', at); svg.addEventListener('pointerdown', at);
+  };
+  draw();
+  const pins = ser.pins || [];
+  if (pins.length) { const ex = $('#cppins'); if (ex) pins.forEach((p) => { const cell = ex.querySelector(`[data-sp="${p.slug}"]`); if (cell) cell.innerHTML = spark(p.s || []); }); }
+}
+
 async function viewCreatorPanel(user) {
   if (!user) { setPending('#/creator-pannello'); return viewLogin('', 'login'); }
   app.innerHTML = '<p class="muted center">Carico…</p>';
@@ -7017,15 +7065,16 @@ async function viewCreatorPanel(user) {
       ${tile(st.page_signups, T2('nuovi iscritti dalla tua pagina', 'new sign-ups from your page'))}${tile(tot('iscritti'), T2('nuovi iscritti dai tuoi pin', 'new sign-ups from your pins'))}
       ${tile(tot('aperture'), T2('aperture dei link dei tuoi pin', 'pin link opens'))}${tile(tot('sblocchi'), T2('sblocchi da altre persone', 'unlocks by others'))}</div>
     <p class="small muted">${T2('Visite in tutto:', 'Total visits:')} ${n(st.visits_total)}. ${T2('Un nuovo iscritto è contato quando si registra entro 2 giorni dopo aver aperto il tuo link. Sono solo numeri: non vedi nomi né email.', 'A new sign-up is counted when someone registers within 2 days of opening your link. Numbers only: no names or emails.')}</p>
+    <div id="cpchart"></div>
     <div class="card"><h3>📤 ${T2('Porta più gente', 'Bring more people')}</h3><p class="small muted">${T2('Metti questo link nella bio dei tuoi social.', 'Put this link in your social bios.')}</p>
       <input readonly id="cplink" value="${esc(url)}"><button class="full ghost" id="cpcopy" type="button" style="margin:6px 0">📋 ${T2('Copia il link', 'Copy link')}</button>
       ${socialButtons(url, T2('Seguimi su Ubi: i miei luoghi da scoprire sul posto.', 'Follow me on Ubi: my places to discover on site.'))}</div>
     <h2>${T2('I tuoi pin', 'Your pins')}</h2>
-    ${pins.length ? `<div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>Pin</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Iscritti', 'Sign-ups')}</th></tr>
-      ${pins.map((r) => `<tr><td><a href="#/c/${esc(r.slug)}">${esc(r.title)}</a></td><td>${n(r.aperture)}</td><td>${n(r.sblocchi)}</td><td>${n(r.iscritti)}</td></tr>`).join('')}</table></div>`
+    ${pins.length ? `<div class="card" style="overflow-x:auto"><table class="tbl" id="cppins"><tr><th>Pin</th><th>30 gg</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Iscritti', 'Sign-ups')}</th></tr>
+      ${pins.map((r) => `<tr><td><a href="#/c/${esc(r.slug)}">${esc(r.title)}</a></td><td data-sp="${esc(r.slug)}"></td><td>${n(r.aperture)}</td><td>${n(r.sblocchi)}</td><td>${n(r.iscritti)}</td></tr>`).join('')}</table></div>`
       : `<p class="muted">${T2('Non hai ancora pin pubblici. Lascia il primo dalla home: qui vedrai quante persone lo aprono.', 'You have no public pins yet. Leave the first one from the home screen.')}</p>`}
     <p class="center"><a href="#/creator">← Creator</a> · <a href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></p>`;
-  bindSocials(app);
+  bindSocials(app); creatorCharts($('#cpchart'));
   $('#cpcopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cpcopy').textContent = '✓ ' + T2('Copiato', 'Copied'); } catch { $('#cplink').select(); } };
 }
 
