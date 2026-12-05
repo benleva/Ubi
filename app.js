@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051302';
+import { CONFIG } from './config.js?v=202612051312';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051302';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051312';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.169';
+const APP_VERSION = 'v.170';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -654,6 +654,8 @@ async function supabaseBackend() {
       must(await sb.from('contents').delete().eq('id', c.id));
     },
     async mapStats() { try { return must(await sb.rpc('map_stats')); } catch { return null; } },
+    async pinCounts(slugs) { try { return must(await sb.rpc('pin_counts', { p_slugs: slugs.slice(0, 300) })) || []; } catch { return []; } },
+    async hotPins() { try { return must(await sb.rpc('hot_pins')) || []; } catch { return []; } },
     async teaser(slug) { return (must(await sb.rpc('get_teaser', { p_slug: slug })) || [])[0] || null; },
     // --- dating
     async joinDating(d) {
@@ -1181,6 +1183,8 @@ function demoBackend() {
         expires_at: c.expires_at || null, created_at: c.created_at || null,
       };
     },
+    async pinCounts(slugs) { return (db.contents || []).filter((c) => slugs.includes(c.share_slug) && c.visibility === 'public').map((c, i) => ({ slug: c.share_slug, views: 20 + i * 11, unlocks: (db.unlocks || []).filter((u) => u.c === c.id).length + 3 })); },
+    async hotPins() { return (db.contents || []).filter((c) => c.visibility === 'public').slice(0, 1).map((c) => ({ slug: c.share_slug })); },
     async mapStats() {
       const now = Date.now();
       const active = db.contents.filter((c) => c.visibility !== 'hidden' && (!c.expires_at || Date.parse(c.expires_at) > now));
@@ -1619,9 +1623,12 @@ async function homeMap(opts = {}) {
       return L.divIcon({ className: '', iconSize: [z, z], iconAnchor: [z / 2, z / 2], html: `<span class="clus" style="width:${z}px;height:${z}px">${n}</span>` }); },
   }) : L.layerGroup()).addTo(map); } catch { layer = L.layerGroup().addTo(map); }   // senza raggruppamento, ma la mappa funziona
   let me = null, timer = null, first = true;
+  let hotSet = new Set(), cnts = new Map(), showNums = false;
   const icon = (c) => L.divIcon({
     className: '', iconSize: [34, 34], iconAnchor: [17, 17],
-    html: pinBadge(c, `pin${c.is_owner ? ' mine' : ''}${c.is_owner || c.unlocked ? '' : ' locked'}`),
+    html: pinBadge(c, `pin${c.is_owner ? ' mine' : ''}${c.is_owner || c.unlocked ? '' : ' locked'}`)
+      + (hotSet.has(c.share_slug) ? '<span class="pflame" title="Pin molto aperto">🔥</span>' : '')
+      + (showNums && cnts.has(c.share_slug) ? `<span class="pcnt">👁${cnts.get(c.share_slug).views} 🔓${cnts.get(c.share_slug).unlocks}</span>` : ''),
   });
   let rows = [];
   const hunt = opts.dating ? null : huntFocus();   // modalità caccia: la prossima tappa in primo piano
@@ -1698,6 +1705,12 @@ async function homeMap(opts = {}) {
       if (t.length) giftsFell = true;
     } catch { /* i regali non sono indispensabili per la mappa */ }
   };
+  if (!opts.dating) {
+    B.hotPins().then((l) => { hotSet = new Set(l.map((x) => x.slug)); if (rows.length) draw(); }).catch(() => {});
+    B.isAdmin().then((ok) => { const btn = $('#numbtn'); if (!ok || !btn) return; btn.hidden = false;
+      btn.onclick = async () => { showNums = !showNums; btn.classList.toggle('on', showNums); btn.textContent = showNums ? '📊 Numeri sui pin: accesi' : '📊 Mostra i numeri sui pin';
+        if (showNums && rows.length) { try { (await B.pinCounts(rows.map((c) => c.share_slug))).forEach((x) => cnts.set(x.slug, x)); } catch { /* */ } } draw(); }; }).catch(() => {});
+  }
   const load = async () => {
     const b = map.getBounds().pad(0.3);
     loadGifts(b); loadGates(b);
@@ -1711,6 +1724,7 @@ async function homeMap(opts = {}) {
       // pin dei gruppi: icona del gruppo (logo o una delle 5 icone)
       const needG = rows.filter((c) => (c.tags || []).includes('ico-gruppo') && !GROUP_CACHE.has(c.share_slug)).map((c) => c.share_slug);
       if (needG.length) { try { (await B.pinGroups(needG)).forEach((x) => GROUP_CACHE.set(x.slug, x)); } catch { /* SQL non ancora lanciato */ } needG.forEach((k) => { if (!GROUP_CACHE.has(k)) GROUP_CACHE.set(k, null); }); }
+      if (showNums) { try { (await B.pinCounts(rows.map((c) => c.share_slug))).forEach((x) => cnts.set(x.slug, x)); } catch { /* */ } }
       const shownCount = draw();
       const fit = rows.filter((c) => !opts.dating || c.is_dating);
       if (first && fit.length && !lastView && !me) {
@@ -1812,6 +1826,7 @@ async function viewHome(user, prof) {
       <button class="ghost" id="nearme" type="button" aria-label="Centra sulla mia posizione">📍</button></span></div>
     ${topTools()}
     <div id="hmap" class="map home"></div>
+    <div class="chips"><button class="chip" id="numbtn" type="button" hidden>📊 Mostra i numeri sui pin</button></div>
     <div class="chips types" id="typebar"><button class="chip on" data-k="all">Tutto<span class="n"></span></button>${Object.entries(TYPES).map(([k, x]) => `<button class="chip" data-k="${k}"><span class="tico sm" style="background:${x.c}">${x.l}</span>${x.n}<span class="n"></span></button>`).join('')}
       <button class="chip" data-k="monu">${monuBadge('sm')}Monumenti<span class="n"></span></button>
       <button class="chip" data-k="lit">${litBadge('sm')}Scrittori<span class="n"></span></button>
@@ -2552,11 +2567,15 @@ async function viewContent(slug, user) {
     ? `<div class="msg warn small">⌛ Questo pin è scaduto il <b>${expiresAt.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</b> e non è più visibile sulla mappa.</div>`
     : `<div class="msg info small">⌛ Scade il <b>${expiresAt.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</b> alle <b>${expiresAt.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}</b> · dopo non sarà più visibile sulla mappa.</div>`) : '';
   const createdLine = t.created_at ? `<div class="meta muted small" style="margin:4px 0 2px">📅 Creato il ${new Date(t.created_at).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</div>` : '';
+  let cntLine = '';
+  if (!t.is_dating && !t.hunt_locked) { try { const x = (await B.pinCounts([slug]))[0];
+    if (x) cntLine = Number(x.views) + Number(x.unlocks) === 0 ? `<div class="meta muted small" style="margin:0 0 4px">✨ ${T2('Nuovo', 'New')}</div>`
+      : `<div class="meta muted small" style="margin:0 0 4px">👁 ${fmtN(x.views)} ${T2('visualizzazioni', 'views')} · 🔓 ${fmtN(x.unlocks)} ${T2('sbloccati', 'unlocked')}</div>`; } catch { /* */ } }
   const header0 = art ? `<h1>${artBadge(art.step)} <span translate="no">${esc(t.title)}</span></h1>` : t.is_dating
     ? `<h1>${datingBadge(t.gender)} <span translate="no">${esc(t.title)}</span></h1><div class="msg info small">💗 Biglietto Ubi Dating${GENDER[t.gender] ? ` di <b>${GENDER[t.gender].n}</b>` : ''}: chi l'ha lasciato resta anonimo finché non vi scegliete entrambi.</div>${tagChips(t.tags)}${t.hint ? `<div class="msg info hint">${linkify(t.hint)}</div>` : ''}`
     : `<h1>${gi ? groupBadge(gi) : pinIcon(t) ? (pinIcon(t)[0] === 'logo' ? logoBadge(t) : iconBadge(pinIcon(t)[1], pinIcon(t)[2], pinIcon(t)[3])) : badge(t.media_type)} <span translate="no">${esc(t.title)}</span></h1>${t.author ? authorLine(t, user) : ''}${tagChips(t.tags)}${t.hint ? `<div class="msg info hint">${linkify(t.hint)}</div>` : ''}`;
   const bb = biz ? bizBar(biz) : '';
-  const header = bb + header0 + groupLine + huntLine + capLine + expiryLine + createdLine + (art ? artHead(art, slug) : '');
+  const header = bb + header0 + groupLine + huntLine + capLine + expiryLine + createdLine + cntLine + (art ? artHead(art, slug) : '');
   const player = t.hunt_id && !t.is_owner;
   const isLast = player && t.hunt_step >= t.hunt_steps;
   const huntNext = !player ? '' : isLast ? ''
@@ -4682,12 +4701,22 @@ async function adminPinTab(box) {
   catch (e) { box.innerHTML = `<div class="card"><p class="msg err">Statistiche non disponibili: lancia su Supabase il file <b>supabase/migrations/20261119100000_statistiche_pin.sql</b>.</p></div>`; return; }
   const d = (x) => (x ? new Date(x).toLocaleDateString(LOC) : '');
   const tot = rows.reduce((a, r) => a + Number(r.sblocchi || 0), 0), nuovi = rows.reduce((a, r) => a + Number(r.nuovi_iscritti || 0), 0), aper = rows.reduce((a, r) => a + Number(r.aperture || 0), 0);
+  let sortK = 'aperture';
   box.innerHTML = `<div class="card"><p><b>${rows.length}</b> pin pubblici o di cacce · <b>${aper}</b> aperture del link · <b>${tot}</b> sblocchi da altre persone · <b>${nuovi}</b> nuovi iscritti arrivati da un pin${aper ? ` (<b>${(nuovi / aper * 100).toFixed(1)}%</b> delle aperture)` : ''}</p>
     <button class="accent full" id="pxls">📥 Scarica per Excel</button>
     <p class="muted small">Sono numeri vostri, per il marketing: a un locale potete dire quante persone hanno sbloccato il suo pin e quante si sono iscritte arrivando da lì, senza dare nomi né email. «Nuovi iscritti» conta chi ha aperto il link del pin prima di registrarsi (dal 19/11/2026).</p></div>
-    <div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>Pin</th><th>Autore</th><th>Caccia</th><th>Sblocchi</th><th>Nuovi iscritti</th><th>Codici dati / ritirati</th><th>Ultimo sblocco</th></tr>
-    ${rows.map((r) => `<tr><td><a href="#/c/${esc(r.slug)}">${esc(r.titolo)}</a></td><td>${esc(r.autore || '')}</td><td>${esc(r.caccia ? `${r.caccia} · tappa ${r.tappa}` : '')}</td><td>${Number(r.aperture || 0)}</td><td><b>${r.sblocchi}</b></td><td>${r.nuovi_iscritti}</td>
-      <td>${r.codici_dati == null ? '' : `${r.codici_dati} / ${r.codici_ritirati}`}</td><td>${d(r.ultimo_sblocco)}</td></tr>`).join('')}</table></div>`;
+    <h3 style="margin-bottom:6px">🏆 Classifica dei pin</h3>
+    <div class="chips" id="psort" style="margin-bottom:8px"><button class="chip on" data-k="aperture" type="button">👁 Più visti</button><button class="chip" data-k="sblocchi" type="button">🔓 Più sbloccati</button><button class="chip" data-k="nuovi_iscritti" type="button">➕ Più iscritti</button></div>
+    <div class="card" style="overflow-x:auto" id="ptab"></div>`;
+  const drawTab = () => {
+    const sorted = [...rows].sort((a, b) => Number(b[sortK] || 0) - Number(a[sortK] || 0) || Number(b.aperture || 0) - Number(a.aperture || 0));
+    const medal = (i) => (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1);
+    $('#ptab').innerHTML = `<table class="tbl"><tr><th>#</th><th>Pin</th><th>Autore</th><th>Aperture</th><th>Sblocchi</th><th>Nuovi iscritti</th><th>Codici dati / ritirati</th><th>Ultimo sblocco</th></tr>
+      ${sorted.map((r, i) => `<tr><td>${medal(i)}</td><td><a href="#/c/${esc(r.slug)}">${esc(r.titolo)}</a>${r.caccia ? `<div class="small muted">${esc(`${r.caccia} · tappa ${r.tappa}`)}</div>` : ''}</td><td>${esc(r.autore || '')}</td><td>${sortK === 'aperture' ? '<b>' + Number(r.aperture || 0) + '</b>' : Number(r.aperture || 0)}</td><td>${sortK === 'sblocchi' ? '<b>' + r.sblocchi + '</b>' : r.sblocchi}</td><td>${sortK === 'nuovi_iscritti' ? '<b>' + r.nuovi_iscritti + '</b>' : r.nuovi_iscritti}</td>
+        <td>${r.codici_dati == null ? '' : `${r.codici_dati} / ${r.codici_ritirati}`}</td><td>${d(r.ultimo_sblocco)}</td></tr>`).join('')}</table>`;
+  };
+  drawTab();
+  box.querySelectorAll('#psort [data-k]').forEach((b) => { b.onclick = () => { sortK = b.dataset.k; box.querySelectorAll('#psort [data-k]').forEach((x) => x.classList.toggle('on', x === b)); drawTab(); }; });
   $('#pxls').onclick = () => downloadCsv('statistiche-pin-ubi',
     ['Pin', 'Link', 'Autore', 'Email autore', 'Visibilità', 'Caccia', 'Tappa', 'Creato il', 'Sblocchi', 'Primo sblocco', 'Ultimo sblocco', 'Aperture del link', 'Nuovi iscritti dal pin', 'Codici dati', 'Codici ritirati'],
     rows.map((r) => [r.titolo, shareUrl(r.slug), r.autore, r.autore_email, r.visibilita === 'public' ? 'tutti' : r.visibilita, r.caccia || '', r.tappa ?? '', d(r.creato_il), r.sblocchi, d(r.primo_sblocco), d(r.ultimo_sblocco), Number(r.aperture || 0), r.nuovi_iscritti, r.codici_dati ?? '', r.codici_ritirati ?? '']));
@@ -4887,7 +4916,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <table class="tbl"><tr><th>Scheda</th><th>A cosa serve</th></tr>
 <tr><td>📣 Banner</td><td>Pubblicità in home: crea, modifica, accendi e spegni</td></tr>
 <tr><td>👥 Iscritti</td><td>Elenco iscritti, piano Gratis/Pro, download per Excel</td></tr>
-<tr><td>📊 Pin</td><td>Aperture del link, sblocchi, nuovi iscritti (con % di conversione) e codici premio per ogni pin pubblico o di caccia</td></tr>
+<tr><td>📊 Pin</td><td>🏆 Classifica dei pin (più visti, più sbloccati, più iscritti), aperture del link, sblocchi, nuovi iscritti (con % di conversione) e codici premio per ogni pin pubblico o di caccia. Sulla mappa il pulsante <b>📊 Mostra i numeri sui pin</b> (solo per te) scrive 👁 visualizzazioni e 🔓 sblocchi accanto a ogni pin; tutti vedono 🔥 sui pin molto aperti (da 5 sblocchi o 40 visualizzazioni) e i numeri nella scheda del pin</td></tr>
 <tr><td>🗺️ Curiosità</td><td>Pin pronti dei comuni (testi + foto libere da Wikimedia)</td></tr>
 <tr><td>🏪 Negozi</td><td>Clienti business: Cassa, catalogo, campagne regalo, biglietti, partner</td></tr>
 <tr><td>⭐ Creator</td><td>Candidature dei creator: contatti, foto, città, attivazione della pagina pubblica, richieste di cambio città</td></tr>
