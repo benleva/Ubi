@@ -605,3 +605,6 @@ body.vp-on { overflow: hidden; }
 .ughead { display: flex; gap: 14px; align-items: center; margin: 10px 0 12px; }
 .gruppi-btn { color: #1f3a5f; border-color: #c3d4ea; background: #f2f7fd; }
 .gruppi-btn:hover { background: #e3eefa; border-color: #1f3a5f; }
+
+/* Icona «ADV» (contenuto sponsorizzato): sigla bianca che si adatta alla misura del pallino */
+.tico .advt { font-size: .5em; font-weight: 800; letter-spacing: -.2px; color: #fff; line-height: 1; }
