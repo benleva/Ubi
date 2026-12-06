@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612051400';
+import { CONFIG } from './config.js?v=202612060938';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612051400';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612060938';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.174';
+const APP_VERSION = 'v.175';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -465,6 +465,9 @@ async function supabaseBackend() {
     async creatorPublic(slug) { return (must(await sb.rpc('creator_public', { p_slug: slug })) || [])[0] || null; },
     async adminCreators() { return must(await sb.from('creators').select('*').order('created_at', { ascending: false })) || []; },
     async adminCreatorSet(id, patch) { must(await sb.from('creators').update(patch).eq('id', id)); },
+    async cityLimits() { return must(await sb.from('creator_city_limits').select('*').order('label')) || []; },
+    async cityLimitSet(label, n) { must(await sb.from('creator_city_limits').upsert({ city_key: label.trim().toLowerCase(), label: label.trim(), max_n: n })); },
+    async cityLimitDel(key) { must(await sb.from('creator_city_limits').delete().eq('city_key', key)); },
     // Copia la caccia con tutte le tappe (stesse foto, testi, indizi e risposte), spostata di dlat/dlng.
     // Le foto vengono copiate nella cartella del nuovo pin, così chi gioca la copia le può vedere.
     async duplicateHunt(id, { title, dlat, dlng }) {
@@ -996,6 +999,9 @@ function demoBackend() {
     async creatorPublic(slug) { const r = (db.creators || []).find((x) => x.slug === String(slug).toLowerCase() && x.status === 'attivo'); return r ? { user_id: r.user_id, nickname: r.nickname, kind: r.kind, city: r.city, website: r.website, socials: r.socials, bio: r.bio, photo_url: r.photo_url || null, slug: r.slug, followers: r.followers_public ? (r.followers || {}) : null, followers_verified: !!r.followers_verified, followers_at: r.followers_at || null } : null; },
     async adminCreators() { return [...(db.creators || [])].reverse(); },
     async adminCreatorSet(id, patch) { Object.assign((db.creators || []).find((r) => r.id === id) || {}, patch); save(); },
+    async cityLimits() { if (!db.cityLimits) db.cityLimits = [{ city_key: 'milano', label: 'Milano', max_n: 30 }, { city_key: 'roma', label: 'Roma', max_n: 60 }, { city_key: 'bergamo', label: 'Bergamo', max_n: 20 }]; return db.cityLimits; },
+    async cityLimitSet(label, n) { const k = label.trim().toLowerCase(); db.cityLimits = (await B.cityLimits()).filter((x) => x.city_key !== k).concat([{ city_key: k, label: label.trim(), max_n: n }]); save(); },
+    async cityLimitDel(key) { db.cityLimits = (await B.cityLimits()).filter((x) => x.city_key !== key); save(); },
     async listHunts() { return (db.hunts || []).filter((h) => h.owner_id === db.user?.id); },
     async getHunt(id) { return (db.hunts || []).find((h) => h.id === id) || null; },
     async createHunt(h) { const x = { id: crypto.randomUUID(), owner_id: db.user.id, created_at: new Date().toISOString(), ...h }; (db.hunts = db.hunts || []).push(x); save(); return x; },
@@ -5062,7 +5068,7 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>📰 Kit stampa</b>: nella scheda dell'artista, il link alla sua cartella stampa. Avviso <b>©</b> dell'artista automatico su opere, pagine e anteprima.</li>
 <li><b>Pannello dell'artista</b>: sblocchi per mostra e per opera, commenti, recensioni pubbliche, nuovi iscritti, clic su social e shop, opere dal vivo, «Scarica la tabella per Excel».</li></ol></details>
 <details><summary>5f · Creator</summary>
-<p>Un creator (food blogger, viaggi, musica, sport…) si presenta dalla home con <b>⭐ Creator</b>. La candidatura <b>non genera email</b>: la trovi in <b>Admin → ⭐ Creator</b>, dove un numero accanto al titolo conta le candidature nuove e le richieste di cambio città.</p>
+<p>Un creator (food blogger, viaggi, musica, sport…) si presenta dalla home con <b>⭐ Creator</b>. Per ogni nuova candidatura e per ogni richiesta di cambio città ricevi <b>un'email</b> con il pulsante per aprire il pannello; la trovi sempre in <b>Admin → ⭐ Creator</b>, dove in alto c'è <b>🏙️ Creator attivi per città</b> con il limite (Milano 30, Roma 60, Bergamo 20, le altre 10): puoi cambiarlo o aggiungerne uno scrivendo città e numero. È solo un avviso: se la città è piena ti chiede conferma prima di attivare, dove un numero accanto al titolo conta le candidature nuove e le richieste di cambio città.</p>
 <ol><li><b>Leggi la scheda</b>: telefono, WhatsApp, email, social e presentazione. Contatta il creator.</li>
 <li><b>Foto</b>: scegli il file e tocca <b>Salva</b>. <b>Città</b>: puoi correggerla tu in ogni momento (poi <b>Salva</b>).</li>
 <li><b>✅ Attiva lo spazio</b>: nasce la pagina pubblica <b>ubipin.it/#/creator/nome</b>. Usa <b>👁 Pagina pubblica</b> per vederla e <b>📋 Copia il link</b> per darla al creator, che la mette nella bio dei social.</li>
@@ -7376,17 +7382,30 @@ async function viewCreatorPage(slug, user) {
 async function adminCreatorTab(box) {
   let list = []; try { list = await B.adminCreators(); } catch { box.innerHTML = '<div class="msg info small">Creator: esegui il SQL 20261205120000_creator.sql.</div>'; return; }
   const nuove = list.filter((r) => r.status === 'nuova').length;
+  let lims = []; try { lims = await B.cityLimits(); } catch { lims = null; }
+  const DEF_CAP = 10, ck = (t) => (t || '').trim().toLowerCase();
+  const capOf = (city) => { const l = (lims || []).find((x) => x.city_key === ck(city)); return l ? l.max_n : DEF_CAP; };
+  const usedIn = (city, skipId) => list.filter((x) => x.id !== skipId && x.status === 'attivo' && ck(x.city) === ck(city)).length;
+  const capTxt = (city, skipId) => `${usedIn(city, skipId)} su ${capOf(city)}`;
+  const cityBox = () => {
+    const names = [...new Set([...(lims || []).map((x) => x.label), ...list.filter((x) => x.status === 'attivo' && x.city).map((x) => x.city.trim())])];
+    return `<div class="card" style="margin:8px 0"><b>🏙️ Creator attivi per città</b> <span class="small muted">(è un avviso, decidi tu)</span>
+      ${names.length ? '<div class="small" style="margin-top:6px">' + names.map((n) => { const u = usedIn(n), m = capOf(n); return `<div>${u >= m ? '🔴' : '🟢'} <b>${esc(n)}</b>: ${u} su ${m}${(lims || []).some((x) => x.city_key === ck(n)) ? ` <button class="ghost small" data-lim-del="${esc(ck(n))}" type="button">togli limite</button>` : ' <span class="muted">(limite predefinito)</span>'}</div>`; }).join('') + '</div>' : ''}
+      <div class="row" style="margin-top:8px"><input id="limcity" maxlength="60" placeholder="Città" style="flex:2"><input id="limn" type="number" min="0" max="1000" placeholder="Limite" style="flex:1"><button class="ghost" id="limset" type="button">Imposta</button></div>
+      <p class="small muted" style="margin:6px 0 0">Per le città senza limite vale ${DEF_CAP}. Il limite conta i creator attivi di quella città, non dove mettono i pin.</p><div id="limm"></div></div>`;
+  };
   const wa = (ph) => 'https://wa.me/' + ph.replace(/\D/g, '').replace(/^(?!39)(\d{9,10})$/, '39$1');
   const slugOf = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'creator';
   box.innerHTML = `<div class="card"><h3>⭐ Creator ${nuove ? `<span class="msg info small" style="display:inline;padding:2px 8px">${nuove} nuove</span>` : ''}</h3>
     <p class="small muted">Arrivano dalla home → <a href="#/creator">Creator · presentati</a>. «Attiva lo spazio» lo rende operativo; «Sospendi» lo toglie senza cancellare nulla.</p>
+    ${lims ? cityBox() : ''}
     ${list.length ? list.map((r) => `<div class="card" style="margin:8px 0" data-id="${esc(r.id)}"><b>${esc(r.nickname)}</b> <span class="small muted">· ${esc(r.name)}</span>
       <div class="small muted">${esc(CREATOR_KINDS[r.kind] || '')}${r.city ? ' · ' + esc(r.city) : ''} · ${new Date(r.created_at).toLocaleDateString(LOC)}${r.slug ? ' · /' + esc(r.slug) : ''}</div>
       <p class="small">${esc(r.bio)}</p>
       <div class="row small" style="flex-wrap:wrap;gap:6px"><a class="btn ghost" href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a><a class="btn ghost" href="${wa(r.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>${r.email ? `<a class="btn ghost" href="mailto:${esc(r.email)}">✉️ Email</a>` : ''}
         ${[['sito', r.website], ...Object.entries(r.socials || {})].filter(([, u]) => u).map(([k, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)} ↗</a>`).join('')}</div>
       ${r.city_request ? `<div class="msg info small"><b>📍 Richiesta cambio città</b>: da «${esc(r.city || '—')}» a <b>${esc(r.city_request)}</b> (${new Date(r.city_request_at).toLocaleDateString(LOC)})
-        ${(() => { const o = list.filter((x) => x.id !== r.id && x.status === 'attivo' && (x.city || '').trim().toLowerCase() === r.city_request.trim().toLowerCase()); return o.length ? `<br>⚠️ In quella città c'è già: ${o.map((x) => esc(x.nickname)).join(', ')}` : '<br>✓ Nessun altro creator attivo in quella città'; })()}
+        <br>${usedIn(r.city_request, r.id) >= capOf(r.city_request) ? '⚠️ Città piena' : '✓ Ci sono posti'}: ${capTxt(r.city_request, r.id)} creator attivi
         <div class="row" style="margin-top:6px"><button type="button" data-a="cok">✅ Approva</button><button type="button" class="ghost" data-a="cno">✖ Rifiuta</button></div></div>` : ''}
       <div class="small"><b>👥 Follower dichiarati</b>${r.followers_public ? ' <span class="muted">(pubblici sulla pagina)</span>' : ' <span class="muted">(solo per te)</span>'}: ${esc(followersLine(r.followers) || 'non indicati')}${r.followers_at ? ` <span class="muted">· aggiornati il ${new Date(r.followers_at).toLocaleDateString(LOC)}</span>` : ''}${r.status === 'attivo' ? `<br>Su Ubi: <span data-a="ubifw" data-u="${esc(r.user_id)}">…</span>` : ''}</div>
       <label class="inline"><input type="checkbox" data-a="fver" ${r.followers_verified ? 'checked' : ''}> Follower verificati ✓ (dopo aver visto le statistiche)</label>
@@ -7396,6 +7415,11 @@ async function adminCreatorTab(box) {
       <label>Stato</label><select data-a="st">${Object.entries(CREATOR_STATUS).map(([k, [e, n]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>
       <label>Note (solo per te)</label><textarea data-a="nt" rows="2">${esc(r.notes || '')}</textarea>
       <div class="row"><button class="ghost" data-a="save">Salva</button><button data-a="on">✅ Attiva lo spazio</button><button class="ghost" data-a="off">⏸️ Sospendi</button></div><div class="rqm"></div></div>`).join('') : '<p class="muted small">Ancora nessuna candidatura.</p>'}</div>`;
+  const lb = box.querySelector('#limset');
+  if (lb) {
+    lb.onclick = async () => { const city = $('#limcity').value.trim(), n = parseInt($('#limn').value, 10); if (city.length < 2 || !(n >= 0)) return msg($('#limm'), 'Scrivi la città e il numero.', 'err'); try { await B.cityLimitSet(city, n); adminCreatorTab(box); } catch (err) { msg($('#limm'), errText(err)); } };
+    box.querySelectorAll('[data-lim-del]').forEach((b) => { b.onclick = async () => { try { await B.cityLimitDel(b.dataset.limDel); adminCreatorTab(box); } catch (err) { msg($('#limm'), errText(err)); } }; });
+  }
   box.querySelectorAll('[data-id]').forEach((c) => {
     const r = list.find((x) => x.id === c.dataset.id); const out = c.querySelector('.rqm'); const notes = () => c.querySelector('[data-a="nt"]').value.trim() || null;
     const done = (m) => { msg(out, m, 'ok'); setTimeout(() => adminCreatorTab(box), 900); };
@@ -7407,6 +7431,8 @@ async function adminCreatorTab(box) {
     c.querySelector('[data-a="save"]').onclick = async () => { try { const patch = { status: c.querySelector('[data-a="st"]').value, notes: notes(), city: c.querySelector('[data-a="city"]').value.trim() || null, followers_verified: c.querySelector('[data-a="fver"]').checked }; const fl = c.querySelector('[data-a="ph"]').files[0]; if (fl) patch.photo_url = await B.uploadAdMedia(await fitImage(fl, 600)); await B.adminCreatorSet(r.id, patch); done('Salvato ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="off"]').onclick = async () => { try { await B.adminCreatorSet(r.id, { status: 'sospeso', notes: notes() }); done('Spazio sospeso ✓'); } catch (err) { msg(out, errText(err)); } };
     c.querySelector('[data-a="on"]').onclick = async () => {
+      const cc = c.querySelector('[data-a="city"]').value.trim() || r.city;
+      if (cc && r.status !== 'attivo' && usedIn(cc, r.id) >= capOf(cc) && !confirm(`${cc} ha già ${usedIn(cc, r.id)} creator attivi su ${capOf(cc)}. Attivo comunque?`)) return;
       const base = r.slug || slugOf(r.nickname); let lastErr = null;
       for (let i = 0; i < 3; i++) {
         const slug = i ? base.slice(0, 33) + '-' + Math.random().toString(36).slice(2, 5) : base;
