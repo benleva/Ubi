@@ -69,7 +69,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.175 | 06/12/2026 | c28989c | Creator: avviso email per candidature e cambio città; limiti di creator attivi per città (Milano 30, Roma 60, Bergamo 20) |
 | v.176 | 07/12/2026 | 4be940e | FAQ e video: Ubi pin in un museo (percorso nelle sale) |
 | v.177 | 07/12/2026 | 4837cbf | Cruscotto per tutte le realtà: tipo (negozio, museo, fiera, evento...), stand e sale dentro l'organizzatore, Cruscotto generale in amministrazione; Cassa diventa una sezione |
-| v.178 | 07/12/2026 | (da registrare) | Report mensile: titolo Cruscotto, niente numeri sui regali per musei/fiere/eventi |
+| v.178 | 07/12/2026 | 543d545 | Report mensile: titolo Cruscotto, niente numeri sui regali per musei/fiere/eventi |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
