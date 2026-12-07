@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612060938';
+import { CONFIG } from './config.js?v=202612071000';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612060938';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071000';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.175';
+const APP_VERSION = 'v.176';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3796,6 +3796,7 @@ const VIDEOS = {
   pinnegozi: { f: 'video/Ubi-tutorial-pin-dei-negozi.mp4', s: 22, n: 'I pin dei negozi' },
   a_clienti: { f: 'video/Ubi-admin-pin-negozio-clienti.mp4', s: 17, n: 'Pin del negozio e clienti' },
   capsula: { f: 'video/Ubi-tutorial-capsula-del-tempo.mp4', s: 31 },
+  museo: { f: 'video/Ubi-tutorial-museo.mp4', s: 31, n: 'Ubi pin in un museo' },
   lascia: { f: 'video/Ubi-tutorial-lascia.mp4', s: 21 },
   condividi: { f: 'video/Ubi-tutorial-condividi.mp4', s: 18 },
   gestisci: { f: 'video/Ubi-tutorial-gestisci.mp4', s: 18 },
@@ -6016,6 +6017,14 @@ async function viewThread(other, slug) {
 const FAQ_GUIDE = [
   ['Cos’è Ubi?', `<p>Ubi ti permette di <b>lasciare un contenuto in un luogo</b>: una foto, un video (fino a 60 secondi), un audio, un testo o un link. Chi lo riceve lo vede sulla mappa, ma può <b>aprirlo solo quando arriva lì</b> con il telefono.</p>
     ${videoBtn('pin')}`],
+  ['🏛️ Ubi in un museo: come usarlo', `<p>Un museo può usare Ubi per far vivere il percorso <b>sala dopo sala</b>: ogni opera ha un pin che si apre solo davanti a lei.</p>
+    <ul><li><b>Un pin per sala o per opera</b>: la voce del curatore o dell'artista, il video del restauro, una curiosità, dove vedere altre opere.</li>
+    <li><b>Il percorso</b>: i pin sono in ordine, il visitatore passa da una sala all'altra e li apre uno dopo l'altro.</li>
+    <li><b>Dentro e fuori</b>: un pin può portare dal museo a un luogo vicino (la piazza, il quartiere), con il collegamento a Google Maps.</li>
+    <li><b>Scuole e famiglie</b>: una caccia al tesoro a tappe tra le sale.</li>
+    <li><b>I numeri</b>: quante persone aprono i pin e quali opere interessano di più.</li></ul>
+    <p class="muted small">Dentro un edificio il GPS può essere meno preciso: conviene tenere i pin delle sale a una certa distanza uno dall'altro (almeno 15 m) e impostare un raggio adeguato.</p>
+    ${videoBtn('museo')}`],
   ['📍 La posizione non funziona? Come attivarla', `<p>Se Ubi dice che <b>non riesce a trovare la tua posizione</b>, di solito è perché il telefono non ha ancora dato il permesso a Safari (o a Chrome). Si sistema una volta sola.</p>
     <p><b>iPhone e iPad (Safari)</b></p>
     <ol>
