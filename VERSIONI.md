@@ -67,7 +67,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.173 | 05/12/2026 | a52dcf3 | Creator: percorsi gastronomici (tappe in ordine, mappa, Google Maps, condivisione, pagina del creator) |
 | v.174 | 05/12/2026 | dff191c | Novità: filtri Tutti/Amici/Seguiti e segnaposto Nuovo sui pin non ancora visti |
 | v.175 | 06/12/2026 | c28989c | Creator: avviso email per candidature e cambio città; limiti di creator attivi per città (Milano 30, Roma 60, Bergamo 20) |
-| v.176 | 07/12/2026 | (da registrare) | FAQ e video: Ubi pin in un museo (percorso nelle sale) |
+| v.176 | 07/12/2026 | 4be940e | FAQ e video: Ubi pin in un museo (percorso nelle sale) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
