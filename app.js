@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612071000';
+import { CONFIG } from './config.js?v=202612071009';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071000';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071009';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.176';
+const APP_VERSION = 'v.177';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -293,6 +293,10 @@ async function supabaseBackend() {
     async giftTrees(b) { return must(await sb.rpc('map_gift_trees', { s: b.s, w: b.w, n: b.n, e: b.e })) || []; },
     async cashierInfo(t, pin) { return must(await sb.rpc('cashier_info', { p_token: t, p_pin: pin })); },
     async cashierSeries(t, pin) { try { return must(await sb.rpc('cashier_series', { p_token: t, p_pin: pin })); } catch { return null; } },
+    async cashierKind(t, pin) { try { return must(await sb.rpc('cashier_kind', { p_token: t, p_pin: pin })); } catch { return null; } },
+    async adminBusinessKinds() { try { return (must(await sb.rpc('admin_business_kinds')) || []).map(unwrapRow('admin_business_kinds')); } catch { return []; } },
+    async adminBusinessMeta(id, kind, parent) { must(await sb.rpc('admin_business_meta', { p_id: id, p_kind: kind, p_parent: parent || null })); },
+    async adminRealtaOverview() { try { return (must(await sb.rpc('admin_realta_overview')) || []).map(unwrapRow('admin_realta_overview')); } catch { return []; } },
     async cashierStats(t, pin) { try { return must(await sb.rpc('cashier_stats', { p_token: t, p_pin: pin })); } catch { return null; } },   // null se il database non è aggiornato
     async cashierCheck(t, pin, code, redeem = false) { return must(await sb.rpc('cashier_check', { p_token: t, p_pin: pin, p_code: code, p_redeem: redeem })); },
     async cashierExtend(t, pin, code, days) { return must(await sb.rpc('cashier_extend', { p_token: t, p_pin: pin, p_code: code, p_days: days })); },
@@ -3895,7 +3899,7 @@ async function viewCashier(token) {
   if (user) { try { linked = (await B.myCashiers()).some((x) => String(x.token).toUpperCase() === String(token).toUpperCase()); } catch { /* niente */ } }
   if (linked) pin = '';
   const askPin = (err = '') => {
-    app.innerHTML = `<div class="card cassa"><h1>🧾 Cassa</h1><p class="muted">${T2('Scrivi il PIN del negozio per controllare i regali dei clienti.', "Enter the shop PIN to check customers' gifts.")}</p>
+    app.innerHTML = `<div class="card cassa"><h1>📊 ${T2('Cruscotto', 'Dashboard')}</h1><p class="muted">${T2('Scrivi il PIN per vedere i numeri e, se c\'è, la Cassa dei regali.', 'Enter the PIN to see the numbers and, if any, the gift till.')}</p>
       <input id="cpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN">
       <button class="full" id="cgo" type="button">${T2('Entra', 'Enter')}</button><div id="cm"></div>
       ${user ? '' : `<p class="muted small" style="margin-top:14px">💡 ${T2('Hai un account Ubi? <a href="#" id="clog">Accedi</a> e poi entra con il PIN: potrai collegare la Cassa al tuo account e la troverai nella tua home, senza PIN.', 'Have a Ubi account? <a href="#" id="clog">Log in</a>, then enter the PIN: you can link the till to your account.')}</p>`}</div>`;
@@ -3911,10 +3915,21 @@ async function viewCashier(token) {
     let info;
     try { info = await B.cashierInfo(token, pin); } catch (err) { return askPin(err.message); }
     if (fail(info)) return;
-    app.innerHTML = `<div class="cassa"><h1>🧾 ${T2('Cassa', 'Till')} · <span translate="no">${esc(info.business)}</span></h1>
-      ${user && !linked ? `<div class="card" id="clink" style="border:2px solid #e8743b"><h2 style="margin-top:0">🔗 ${T2('Collega la Cassa al tuo account', 'Link the till to your account')}</h2>
-        <p class="small">${T2('La prossima volta la trovi nella tua home di Ubi con il pulsante «🧾 Cassa», senza PIN. Fallo solo se questo è il tuo account.', 'Next time you will find it in your Ubi home, without PIN. Do it only if this is your account.')}</p>
+    const kd = await B.cashierKind(token, pin);   // tipo di realtà e sotto-realtà (null se l'SQL non è ancora lanciato)
+    const showCassa = !kd || kd.status === 'error' || kd.kind === 'negozio' || info.items.length > 0 || info.campaigns.length > 0;
+    const KL = { negozio: ['🛍️', 'Negozio', 'Shop'], museo: ['🏛️', 'Museo', 'Museum'], fiera: ['🎪', 'Fiera', 'Fair'], evento: ['🎟️', 'Evento', 'Event'], comune: ['🏙️', 'Comune', 'Town'], altro: ['📍', 'Realtà', 'Place'] };
+    const kl = KL[(kd && kd.kind) || 'negozio'] || KL.altro;
+    app.innerHTML = `<div class="cassa"><h1>📊 ${T2('Cruscotto', 'Dashboard')} · <span translate="no">${esc(info.business)}</span></h1>
+      <p class="muted small" style="margin-top:-6px">${kl[0]} ${T2(kl[1], kl[2])}${kd && kd.is_org ? ' · ' + T2('somma delle sue sedi', 'sum of its sub-places') : ''}</p>
+      ${user && !linked ? `<div class="card" id="clink" style="border:2px solid #e8743b"><h2 style="margin-top:0">🔗 ${T2('Collega il Cruscotto al tuo account', 'Link the dashboard to your account')}</h2>
+        <p class="small">${T2('La prossima volta la trovi nella tua home di Ubi con il pulsante «📊 Cruscotto», senza PIN. Fallo solo se questo è il tuo account.', 'Next time you will find it in your Ubi home, without PIN. Do it only if this is your account.')}</p>
         <div class="row"><button type="button" class="accent" id="clinkok">🔗 ${T2('Collega', 'Link')}</button><button type="button" class="ghost" id="clinkno">${T2('Non ora', 'Not now')}</button></div></div>` : ''}
+      <button class="full ghost" id="crep" type="button" style="margin:8px 0">📄 ${T2('Report mensile (PDF)', 'Monthly report (PDF)')}</button>
+      <div id="cseries"></div>
+      <div id="cshares"></div>
+      <div id="csubs"></div>
+      <div id="cstats"></div>
+      ${showCassa ? `<h2>🧾 ${T2('Cassa', 'Till')}</h2>
       <div class="card"><h2>${T2('Controlla un regalo', 'Check a gift')}</h2>
         <p class="muted small">${T2('Scrivi il codice che il cliente ti mostra sul telefono (o quello del biglietto).', 'Type the code the customer shows on their phone (or the one on the card).')}</p>
         <div class="row"><input id="ccode" autocapitalize="characters" autocomplete="off" placeholder="ABC123"><button id="cchk" type="button" style="flex:0 0 auto">${T2('Verifica', 'Check')}</button></div>
@@ -3924,13 +3939,9 @@ async function viewCashier(token) {
         <div class="citems">${info.items.map((i) => `<button type="button" class="ghost" data-item="${esc(i.id)}">🎁 ${esc(i.name)}${i.value ? ` <span class="muted small">${esc(i.value)}</span>` : ''}</button>`).join('')}</div>
         <div id="cissue"></div></div>` : `<div class="card"><h2>🎁 ${T2('Vendi un regalo', 'Sell a gift')}</h2>
         <p class="muted small">${T2('Qui compariranno i tuoi articoli da regalare (es. ☕ Caffè, 🍺 Birra, 💐 Mazzo di fiori): il cliente paga, tu tocchi l\'articolo e nasce un regalo con il QR da mandare a chi vuole.', 'Your gift items will appear here: the customer pays, you tap the item and a gift with a QR is created.')}</p>
-        <div class="msg info small">${T2('Il catalogo è ancora vuoto: chiedi a Ubi di aggiungere gli articoli.', 'The catalogue is still empty: ask Ubi to add the items.')}</div></div>`}
+        <div class="msg info small">${T2('Il catalogo è ancora vuoto: chiedi a Ubi di aggiungere gli articoli.', 'The catalogue is still empty: ask Ubi to add the items.')}</div></div>`}` : ''}
       ${info.campaigns.length ? `<div class="card"><h2>📊 ${T2('Numeri', 'Numbers')}</h2>${info.campaigns.map((c) => `<p><b>${themeOf(c.theme).e} ${esc(c.title)}</b><br>
         <span class="small">${c.kind === 'omaggio' ? `${T2('Biglietti', 'Cards')}: ${c.total} · ${T2('attivati', 'activated')}: ${c.claimed} · ` : `${T2('Venduti', 'Sold')}: ${c.total} · `}${T2('regalati ad altri', 'given to others')}: ${c.gifted} · ${T2('aperti', 'opened')}: ${c.unlocked} · ${T2('ritirati', 'collected')}: <b>${c.redeemed}</b>${c.redeemed_gifted ? ` (${c.redeemed_gifted} ${T2('da chi l\'ha ricevuto in regalo', 'by gift recipients')})` : ''}</span></p>`).join('')}</div>` : ''}
-      <button class="full ghost" id="crep" type="button" style="margin:8px 0">📄 ${T2('Report mensile (PDF)', 'Monthly report (PDF)')}</button>
-      <div id="cseries"></div>
-      <div id="cshares"></div>
-      <div id="cstats"></div>
       ${videoBtn('cassa')}
       <p class="center small">${linked ? `<a href="#/">← ${T2('Torna a Ubi', 'Back to Ubi')}</a> · <a href="#" id="cunlink">${T2('Scollega dal mio account', 'Unlink from my account')}</a>` : `<a href="#" id="cexit">${T2('Esci dalla cassa', 'Leave the till')}</a>`}</p></div>`;
     $('#crep').onclick = async () => { const b = $('#crep'); b.disabled = true; try { await cashierReport(token, pin, info.business); } catch (err) { alert(errText(err)); } b.disabled = false; };
@@ -3942,8 +3953,10 @@ async function viewCashier(token) {
       if (!any && !(sr.campaigns || []).length) return;
       box.innerHTML = '<div id="cstrend"></div>' + ((sr.campaigns || []).length ? `<h2>🎁 ${T2('Confronto tra campagne', 'Campaign comparison')}</h2><div class="card" style="overflow-x:auto"><table class="tbl"><tr><th>${T2('Campagna', 'Campaign')}</th><th>${T2('Regali', 'Gifts')}</th><th>${T2('Sbloccati', 'Unlocked')}</th><th>${T2('Ritirati', 'Redeemed')}</th><th>${T2('Ritiro', 'Rate')}</th></tr>
         ${sr.campaigns.map((c) => `<tr><td>${esc(c.title)}</td><td>${c.totale}</td><td>${c.sbloccati}</td><td>${c.ritirati}</td><td>${c.totale ? Math.round((c.ritirati / c.totale) * 100) + '%' : '—'}</td></tr>`).join('')}</table><p class="small muted">${T2('«Ritiro» = regali ritirati in negozio su quelli emessi.', '«Rate» = gifts collected in store out of those issued.')}</p></div>` : '');
-      trendChart($('#cstrend'), days, [['ritirati', 'Regali ritirati', 'Gifts collected', '#2f7d6d'], ['sbloccati', 'Regali sbloccati', 'Gifts unlocked', '#1f3a5f'], ['attivati', 'Regali attivati', 'Gifts activated', '#6b4fa0'], ['pin_sblocchi', 'Sblocchi dei pin', 'Pin unlocks', '#e8743b'], ['aperture', 'Aperture dei link', 'Link opens', '#8a6d00'], ['iscritti', 'Nuovi iscritti', 'New sign-ups', '#b4472f'], ['nfc', 'Tocchi NFC', 'NFC taps', '#4a6fa5']]);
+      trendChart($('#cstrend'), days, [['ritirati', 'Regali ritirati', 'Gifts collected', '#2f7d6d'], ['sbloccati', 'Regali sbloccati', 'Gifts unlocked', '#1f3a5f'], ['attivati', 'Regali attivati', 'Gifts activated', '#6b4fa0'], ['pin_sblocchi', 'Sblocchi dei pin', 'Pin unlocks', '#e8743b'], ['aperture', 'Aperture dei link', 'Link opens', '#8a6d00'], ['iscritti', 'Nuovi iscritti', 'New sign-ups', '#b4472f'], ['nfc', 'Tocchi NFC', 'NFC taps', '#4a6fa5']].filter((m) => showCassa || !['ritirati', 'sbloccati', 'attivati'].includes(m[0])));
     }).catch(() => {});
+    if (kd && kd.is_org && (kd.subs || []).length) { const sb2 = $('#csubs'); if (sb2) sb2.innerHTML = `<h2>${T2('Per stand e sale', 'By stand / room')}</h2><div class="card" style="overflow-x:auto"><table class="tbl"><tr><th></th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Regali ritirati', 'Gifts collected')}</th></tr>
+      ${kd.subs.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.sblocchi}</td><td>${x.aperture}</td><td>${x.ritirati}</td></tr>`).join('')}</table><p class="small muted">${T2('Ultimi 30 giorni. Ogni stand o sala vede solo i propri numeri.', 'Last 30 days. Each stand or room only sees its own numbers.')}</p></div>`; }
     // I numeri del negozio su Ubi: pin, nuovi iscritti, «Sei già cliente?», NFC (solo totali)
     B.cashierStats(token, pin).then((st) => {
       const box = $('#cstats'); if (!box || !st || st.status === 'error') return;
@@ -3963,7 +3976,7 @@ async function viewCashier(token) {
       $('#clinkno').onclick = () => { $('#clink').remove(); };
       $('#clinkok').onclick = async () => {
         try { const r = await B.cashierLink(token, pin); if (fail(r)) return;
-          linked = true; $('#clink').innerHTML = `<div class="msg ok">✓ ${T2('Collegata! Da ora trovi il pulsante «🧾 Cassa» nella tua home di Ubi.', 'Linked! You will find the «🧾 Till» button in your Ubi home.')} <a href="#/">${T2('Vai alla home', 'Go home')}</a></div>`;
+          linked = true; $('#clink').innerHTML = `<div class="msg ok">✓ ${T2('Collegata! Da ora trovi il pulsante «📊 Cruscotto» nella tua home di Ubi.', 'Linked! You will find the «🧾 Till» button in your Ubi home.')} <a href="#/">${T2('Vai alla home', 'Go home')}</a></div>`;
         } catch (err) { msg($('#clink'), errText(err)); }
       };
     }
@@ -3991,8 +4004,8 @@ async function viewCashier(token) {
         } else out.innerHTML = `<div class="cbig bad">✗ ${T2('Codice non trovato', 'Code not found')}</div>`;
       } catch (err) { msg(out, errText(err)); }
     };
-    $('#cchk').onclick = () => check(false);
-    $('#ccode').onkeydown = (e) => { if (e.key === 'Enter') check(false); };
+    if ($('#cchk')) $('#cchk').onclick = () => check(false);
+    if ($('#ccode')) $('#ccode').onkeydown = (e) => { if (e.key === 'Enter') check(false); };
     app.querySelectorAll('[data-item]').forEach((b) => {
       b.onclick = async () => {
         if (b.dataset.c !== '1') { app.querySelectorAll('[data-item]').forEach((x) => { x.dataset.c = ''; x.classList.remove('accent'); }); b.dataset.c = '1'; b.classList.add('accent'); msg($('#cissue'), T2('Tocca ancora per creare il regalo (dopo che il cliente ha pagato).', 'Tap again to create the gift (after the customer has paid).'), 'info'); return; }
@@ -4026,18 +4039,25 @@ async function adminShopsTab(box) {
   list.forEach((b) => { b.members = members.filter((m) => m.business_id === b.id); });
   const cstats = B.adminCustomerStats ? await B.adminCustomerStats() : [];
   list.forEach((b) => { b.cs = cstats.find((x) => x.business_id === b.id) || null; });
+  const KINDS = [['negozio', '🛍️ Negozio'], ['museo', '🏛️ Museo'], ['fiera', '🎪 Fiera'], ['evento', '🎟️ Evento'], ['comune', '🏙️ Comune'], ['altro', '📍 Altro']];
+  try { const kd = await B.adminBusinessKinds(); list.forEach((b) => { const k = kd.find((x) => x.id === b.id); b.kind = (k && k.kind) || 'negozio'; b.parent_id = (k && k.parent_id) || ''; }); } catch { /* SQL realtà non ancora lanciato */ }
   const today = new Date().toISOString().slice(0, 10);
-  box.innerHTML = `<p class="muted small">${T2('Ogni negozio ha la sua spunta: togliendola sparisce il pannello e la Cassa, ma non si cancella niente. «Nascondi anche i doni» li toglie pure dalla mappa dei clienti.', '')}</p>
+  box.innerHTML = `<details id="ovw" class="card"><summary><b>📈 Cruscotto generale</b> <span class="muted small">(tutte le realtà, ultimi 30 giorni)</span></summary><div id="ovwb"><p class="muted small">Carico…</p></div></details>
+    <p class="muted small">${T2('Ogni negozio ha la sua spunta: togliendola sparisce il pannello e la Cassa, ma non si cancella niente. «Nascondi anche i doni» li toglie pure dalla mappa dei clienti.', '')}</p>
     <button type="button" class="full" id="bnew">＋ Nuovo negozio</button><div id="bform"></div>
     ${list.map((b, i) => `<div class="card shop" data-i="${i}">
       <div class="row" style="align-items:center"><h2 style="margin:0;flex:1">${esc(b.name)}</h2>
         <span class="pill ${b.active ? 'on' : 'off'}">${b.active ? 'attivo' : 'sospeso'}</span></div>
       <p class="small muted">${esc(b.address || '')}</p>
+      <div class="row" style="align-items:center"><select data-a="kind" style="flex:1">${KINDS.map((k) => `<option value="${k[0]}" ${b.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>
+        <select data-a="parent" style="flex:1"><option value="">Livello principale</option>${list.filter((x) => x.id !== b.id).map((x) => `<option value="${esc(x.id)}" ${b.parent_id === x.id ? 'selected' : ''}>dentro: ${esc(x.name)}</option>`).join('')}</select>
+        <button type="button" class="ghost" data-a="meta" style="flex:0 0 auto">Salva</button></div>
+      <p class="muted small" style="margin:2px 0 6px">Tipo di realtà e, se è uno stand o una sala, a quale organizzatore appartiene: l'organizzatore vede nel Cruscotto la somma dei suoi.</p>
       <label class="inline"><input type="checkbox" data-a="en" ${b.enabled ? 'checked' : ''}> <b>Area riservata attiva</b></label>
       <label class="inline"><input type="checkbox" data-a="hide" ${b.hide_campaigns ? 'checked' : ''}> Nascondi anche i doni dalla mappa (casi gravi)</label>
       <div class="row" style="align-items:center"><label style="flex:0 0 auto;margin:0">Attivo fino al</label><input type="date" data-a="until" value="${esc(b.active_until || '')}" min="${today}"><button type="button" class="ghost" data-a="nountil" style="flex:0 0 auto">✕</button></div>
       ${b.active_until && b.active_until < today ? '<div class="msg warn small">Scaduto: il servizio è sospeso da solo.</div>' : ''}
-      <details><summary>🧾 Cassa ${b.has_pin ? '' : '<span class="pill off">manca il PIN</span>'}</summary>
+      <details><summary>📊 Cruscotto e Cassa ${b.has_pin ? '' : '<span class="pill off">manca il PIN</span>'}</summary>
         <p class="linkbox small">${esc(`${location.origin}${location.pathname}#/cassa/${b.cashier_token}`)}</p>
         <div class="row"><button type="button" class="ghost" data-a="copycassa">Copia link</button><input data-a="pin" inputmode="numeric" maxlength="8" placeholder="Nuovo PIN (4-8 cifre)"><button type="button" data-a="savepin" style="flex:0 0 auto">Salva PIN</button></div><div class="cmembers"><p class="small" style="margin:10px 0 4px"><b>🔗 Account collegati</b> (entrano senza PIN dalla loro home)</p>
           ${b.members.length ? b.members.map((m) => `<div class="row small" style="align-items:center"><span style="flex:1">👤 ${esc(m.name || '')}${m.email ? ` · ${esc(m.email)}` : ''}<br><span class="muted">dal ${new Date(m.since).toLocaleDateString(LOC)}</span></span><button type="button" class="ghost" data-a="munlink" data-u="${esc(m.user_id)}" style="flex:0 0 auto">✕ Scollega</button></div>`).join('')
@@ -4072,8 +4092,24 @@ async function adminShopsTab(box) {
       <div class="row" style="margin-top:8px"><button type="button" class="ghost" data-a="edit">✏️ Modifica dati</button></div>
       <div class="bm"></div></div>`).join('')}`;
   $('#bnew').onclick = () => shopForm($('#bform'), {});
+  const ovw = box.querySelector('#ovw');
+  if (ovw) ovw.addEventListener('toggle', async () => {
+    if (!ovw.open || ovw.dataset.l) return; ovw.dataset.l = '1';
+    const rows = await B.adminRealtaOverview(), ob = box.querySelector('#ovwb');
+    if (!rows.length) { ob.innerHTML = '<p class="muted small">Nessun dato (hai lanciato lo SQL «realtà»?).</p>'; return; }
+    const sum = (arr, k) => arr.reduce((n, r) => n + (+r[k] || 0), 0), kn = (k) => (KINDS.find((x) => x[0] === k) || ['', k])[1];
+    const kinds = [...new Set(rows.map((r) => r.kind))];
+    const line = (r, ind) => `<tr><td style="padding-left:${ind ? 14 : 0}px">${ind ? '↳ ' : ''}${esc(r.name)}</td><td>${r.sblocchi}</td><td>${r.aperture}</td><td>${r.iscritti}</td><td>${r.ritirati}</td></tr>`;
+    const top = rows.filter((r) => !r.parent_id);
+    ob.innerHTML = `<table class="tbl"><tr><th></th><th>Sblocchi</th><th>Aperture</th><th>Iscritti</th><th>Ritirati</th></tr>
+      <tr><td><b>TOTALE (${rows.length})</b></td><td><b>${sum(rows, 'sblocchi')}</b></td><td><b>${sum(rows, 'aperture')}</b></td><td><b>${sum(rows, 'iscritti')}</b></td><td><b>${sum(rows, 'ritirati')}</b></td></tr>
+      ${kinds.map((k) => { const g = rows.filter((r) => r.kind === k); return `<tr style="background:#f4efe6"><td><b>${kn(k)}</b> (${g.length})</td><td>${sum(g, 'sblocchi')}</td><td>${sum(g, 'aperture')}</td><td>${sum(g, 'iscritti')}</td><td>${sum(g, 'ritirati')}</td></tr>`; }).join('')}
+      ${top.map((r) => line(r, 0) + rows.filter((x) => x.parent_id === r.id).map((x) => line(x, 1)).join('')).join('')}</table>
+      <p class="muted small">Ultimi 30 giorni, solo conteggi. «Iscritti» = nuovi iscritti arrivati dai pin di quella realtà.</p>`;
+  });
   box.querySelectorAll('.shop').forEach((card) => {
     const b = list[+card.dataset.i], q = (a) => card.querySelector(`[data-a="${a}"]`), out = card.querySelector('.bm');
+    q('meta').onclick = async () => { try { await B.adminBusinessMeta(b.id, q('kind').value, q('parent').value || null); msg(out, 'Salvato ✓', 'ok'); } catch (err) { msg(out, errText(err)); } };
     // pin collegati al negozio
     const drawPins = async () => {
       let pins = []; try { pins = await B.adminBusinessPins(b.id); } catch (err) { q('pinlist').innerHTML = `<div class="msg err small">${esc(errText(err))}<br>Hai lanciato il codice SQL «clienti negozio»?</div>`; return; }
@@ -4313,6 +4349,11 @@ function demoGifts(getDb, save) {
       return Object.entries(db.nfc).sort().map(([code, t]) => ({ code, label: t.label, target: t.target || null, business_id: t.business_id || null, taps: (t.hits || []).length, taps30: (t.hits || []).filter((x) => x > m30).length, last_tap: (t.hits || []).length ? new Date(Math.max(...t.hits)).toISOString() : null })); },
     async adminNfcSave(t) { const db = getDb(); db.nfc = db.nfc || {}; const c = String(t.code).toUpperCase(); db.nfc[c] = { ...(db.nfc[c] || {}), label: t.label, target: t.target || null, business_id: t.business_id || null }; save(); },
     async adminNfcDelete(code) { const db = getDb(); delete (db.nfc || {})[code]; save(); },
+    async cashierKind(t, pin) { const a = auth(t, pin); if (a.err) return { status: 'error', message: a.err }; const subs = D().biz.filter((x) => x.parent_id === a.b.id);
+      return { status: 'ok', kind: a.b.kind || 'negozio', is_org: subs.length > 0, subs: subs.map((x) => ({ name: x.name, kind: x.kind || 'negozio', sblocchi: 12, aperture: 40, ritirati: 3 })) }; },
+    async adminBusinessKinds() { return D().biz.map((b) => ({ id: b.id, kind: b.kind || 'negozio', parent_id: b.parent_id || null })); },
+    async adminBusinessMeta(id, kind, parent) { const b = D().biz.find((x) => x.id === id); if (b) { b.kind = kind; b.parent_id = parent || null; save(); } },
+    async adminRealtaOverview() { return D().biz.map((b, i) => ({ id: b.id, name: b.name, kind: b.kind || 'negozio', parent_id: b.parent_id || null, enabled: b.enabled !== false, pins: (getDb().contents || []).filter((c) => c.business_id === b.id).length, sblocchi: 20 + i * 7, aperture: 90 + i * 15, iscritti: 3 + i, ritirati: 5 + i })); },
     async cashierSeries(t, pin) { const a = auth(t, pin); if (a.err) return { status: 'error', message: a.err }; const days = [];
       for (let i = 29; i >= 0; i--) { const k = 29 - i; days.push({ d: new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), attivati: k % 4 === 0 ? 2 : 1, sbloccati: (k * 3) % 4, ritirati: (k * 5) % 3 + (k > 20 ? 1 : 0), pin_sblocchi: (k * 7) % 5, aperture: 5 + (k * 5) % 8, iscritti: k % 5 === 0 ? 1 : 0, nfc: (k * 2) % 6 }); }
       return { status: 'ok', days, campaigns: D().camps.filter((c) => c.business_id === a.b.id).map((c) => { const st = stats(c); return { title: c.title, kind: c.kind, totale: st.total, attivati: st.claimed || 0, sbloccati: st.unlocked || 0, ritirati: st.redeemed || 0 }; }) }; },
@@ -4991,7 +5032,9 @@ const ADMIN_GUIDE = `<div class="aguide">
 <ol><li><b>Negozi → ＋ Nuovo negozio</b>: nome e indirizzo. Posizione: tocca <b>📍 Qui</b> quando sei nel negozio, oppure incolla lat/lng da Google Maps.</li>
 <li>Facoltativi: telefono, link «Come acquistare», note solo per te.</li>
 <li>Scegli il <b>PIN della Cassa</b> (4–8 cifre) e premi <b>Salva</b>.</li>
-<li>Apri <b>🧾 Cassa → Copia link</b> e mandalo al negozio. Il PIN <b>a voce</b>, mai nello stesso messaggio.</li></ol>
+<li>Apri <b>📊 Cruscotto e Cassa → Copia link</b> e mandalo al negozio. Il PIN <b>a voce</b>, mai nello stesso messaggio.</li></ol>
+<p><b>🏛️ Musei, fiere, eventi</b>: ogni realtà ha un <b>tipo</b> (Negozio, Museo, Fiera, Evento, Comune, Altro) e, se è uno stand o una sala, il livello <b>«dentro: …»</b> con il suo organizzatore. Si imposta in cima alla scheda e si salva con «Salva». L'organizzatore (per esempio la fiera) vede nel suo <b>Cruscotto</b> la somma di tutti gli stand e la tabella «Per stand e sale»; ogni stand vede solo i propri numeri. La Cassa dei regali compare solo per i negozi o per chi ha campagne e articoli.</p>
+<p><b>📈 Cruscotto generale</b>: in cima a Negozi, tocca «Cruscotto generale»: totale di tutte le realtà, totale per tipo e dettaglio di ognuna (ultimi 30 giorni, solo conteggi).</p>
 <p><b>📈 Grafici del negozio</b>: nella Cassa, sotto «Numeri», il negozio vede l'andamento degli ultimi 30 giorni (regali ritirati, sbloccati e attivati, sblocchi e aperture dei pin, nuovi iscritti, tocchi NFC; tocca il grafico per il giorno) e il <b>confronto tra campagne</b> con la percentuale di regali ritirati. Solo numeri, mai nomi o email dei clienti. Sono i dati da mostrare a un nuovo negozio o a uno sponsor.</p>
 <p><b>🔗 Cassa collegata all'account</b>: se il titolare (o un dipendente) ha un account Ubi, gli basta aprire il link della Cassa da loggato e mettere il PIN una volta: compare «🔗 Collega la Cassa al tuo account» → <b>Collega</b>. Da quel momento nella sua home (e nel profilo) c'è il pulsante verde <b>🧾 Cassa · nome negozio</b> e la Cassa si apre senza PIN. Nella scheda del negozio, sezione 🧾 Cassa, vedi gli <b>account collegati</b> con <b>✕ Scollega</b>. Se sospendi il negozio, il pulsante sparisce a tutti; cambiare il PIN non scollega nessuno. Chi non ha un account usa la Cassa come sempre, con link e PIN.</p>
 <table class="tbl"><tr><th>Comando</th><th>Cosa succede (non si cancella niente)</th></tr>
@@ -5801,7 +5844,7 @@ async function drawCashRow() {
   const list = await B.myCashiers().catch(() => []);
   const box = $('#cashrow');
   if (!list.length || !box) return;
-  box.innerHTML = `<div class="cashrow">${list.map((c) => `<a class="btn full cashbtn" href="#/cassa/${esc(c.token)}">🧾 ${T2('Cassa', 'Till')} · <span translate="no">${esc(c.name)}</span></a>`).join('')}</div>`;
+  box.innerHTML = `<div class="cashrow">${list.map((c) => `<a class="btn full cashbtn" href="#/cassa/${esc(c.token)}">📊 ${T2('Cruscotto', 'Dashboard')} · <span translate="no">${esc(c.name)}</span></a>`).join('')}</div>`;
 }
 async function viewMyProfile(prof) {
   B.isAdmin().then((ok) => { if (ok && $('#adminrow')) $('#adminrow').hidden = false; });
