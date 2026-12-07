@@ -70,7 +70,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.176 | 07/12/2026 | 4be940e | FAQ e video: Ubi pin in un museo (percorso nelle sale) |
 | v.177 | 07/12/2026 | 4837cbf | Cruscotto per tutte le realtà: tipo (negozio, museo, fiera, evento...), stand e sale dentro l'organizzatore, Cruscotto generale in amministrazione; Cassa diventa una sezione |
 | v.178 | 07/12/2026 | 543d545 | Report mensile: titolo Cruscotto, niente numeri sui regali per musei/fiere/eventi |
-| v.179 | 07/12/2026 | (da registrare) | Video per le fiere (ente e espositori), FAQ dedicata, tabella stand senza colonna regali |
+| v.179 | 07/12/2026 | 9e1a2d5 | Video per le fiere (ente e espositori), FAQ dedicata, tabella stand senza colonna regali |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
