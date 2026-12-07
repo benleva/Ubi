@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612071009';
+import { CONFIG } from './config.js?v=202612071013';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071009';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071013';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.177';
+const APP_VERSION = 'v.178';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7270,10 +7270,11 @@ async function cashierReport(token, pin, name) {
   const [sr, sh] = await Promise.all([B.cashierSeries(token, pin), B.cashierShares(token, pin)]);
   if (!sr || sr.status !== 'ok') throw new Error(T2('Numeri non disponibili.', 'Numbers not available.'));
   const days = sr.days || [], sum = (k) => days.reduce((a, d) => a + Number(d[k] || 0), 0);
+  const hasG = (sr.campaigns || []).length > 0 || sum('ritirati') + sum('sbloccati') + sum('attivati') > 0;   // musei, fiere, eventi senza regali: niente numeri sui regali
   const per = days.length ? `${new Date(days[0].d + 'T12:00:00').toLocaleDateString(LOC)} – ${new Date(days[days.length - 1].d + 'T12:00:00').toLocaleDateString(LOC)}` : '';
-  showReport(`${name} · ${T2('Report su Ubi', 'Report on Ubi')}`, `${T2('Ultimi 30 giorni', 'Last 30 days')} · ${per}`, `
-    <div class="repkpis">${repKpi(sum('ritirati'), T2('regali ritirati in negozio', 'gifts collected in store'))}${repKpi(sum('sbloccati'), T2('regali sbloccati', 'gifts unlocked'))}${repKpi(sum('pin_sblocchi'), T2('pin sbloccati', 'pins unlocked'))}${repKpi(sum('aperture'), T2('aperture dei link', 'link opens'))}${repKpi(sum('iscritti'), T2('nuovi iscritti', 'new sign-ups'))}${repKpi(sum('nfc'), T2('tocchi NFC', 'NFC taps'))}</div>
-    ${days.length > 1 ? repChart(T2('Regali ritirati', 'Gifts collected'), days, 'ritirati', '#2f7d6d') + repChart(T2('Sblocchi dei pin', 'Pin unlocks'), days, 'pin_sblocchi', '#1f3a5f') + repChart(T2('Aperture dei link', 'Link opens'), days, 'aperture', '#e8743b') : ''}
+  showReport(`${name} · ${T2('Cruscotto · Report su Ubi', 'Dashboard · Report on Ubi')}`, `${T2('Ultimi 30 giorni', 'Last 30 days')} · ${per}`, `
+    <div class="repkpis">${hasG ? repKpi(sum('ritirati'), T2('regali ritirati in negozio', 'gifts collected in store')) + repKpi(sum('sbloccati'), T2('regali sbloccati', 'gifts unlocked')) : ''}${repKpi(sum('pin_sblocchi'), T2('pin sbloccati', 'pins unlocked'))}${repKpi(sum('aperture'), T2('aperture dei link', 'link opens'))}${repKpi(sum('iscritti'), T2('nuovi iscritti', 'new sign-ups'))}${repKpi(sum('nfc'), T2('tocchi NFC', 'NFC taps'))}</div>
+    ${days.length > 1 ? (hasG ? repChart(T2('Regali ritirati', 'Gifts collected'), days, 'ritirati', '#2f7d6d') : '') + repChart(T2('Sblocchi dei pin', 'Pin unlocks'), days, 'pin_sblocchi', '#1f3a5f') + repChart(T2('Aperture dei link', 'Link opens'), days, 'aperture', '#e8743b') : ''}
     ${(sr.campaigns || []).length ? `<h3>${T2('Confronto tra campagne', 'Campaign comparison')}</h3><table class="tbl"><tr><th>${T2('Campagna', 'Campaign')}</th><th>${T2('Regali', 'Gifts')}</th><th>${T2('Sbloccati', 'Unlocked')}</th><th>${T2('Ritirati', 'Redeemed')}</th><th>${T2('Ritiro', 'Rate')}</th></tr>${sr.campaigns.map((c) => `<tr><td>${esc(c.title)}</td><td>${c.totale}</td><td>${c.sbloccati}</td><td>${c.ritirati}</td><td>${c.totale ? Math.round((c.ritirati / c.totale) * 100) + '%' : '—'}</td></tr>`).join('')}</table>` : ''}
     ${sh && sh.status === 'ok' && (sh.channels || []).length ? `<h3>${T2('Da dove arrivano le persone', 'Where people come from')}</h3>${shareBars(sh.channels)}` : ''}`);
 }
