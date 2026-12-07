@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612071013';
+import { CONFIG } from './config.js?v=202612071021';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071013';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071021';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.178';
+const APP_VERSION = 'v.179';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3801,6 +3801,7 @@ const VIDEOS = {
   a_clienti: { f: 'video/Ubi-admin-pin-negozio-clienti.mp4', s: 17, n: 'Pin del negozio e clienti' },
   capsula: { f: 'video/Ubi-tutorial-capsula-del-tempo.mp4', s: 31 },
   museo: { f: 'video/Ubi-tutorial-museo.mp4', s: 31, n: 'Ubi pin in un museo' },
+  fiera: { f: 'video/Ubi-tutorial-fiera.mp4', s: 37, n: 'Ubi alla fiera: ente e espositori' },
   lascia: { f: 'video/Ubi-tutorial-lascia.mp4', s: 21 },
   condividi: { f: 'video/Ubi-tutorial-condividi.mp4', s: 18 },
   gestisci: { f: 'video/Ubi-tutorial-gestisci.mp4', s: 18 },
@@ -3942,7 +3943,7 @@ async function viewCashier(token) {
         <div class="msg info small">${T2('Il catalogo è ancora vuoto: chiedi a Ubi di aggiungere gli articoli.', 'The catalogue is still empty: ask Ubi to add the items.')}</div></div>`}` : ''}
       ${info.campaigns.length ? `<div class="card"><h2>📊 ${T2('Numeri', 'Numbers')}</h2>${info.campaigns.map((c) => `<p><b>${themeOf(c.theme).e} ${esc(c.title)}</b><br>
         <span class="small">${c.kind === 'omaggio' ? `${T2('Biglietti', 'Cards')}: ${c.total} · ${T2('attivati', 'activated')}: ${c.claimed} · ` : `${T2('Venduti', 'Sold')}: ${c.total} · `}${T2('regalati ad altri', 'given to others')}: ${c.gifted} · ${T2('aperti', 'opened')}: ${c.unlocked} · ${T2('ritirati', 'collected')}: <b>${c.redeemed}</b>${c.redeemed_gifted ? ` (${c.redeemed_gifted} ${T2('da chi l\'ha ricevuto in regalo', 'by gift recipients')})` : ''}</span></p>`).join('')}</div>` : ''}
-      ${videoBtn('cassa')}
+      ${showCassa ? videoBtn('cassa') : (kd && kd.kind === 'fiera' ? videoBtn('fiera') : '')}
       <p class="center small">${linked ? `<a href="#/">← ${T2('Torna a Ubi', 'Back to Ubi')}</a> · <a href="#" id="cunlink">${T2('Scollega dal mio account', 'Unlink from my account')}</a>` : `<a href="#" id="cexit">${T2('Esci dalla cassa', 'Leave the till')}</a>`}</p></div>`;
     $('#crep').onclick = async () => { const b = $('#crep'); b.disabled = true; try { await cashierReport(token, pin, info.business); } catch (err) { alert(errText(err)); } b.disabled = false; };
     B.cashierShares(token, pin).then((r) => { const b = $('#cshares'); if (!b || !r || r.status !== 'ok') return; if (!(r.channels || []).length) return;
@@ -3955,8 +3956,8 @@ async function viewCashier(token) {
         ${sr.campaigns.map((c) => `<tr><td>${esc(c.title)}</td><td>${c.totale}</td><td>${c.sbloccati}</td><td>${c.ritirati}</td><td>${c.totale ? Math.round((c.ritirati / c.totale) * 100) + '%' : '—'}</td></tr>`).join('')}</table><p class="small muted">${T2('«Ritiro» = regali ritirati in negozio su quelli emessi.', '«Rate» = gifts collected in store out of those issued.')}</p></div>` : '');
       trendChart($('#cstrend'), days, [['ritirati', 'Regali ritirati', 'Gifts collected', '#2f7d6d'], ['sbloccati', 'Regali sbloccati', 'Gifts unlocked', '#1f3a5f'], ['attivati', 'Regali attivati', 'Gifts activated', '#6b4fa0'], ['pin_sblocchi', 'Sblocchi dei pin', 'Pin unlocks', '#e8743b'], ['aperture', 'Aperture dei link', 'Link opens', '#8a6d00'], ['iscritti', 'Nuovi iscritti', 'New sign-ups', '#b4472f'], ['nfc', 'Tocchi NFC', 'NFC taps', '#4a6fa5']].filter((m) => showCassa || !['ritirati', 'sbloccati', 'attivati'].includes(m[0])));
     }).catch(() => {});
-    if (kd && kd.is_org && (kd.subs || []).length) { const sb2 = $('#csubs'); if (sb2) sb2.innerHTML = `<h2>${T2('Per stand e sale', 'By stand / room')}</h2><div class="card" style="overflow-x:auto"><table class="tbl"><tr><th></th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Regali ritirati', 'Gifts collected')}</th></tr>
-      ${kd.subs.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.sblocchi}</td><td>${x.aperture}</td><td>${x.ritirati}</td></tr>`).join('')}</table><p class="small muted">${T2('Ultimi 30 giorni. Ogni stand o sala vede solo i propri numeri.', 'Last 30 days. Each stand or room only sees its own numbers.')}</p></div>`; }
+    if (kd && kd.is_org && (kd.subs || []).length) { const sb2 = $('#csubs'); if (sb2) sb2.innerHTML = `<h2>${T2('Per stand e sale', 'By stand / room')}</h2><div class="card" style="overflow-x:auto"><table class="tbl"><tr><th></th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Aperture', 'Opens')}</th>${showCassa ? `<th>${T2('Regali', 'Gifts')}</th>` : ''}</tr>
+      ${kd.subs.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.sblocchi}</td><td>${x.aperture}</td>${showCassa ? `<td>${x.ritirati}</td>` : ''}</tr>`).join('')}</table><p class="small muted">${T2('Ultimi 30 giorni. Ogni stand o sala vede solo i propri numeri.', 'Last 30 days. Each stand or room only sees its own numbers.')}</p></div>`; }
     // I numeri del negozio su Ubi: pin, nuovi iscritti, «Sei già cliente?», NFC (solo totali)
     B.cashierStats(token, pin).then((st) => {
       const box = $('#cstats'); if (!box || !st || st.status === 'error') return;
@@ -6060,6 +6061,11 @@ async function viewThread(other, slug) {
 const FAQ_GUIDE = [
   ['Cos’è Ubi?', `<p>Ubi ti permette di <b>lasciare un contenuto in un luogo</b>: una foto, un video (fino a 60 secondi), un audio, un testo o un link. Chi lo riceve lo vede sulla mappa, ma può <b>aprirlo solo quando arriva lì</b> con il telefono.</p>
     ${videoBtn('pin')}`],
+  ['🎪 Ubi alla fiera: come funziona', `<p>Una fiera usa Ubi con un <b>Cruscotto</b>: una pagina con i numeri, protetta da un PIN.</p>
+    <ul><li><b>Ente fiera</b>: riceve il link e il PIN, vede i numeri di tutta la fiera e la tabella <b>«Per stand e sale»</b>.</li>
+    <li><b>Espositori</b>: ognuno ha il suo link e il suo PIN e vede solo i numeri del proprio stand.</li>
+    <li><b>I numeri</b>: sblocchi dei pin, aperture dei link, andamento a 30 giorni e Report mensile in PDF.</li></ul>
+    <p class="muted small">Il Cruscotto lo attiviamo noi: scrivici su WhatsApp al 351 666 1495.</p>`],
   ['🏛️ Ubi in un museo: come usarlo', `<p>Un museo può usare Ubi per far vivere il percorso <b>sala dopo sala</b>: ogni opera ha un pin che si apre solo davanti a lei.</p>
     <ul><li><b>Un pin per sala o per opera</b>: la voce del curatore o dell'artista, il video del restauro, una curiosità, dove vedere altre opere.</li>
     <li><b>Il percorso</b>: i pin sono in ordine, il visitatore passa da una sala all'altra e li apre uno dopo l'altro.</li>
@@ -6344,7 +6350,7 @@ const FAQ_GUIDE = [
 // video tutorial in fondo alle voci della guida
 { const FV = { '3 · Lascia un contenuto': 'lascia', '4 · Condividi': 'condividi', '5 · Sblocca un contenuto': 'pin', '6 · Gestisci i tuoi contenuti': 'gestisci',
   '6c · Rispondere a un pin': 'rispondi', '👥 Gruppi della rubrica: mandare un pin a più persone insieme': 'gruppi', '📤 Condividere su WhatsApp, Facebook, TikTok, Telegram e Instagram': 'whatsapp',
-  '📸 Mettere un post o un reel di Instagram in un pin': 'social', '💗 Ubi Dating': ['dating', 'dating2'] };
+  '📸 Mettere un post o un reel di Instagram in un pin': 'social', '💗 Ubi Dating': ['dating', 'dating2'], '🎪 Ubi alla fiera: come funziona': 'fiera' };
   FAQ_GUIDE.forEach((x) => { const k = FV[x[0]]; if (k && Array.isArray(x) && x.length === 2) x[1] += [].concat(k).map((y) => videoBtn(y)).join(''); }); }
 
 
