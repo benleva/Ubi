@@ -74,7 +74,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.180 | 08/12/2026 | 9101ec4 | Sciame: lo stesso pin copiato su molti luoghi (creator attivi e amministrazione), pagina #/sciame, ritiro, FAQ |
 | v.181 | 08/12/2026 | 8a186b7 | Sciame: etichetta con date sulla mappa, cambio contenuto su tutti i pin, numeri per punto e per zona, FAQ |
 | v.182 | 08/12/2026 | 6df2fa8 | Guida per settore: pagina #/guida con 10 guide (persone, negozi, locali, creator, musei, fiere, pittori, scrittori, eventi, montagna) e pulsanti Guida in home, FAQ, Cruscotto, area creator, pagina attivita e pannello artista |
-| v.183 | 08/12/2026 | (da registrare) | statistiche HeyCatch (chiave pubblica) e link brevi per i social |
+| v.183 | 08/12/2026 | 558ed8b | statistiche HeyCatch (chiave pubblica) e link brevi per i social |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
