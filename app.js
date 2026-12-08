@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612071021';
+import { CONFIG } from './config.js?v=202612081337';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612071021';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612081337';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.179';
+const APP_VERSION = 'v.180';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +48,7 @@ const PIN_ICONS = [
   ['animale', '🐾', '#5d4037', 'Animali / Fauna'], ['fuoco', '🔥', '#bf360c', 'Fuoco / Incendio'], ['acqua', '💧', '#0277bd', 'Acqua / Sorgente']];
 const pinIcon = (c) => { const t = (c.tags || []).find((x) => x.startsWith('ico-')); return t ? PIN_ICONS.find((i) => i[0] === t.slice(4)) || null : null; };
 const LOGO_CACHE = new Map();   // slug del pin -> logo del negozio collegato
-const shownTags = (tags) => (tags || []).filter((t) => !t.startsWith('ico-') && !/^art-\d+$/.test(t));
+const shownTags = (tags) => (tags || []).filter((t) => !t.startsWith('ico-') && !t.startsWith('sciame-') && !/^art-\d+$/.test(t));
 const isArtPin = (c) => !c.is_dating && (c.tags || []).includes('arte');
 const logoBadge = (c, extra = '') => `<span class="tico tlogo ${extra}" style="background:#fff" title="Logo del negozio">${c.logo_url ? `<img src="${esc(c.logo_url)}" alt="">` : '🏪'}</span>`;
 const pinBadge = (c, extra = '') => (isArtPin(c) ? artBadge(artStepOf(c), extra) : c.hunt_step && !c.is_dating ? chestBadge(c.hunt_step, extra) : GROUP_CACHE.get(c.share_slug) && !c.is_dating ? groupBadge(GROUP_CACHE.get(c.share_slug), extra) : pinIcon(c) && !c.is_dating ? (pinIcon(c)[0] === 'logo' ? logoBadge(c, extra) : iconBadge(pinIcon(c)[1], pinIcon(c)[2], pinIcon(c)[3], extra)) : isVetrina(c) && !c.is_dating ? iconBadge('🏪', '#e8743b', 'Vetrina di un negozio', extra) : isLit(c) && !c.is_dating ? litBadge(extra) : isMonu(c) && !c.is_dating ? monuBadge(extra) : c.is_dating ? datingBadge(c.gender, extra)
@@ -505,7 +505,7 @@ async function supabaseBackend() {
       }
       return nh;
     },
-    async clonePin(slug, { title, lat, lng }) {   // copia di un pin (anche più volte): stessi contenuto, indizio, raggio e visibilità, in un altro punto
+    async clonePin(slug, { title, lat, lng, tags }) {   // copia di un pin (anche più volte): stessi contenuto, indizio, raggio e visibilità, in un altro punto
       const u = await B.user();
       const r = must(await sb.from('contents').select('*').eq('share_slug', slug).single());
       const nid = crypto.randomUUID(); let media_path = null;
@@ -516,7 +516,7 @@ async function supabaseBackend() {
       const { id: _i, share_slug: _s, created_at: _c, ...rest } = r;
       try {
         const ins = must(await sb.from('contents').insert({ ...rest, id: nid, owner_id: u.id, media_path, hunt_id: null, hunt_step: null, parent_id: null,
-          title: title || r.title, lat: Math.max(-89.9, Math.min(89.9, lat)), lng: ((lng + 540) % 360) - 180 }).select('share_slug').single());
+          title: title || r.title, tags: tags || r.tags, lat: Math.max(-89.9, Math.min(89.9, lat)), lng: ((lng + 540) % 360) - 180 }).select('share_slug').single());
         if (r.visibility === 'restricted') {
           const rc = must(await sb.from('content_recipients').select('email').eq('content_id', r.id)) || [];
           if (rc.length) must(await sb.from('content_recipients').insert(rc.filter((x) => x.email).map((x) => ({ content_id: nid, email: x.email }))));
@@ -1019,9 +1019,9 @@ function demoBackend() {
         hunt_id: nh.id, lat: c.lat + dlat, lng: c.lng + dlng, created_at: new Date().toISOString() }));
       save(); return nh;
     },
-    async clonePin(slug, { title, lat, lng }) {
+    async clonePin(slug, { title, lat, lng, tags }) {
       const c = db.contents.find((x) => x.share_slug === slug); if (!c) throw new Error('Pin non trovato.');
-      const n = { ...c, id: crypto.randomUUID(), share_slug: Math.random().toString(16).slice(2, 14), title: title || c.title, lat, lng,
+      const n = { ...c, id: crypto.randomUUID(), share_slug: Math.random().toString(16).slice(2, 14), title: title || c.title, tags: tags || c.tags, lat, lng,
         hunt_id: null, hunt_step: null, parent_id: null, created_at: new Date().toISOString() };
       db.contents.push(n); save(); return { slug: n.share_slug, id: n.id };
     },
@@ -1320,6 +1320,7 @@ async function routeInner() {
   if (page === 'artista' && arg) return viewArtist(arg, user);
   if (page === 'arte' && arg === 'candidati') return viewArtApply(user);
   if (page === 'creator-pannello') return viewCreatorPanel(user);
+  if (page === 'sciame') return viewSwarm(user);
   if (page === 'percorso' && arg) return viewRoute(arg, user);
   if (page === 'percorso-modifica') return viewRouteEdit(arg, user);
   if (page === 'creator' && arg) return viewCreatorPage(arg, user);
@@ -3789,6 +3790,7 @@ const bizContacts = (topic = 'Ubi per la mia attività') => `<div class="bizcont
 const PDF_ICON = '<svg class="pdfi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#e53935"/><path d="M15 2v5h5" fill="#ffcdd2"/><text x="13" y="18" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff" font-family="sans-serif">PDF</text></svg>';
 // Video tutorial (cartella /video): un pulsante «▶️ Guarda come funziona» per servizio
 const ADMIN_LINKS = `<div class="card adminbox"><b>🛠️ Area amministratore</b> <span class="muted small">(la vedi solo tu)</span>
+  <div style="margin-top:8px"><a class="btn ghost full" href="#/sciame">🐝 Sciame · lo stesso pin su molti luoghi</a></div>
   <div class="admtabs" style="margin-top:8px"><a class="btn ghost" href="#/admin/guida">📘 Guida</a><a class="btn ghost" href="#/admin/negozi">🏪 Negozi</a><a class="btn ghost" href="#/admin/nfc">🏷️ NFC</a><a class="btn ghost" href="#/admin/arte">🎨 Arte</a><a class="btn ghost" href="#/admin/creator">⭐ Creator</a><a class="btn ghost" href="#/admin/banner">📣 Banner</a><a class="btn ghost" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ghost" href="#/admin/pin">📊 Pin</a><a class="btn ghost" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ghost" href="#/admin/segnalazioni">🚩 Segnalazioni</a></div></div>`;
 const VIDEOS = {
   pin: { f: 'video/Ubi-tutorial-come-si-apre-un-pin.mp4', s: 20 },
@@ -6141,6 +6143,7 @@ const FAQ_GUIDE = [
     <li>Nella stessa pagina vedi in che stato è la tua candidatura.</li>
     <li>Quando sei attivo puoi creare <b>percorsi gastronomici</b>: dall'Area creator tocca <b>＋ Nuovo percorso</b>, scegli tra i tuoi pin pubblici le tappe, mettile in ordine e scrivi una riga per ognuna. Pubblicato, il percorso ha la sua pagina con mappa e tappe, il link da condividere e compare sulla tua pagina.</li>
     <li>Quando il tuo spazio è attivo hai una <b>pagina pubblica</b> con foto, presentazione, social, i tuoi pin e il pulsante <b>Segui</b> (con i follower). L'amministrazione ti manda il link: lo metti nella bio dei tuoi social.</li></ol>`],
+  ['🐝 Sciame: lo stesso pin su molti luoghi', `<p>Lo <b>sciame</b> copia uno dei tuoi pin in tanti luoghi con un solo comando. Lo usano i <b>creator con lo spazio attivo</b> e l'amministrazione.</p><ol><li>Apri <b>Area creator</b> e tocca <b>🐝 Sciame</b>.</li><li>Scegli il <b>pin modello</b>: video, testo, link e raggio vengono copiati.</li><li>Dai un nome allo sciame e incolla i luoghi, <b>uno per riga</b> (indirizzo o coordinate, fino a 50).</li><li>Tocca <b>Controlla i luoghi</b>, poi <b>Crea i pin</b>.</li></ol><p>Per toglierlo basta <b>Ritira</b>: i pin dello sciame vengono cancellati tutti insieme. Valgono i limiti del tuo piano.</p>`],
   ['⭐ Cosa sono i creator su Ubi', `<p>I <b>creator</b> sono persone che raccontano luoghi, cibo, viaggi, musica o sport e hanno su Ubi una <b>pagina pubblica</b> con foto, presentazione, social e i loro pin.</p>
     <ul><li>Tocca <b>➕ Segui</b> per vedere le loro novità (serve essere iscritti, è gratis).</li>
     <li>I contenuti di una collaborazione sponsorizzata hanno l'icona <b>ADV</b> sulla mappa.</li>
@@ -7360,6 +7363,67 @@ async function viewRouteEdit(arg, user) {
     try { await B.routeDelete(cur.id); location.hash = '#/creator-pannello'; } catch (err) { msg($('#rm'), errText(err)); } };
 }
 
+
+// ======================= SCIAME: lo stesso pin copiato su molti luoghi (creator attivi e amministrazione) =======================
+const SW_MAX = 50;
+const swTag = (name) => 'sciame-' + String(name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 17).replace(/-+$/, '');
+const swName = (tag) => tag.slice(7).replace(/-/g, ' ');
+async function geoPoint(line) {
+  const c = parseCoords(line); if (c) return { lat: c.lat, lng: c.lng, label: `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}` };
+  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=it&q=${encodeURIComponent(line)}`, { headers: { accept: 'application/json' } }), 15000);
+  const l = r.ok ? await r.json() : []; if (!l.length) return null;
+  return { lat: +l[0].lat, lng: +l[0].lon, label: l[0].display_name };
+}
+async function viewSwarm(user) {
+  if (!user) { setPending('#/sciame'); return viewLogin('', 'login'); }
+  app.innerHTML = '<p class="muted center">Carico…</p>';
+  const [adm, cr] = await Promise.all([B.isAdmin(), B.creatorMine().catch(() => null)]);
+  if (!adm && !(cr && cr.status === 'attivo')) { app.innerHTML = `<div class="card center"><h2>🐝 Sciame</h2><p class="muted">Lo sciame è riservato ai creator con lo spazio attivo e all'amministrazione.</p><a class="btn" href="#/creator">⭐ Creator</a></div>`; return; }
+  const items = await B.listMine();
+  const isSw = (c) => (c.tags || []).some((t) => t.startsWith('sciame-'));
+  const swarms = new Map(); items.filter(isSw).forEach((c) => (c.tags || []).filter((t) => t.startsWith('sciame-')).forEach((t) => { if (!swarms.has(t)) swarms.set(t, []); swarms.get(t).push(c); }));
+  const tpl = items.filter((c) => !isSw(c) && !c.hunt_id && !c.is_dating && !(c.tags || []).includes('arte'));
+  app.innerHTML = `<h1>🐝 Sciame</h1>
+    <div class="card"><p>Lo <b>sciame</b> copia lo stesso pin in tanti luoghi con un solo comando: per esempio davanti a ogni libreria di una catena o a ogni tappa di un tour.</p>
+    <ol class="small"><li>Scegli uno dei tuoi pin come <b>modello</b> (video, testo, link e raggio vengono copiati).</li><li>Dai un nome allo sciame e incolla i luoghi: <b>uno per riga</b>, indirizzo o coordinate (massimo ${SW_MAX}).</li><li>Controlla i luoghi trovati e crea i pin.</li></ol></div>
+    ${tpl.length ? `<div class="card"><label for="swtpl">1 · Pin modello</label><select id="swtpl">${tpl.map((c) => `<option value="${esc(c.share_slug)}">${esc(c.title)}</option>`).join('')}</select>
+      <label for="swname">2 · Nome dello sciame</label><input id="swname" maxlength="40" placeholder="es. Libri di dicembre">
+      <label for="swpts">3 · Luoghi (uno per riga)</label><textarea id="swpts" rows="6" placeholder="Via Roma 1, Bergamo&#10;45.6983, 9.6773&#10;Piazza Unità d'Italia, Trieste"></textarea>
+      <button class="full ghost" id="swcheck" type="button" style="margin-top:8px">🔎 Controlla i luoghi</button><div id="swlist"></div><div id="swmsg"></div></div>`
+      : '<div class="card center muted">Per creare uno sciame serve almeno un tuo pin da usare come modello. Lascia prima un pin dalla home.</div>'}
+    <h2>I miei sciami</h2><div id="swall">${swarms.size ? [...swarms.entries()].map(([t, l]) => `<div class="card" style="margin:6px 0"><div class="row" style="align-items:center"><div style="flex:1"><b>🐝 ${esc(swName(t))}</b><div class="small muted">${l.length} pin · ${esc(l[0].title)}</div></div><button class="ghost" type="button" data-wd="${esc(t)}">Ritira</button></div></div>`).join('') : '<p class="muted">Nessuno sciame ancora.</p>'}</div>
+    <p class="small muted">I numeri di aperture e sblocchi si vedono nel tuo cruscotto.</p><p class="center"><a href="#/">← Torna alla mappa</a></p>`;
+  document.querySelectorAll('[data-wd]').forEach((b) => { b.onclick = async () => {
+    const t = b.dataset.wd, l = swarms.get(t); if (!confirm(`Ritirare lo sciame «${swName(t)}»? Verranno cancellati ${l.length} pin.`)) return;
+    b.disabled = true; try { for (const c of l) await B.remove(c); } catch (err) { alert(errText(err)); } viewSwarm(user); }; });
+  if (!tpl.length) return;
+  let found = [];
+  $('#swcheck').onclick = async () => {
+    const lines = $('#swpts').value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, SW_MAX);
+    const nm = $('#swname').value.trim();
+    if (!nm) return msg($('#swmsg'), 'Scrivi il nome dello sciame.');
+    if (!lines.length) return msg($('#swmsg'), 'Incolla almeno un luogo.');
+    if (swarms.has(swTag(nm))) return msg($('#swmsg'), 'Hai già uno sciame con questo nome: scegline un altro o ritira il vecchio.');
+    $('#swcheck').disabled = true; msg($('#swmsg'), ''); found = [];
+    for (let i = 0; i < lines.length; i++) {
+      $('#swlist').innerHTML = `<p class="muted small">Cerco i luoghi… ${i + 1}/${lines.length}</p>`;
+      let p = null; try { p = await geoPoint(lines[i]); } catch { /* ricerca non riuscita: il luogo resta non trovato */ }
+      found.push({ line: lines[i], p }); if (!parseCoords(lines[i])) await new Promise((r) => setTimeout(r, 1100));   // Nominatim: una richiesta al secondo
+    }
+    const ok = found.filter((x) => x.p);
+    $('#swlist').innerHTML = `<ul class="small">${found.map((x) => `<li>${x.p ? '✅' : '❌'} ${esc(x.line)}${x.p ? `<br><span class="muted">${esc(x.p.label)}</span>` : ' <span class="muted">non trovato: aggiungi la città o usa le coordinate</span>'}</li>`).join('')}</ul>
+      ${ok.length ? `<button class="full accent" id="swgo" type="button">🐝 Crea ${ok.length} pin</button>` : ''}`;
+    $('#swcheck').disabled = false;
+    if (!ok.length) return;
+    $('#swgo').onclick = async () => {
+      const slug = $('#swtpl').value, src = tpl.find((c) => c.share_slug === slug), tag = swTag(nm);
+      $('#swgo').disabled = true; let n = 0;
+      try { for (const x of ok) { $('#swmsg').innerHTML = `<p class="muted small">Creo i pin… ${n + 1}/${ok.length}</p>`; await B.clonePin(slug, { title: src.title, lat: x.p.lat, lng: x.p.lng, tags: [...(src.tags || []), tag] }); n++; } }
+      catch (err) { msg($('#swmsg'), `Creati ${n} pin su ${ok.length}. ${errText(err)}`); if (n) setTimeout(() => viewSwarm(user), 3000); return; }
+      viewSwarm(user);
+    };
+  };
+}
 async function viewCreatorPanel(user) {
   if (!user) { setPending('#/creator-pannello'); return viewLogin('', 'login'); }
   app.innerHTML = '<p class="muted center">Carico…</p>';
@@ -7384,6 +7448,7 @@ async function viewCreatorPanel(user) {
     <div class="card"><h3>📤 ${T2('Porta più gente', 'Bring more people')}</h3><p class="small muted">${T2('Metti questo link nella bio dei tuoi social.', 'Put this link in your social bios.')}</p>
       <input readonly id="cplink" value="${esc(url)}"><button class="full ghost" id="cpcopy" type="button" style="margin:6px 0">📋 ${T2('Copia il link', 'Copy link')}</button>
       ${socialButtons(url, T2('Seguimi su Ubi: i miei luoghi da scoprire sul posto.', 'Follow me on Ubi: my places to discover on site.'))}</div>
+    <a class="btn ghost full" href="#/sciame" style="margin:8px 0">🐝 ${T2('Sciame: lo stesso pin su molti luoghi', 'Swarm: the same pin in many places')}</a>
     <h2>${T2('I tuoi pin', 'Your pins')}</h2>
     ${pins.length ? `<div class="card" style="overflow-x:auto"><table class="tbl" id="cppins"><tr><th>Pin</th><th>30 gg</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Iscritti', 'Sign-ups')}</th></tr>
       ${pins.map((r) => `<tr><td><a href="#/c/${esc(r.slug)}">${esc(r.title)}</a></td><td data-sp="${esc(r.slug)}"></td><td>${n(r.aperture)}</td><td>${n(r.sblocchi)}</td><td>${n(r.iscritti)}</td></tr>`).join('')}</table></div>`
