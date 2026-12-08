@@ -1,0 +1,12 @@
+# Link brevi HeyCatch (302): piattaforme prima, poi tutti gli altri caratteri
+RewriteEngine On
+RewriteRule ^x$ /?utm_source=x&utm_campaign=heycatch&utm_content=x [R=302,L]
+RewriteRule ^f$ /?utm_source=facebook&utm_campaign=heycatch&utm_content=f [R=302,L]
+RewriteRule ^i$ /?utm_source=instagram&utm_campaign=heycatch&utm_content=i [R=302,L]
+RewriteRule ^r$ /?utm_source=reddit&utm_campaign=heycatch&utm_content=r [R=302,L]
+RewriteRule ^l$ /?utm_source=linkedin&utm_campaign=heycatch&utm_content=l [R=302,L]
+RewriteRule ^t$ /?utm_source=tiktok&utm_campaign=heycatch&utm_content=t [R=302,L]
+RewriteRule ^y$ /?utm_source=youtube&utm_campaign=heycatch&utm_content=y [R=302,L]
+RewriteRule ^h$ /?utm_source=threads&utm_campaign=heycatch&utm_content=h [R=302,L]
+RewriteRule ^p$ /?utm_source=pinterest&utm_campaign=heycatch&utm_content=p [R=302,L]
+RewriteRule ^([a-z0-9])$ /?utm_campaign=heycatch&utm_content=$1 [R=302,L]
