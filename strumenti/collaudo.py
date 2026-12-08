@@ -29,7 +29,7 @@ DB = {'user': ME, 'admin': True, 'accounts': {}, 'unlocks': [], 'book': {}, 'fri
                    pin('c3', 'foto001', 'u_other', 'Pin foto', media_type='photo', body=None)]}
 
 # [pagina, serve login]
-PAGES = [('', 0), ('faq', 0), ('arte', 0), ('invita', 0), ('business', 0), ('c/altro01', 0),
+PAGES = [('', 0), ('faq', 0), ('guida', 0), ('guida/negozio', 0), ('guida/locali', 0), ('guida/creator', 0), ('guida/museo', 0), ('guida/fiera', 0), ('guida/pittori', 0), ('guida/scrittori', 0), ('guida/eventi', 0), ('guida/montagna', 0), ('guida/persone', 0), ('arte', 0), ('invita', 0), ('business', 0), ('c/altro01', 0),
          ('', 1), ('new', 1), ('new/capsula', 1), ('c/mio001', 1), ('c/altro01', 1), ('edit/mio001', 1),
          ('profilo', 1), ('amici', 1), ('rubrica', 1), ('messaggi', 1), ('gruppi', 1), ('gruppo-nuovo', 1),
          ('cacce', 1), ('capsule', 1), ('doni', 1), ('novita', 1), ('montagna', 1), ('radio', 1), ('sos', 1),

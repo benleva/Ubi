@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612081350';
+import { CONFIG } from './config.js?v=202612081356';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612081350';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612081356';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.181';
+const APP_VERSION = 'v.182';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1323,6 +1323,7 @@ async function routeInner() {
     if (!prev.startsWith('#/faq')) store.set('ubi_faq_back', prev || '#/');
     return viewFaq(arg);
   }
+  if (page === 'guida') return viewGuide(arg);
   if (page === 'invita') return viewInvite();
   if (page === 'avvisi') return viewOptout(arg);
   if (page === 'cassa' && arg) return viewCashier(arg);
@@ -1917,7 +1918,7 @@ async function viewHome(user, prof) {
     <a href="#/montagna" class="btn ghost full montagna-btn" style="margin-top:8px">🏔️ Montagna · radioamatori e SOS LoRa</a>
     <a href="#/eventi" class="btn ghost full eventi-btn" style="margin-top:8px">🎉 Eventi · matrimoni e occasioni speciali</a>
     <a href="#/arte" class="btn full artbtn" style="margin-top:10px">🎨 Ubi Arte · ${T2('mostre a cielo aperto', 'open-air exhibitions')}</a><div id="myart"></div>
-    <a href="#/creator" id="crbtn" class="btn ghost full" style="margin-top:8px">⭐ Creator · ${T2('presentati e porta i tuoi follower su Ubi', 'introduce yourself and bring your followers to Ubi')}</a>
+    <a href="#/creator" id="crbtn" class="btn ghost full" style="margin-top:8px">⭐ Creator · ${T2('presentati e porta i tuoi follower su Ubi', 'introduce yourself and bring your followers to Ubi')}</a>${guideBtn('', 'Guida per il tuo settore')}
     <div id="adminrow" hidden>${ADMIN_LINKS}</div><div id="cashrow"></div>
     <div id="adslot" style="margin-top:10px"></div>
     <a href="#/dating" class="btn full datingbtn" style="margin-top:10px">💗 Ubi Dating · incontra chi ama i tuoi luoghi</a>
@@ -3859,6 +3860,7 @@ async function viewBusiness() {
       <h1>Porta i clienti nel tuo negozio.<br><em>Con un regalo.</em></h1>
       <p>Regali da sbloccare solo da te: il cliente torna, scopre il premio e ne parla agli amici.</p>
       <a class="btn full accent" style="background:var(--accent);color:#fff" href="${mail}">✉️ Diventa partner</a>
+      <a class="btn full ghost" style="margin-top:8px" href="#/guida">📘 Guida per il tuo settore</a>
       ${pdfBtn('tutto').replace('class="btn ghost full pdfbtn"', 'class="btn full pdfbtn pdflight"')}</section>
     <h2>Come funziona</h2>
     <div class="bizsteps">
@@ -3965,6 +3967,7 @@ async function viewCashier(token) {
         <div class="msg info small">${T2('Il catalogo è ancora vuoto: chiedi a Ubi di aggiungere gli articoli.', 'The catalogue is still empty: ask Ubi to add the items.')}</div></div>`}` : ''}
       ${info.campaigns.length ? `<div class="card"><h2>📊 ${T2('Numeri', 'Numbers')}</h2>${info.campaigns.map((c) => `<p><b>${themeOf(c.theme).e} ${esc(c.title)}</b><br>
         <span class="small">${c.kind === 'omaggio' ? `${T2('Biglietti', 'Cards')}: ${c.total} · ${T2('attivati', 'activated')}: ${c.claimed} · ` : `${T2('Venduti', 'Sold')}: ${c.total} · `}${T2('regalati ad altri', 'given to others')}: ${c.gifted} · ${T2('aperti', 'opened')}: ${c.unlocked} · ${T2('ritirati', 'collected')}: <b>${c.redeemed}</b>${c.redeemed_gifted ? ` (${c.redeemed_gifted} ${T2('da chi l\'ha ricevuto in regalo', 'by gift recipients')})` : ''}</span></p>`).join('')}</div>` : ''}
+      ${guideBtn({ fiera: 'fiera', museo: 'museo', evento: 'eventi' }[kd && kd.kind] || 'negozio', 'Guida per ' + ({ fiera: 'le fiere', museo: 'i musei', evento: 'gli eventi' }[kd && kd.kind] || 'negozi e locali'))}
       ${showCassa ? videoBtn('cassa') : (kd && kd.kind === 'fiera' ? videoBtn('fiera') : '')}
       <p class="center small">${linked ? `<a href="#/">← ${T2('Torna a Ubi', 'Back to Ubi')}</a> · <a href="#" id="cunlink">${T2('Scollega dal mio account', 'Unlink from my account')}</a>` : `<a href="#" id="cexit">${T2('Esci dalla cassa', 'Leave the till')}</a>`}</p></div>`;
     $('#crep').onclick = async () => { const b = $('#crep'); b.disabled = true; try { await cashierReport(token, pin, info.business); } catch (err) { alert(errText(err)); } b.disabled = false; };
@@ -6459,6 +6462,61 @@ function viewOptout(esito) {
     <a class="btn full" href="#/">Vai a Ubi</a>`;
 }
 
+
+// ======================= GUIDA PER SETTORE (#/guida, #/guida/<settore>) =======================
+const WA_UBI = 'https://wa.me/393516661495';
+const GUIDE_ROLES = [
+  { k: 'persone', e: '👤', n: 'Per le persone', d: 'Lascia un ricordo e scopri i luoghi degli altri.',
+    steps: ['Registrati: bastano un soprannome e un\'e-mail. Si usa dal browser, senza scaricare nulla.', 'Tocca <b>Lascia un contenuto in un luogo</b>: foto, video fino a 60 secondi, audio, testo o link.', 'Scegli <b>chi può aprirlo</b> (tutti, persone scelte o solo tu) e il raggio di apertura.', 'Condividi il link o il QR: chi lo riceve lo apre solo arrivando sul posto.', 'Aggiungi amici e segui i creator: nella pagina <b>Novità</b> vedi i loro pin.'],
+    faq: ['1 ·', '2 ·', '3 ·', '4 ·', '5 ·', '6 ·', '⏳ Capsula', '🤝 Amici', '👥 Gruppi di Ubi', '🗺️ Caccia'], vid: ['pin', 'lascia', 'condividi', 'capsula', 'gruppi'], act: [['#/new', '📍 Lascia un contenuto']] },
+  { k: 'negozio', e: '🏪', n: 'Negozi, garden e fioristi', d: 'Porta i clienti dentro il negozio con un regalo.',
+    steps: [`Ti attiviamo noi: scrivici su <a href="${WA_UBI}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a> o a info@ubipin.it e prepariamo vetrina, regali e Cruscotto.`, '<b>Vetrina</b>: un pin dentro il negozio con la tua offerta. Chi passa lo vede sulla mappa, chi entra lo apre e lo mostra in cassa.', '<b>Campagne regalo</b>: biglietti con QR da dare in cassa, o regali da ritirare solo nel negozio.', '<b>Cassa</b>: apri il link del Cruscotto, scrivi il PIN e controlla i codici. Su un regalo valido tocca <b>Segna come ritirato</b>.', '<b>Cruscotto</b>: sblocchi, condivisioni, aperture dei link e andamento degli ultimi 30 giorni, con il Report mensile in PDF. Solo totali, nessun dato dei clienti.', 'Per un garden: un pin per ogni pianta, con descrizione e link al video del giardiniere, e un percorso tra i reparti.'],
+    faq: ['🏪 Per negozi', '🏪 La vetrina', '🎁 Regali', '📱 «Avvicina', '🌈', '🙋', '⚖️', '📣 Pubblicità', '🎨 Scegliere l\'icona'], vid: ['pinnegozi', 'campagne', 'cassa', 'nfc'], act: [['#/business', '⭐ Pagina per le attività']] },
+  { k: 'locali', e: '🍺', n: 'Bar, pub e ristoranti', d: 'Consumazioni regalate, cacce al tesoro e il banco che parla.',
+    steps: [`Ti attiviamo noi: scrivici su <a href="${WA_UBI}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a> e prepariamo il tuo Cruscotto e la Cassa.`, '<b>Regala una consumazione</b>: il cliente paga al banco e manda il regalo a chi vuole, da ritirare da te.', '<b>Caccia al tesoro del locale</b>: tappe in sequenza e un premio finale con codice unico, da ritirare in cassa.', '<b>Cartoncino NFC e QR</b> sul bancone: si avvicina il telefono e si apre la tua vetrina.', 'Alla <b>Cassa</b> controlli i codici con il PIN e segni i regali ritirati. Il <b>Cruscotto</b> mostra i numeri.'],
+    faq: ['🗺️ Caccia', '🎁 Regali', '🏪 Per negozi', '📱 «Avvicina', '⚖️', '🙋'], vid: ['consumazione', 'caccia', 'nfc', 'cassa'], act: [['#/business', '⭐ Pagina per le attività']] },
+  { k: 'creator', e: '⭐', n: 'Creator e food blogger', d: 'La tua pagina pubblica, i tuoi percorsi e i tuoi numeri.',
+    steps: ['Dalla home tocca <b>Creator</b> e manda la candidatura: l\'amministrazione attiva il tuo spazio.', 'Nasce la tua pagina pubblica <b>ubipin.it/#/creator/nome</b>: mettila nella bio dei tuoi social.', 'Lascia pin con video, foto e link nei tuoi luoghi; per le collaborazioni a pagamento usa l\'icona <b>ADV</b>.', 'Crea <b>percorsi</b> con più tappe (per esempio gastronomici) dal tuo cruscotto.', 'Con lo <b>sciame</b> copi lo stesso pin su molti luoghi in un colpo solo.', 'Nel <b>cruscotto</b> vedi follower, visite, nuovi iscritti dai tuoi pin e da dove arrivano le persone.'],
+    faq: ['⭐ Sei un creator', '⭐ Cosa sono', '🐝 Sciame', '🔗 Ogni pin', '📸 Mettere', '📤 Condividere', '🤝 Amici'], vid: ['lascia', 'condividi', 'social'], act: [['#/creator', '⭐ Area creator'], ['#/sciame', '🐝 Sciame']] },
+  { k: 'museo', e: '🏛️', n: 'Musei e gallerie', d: 'Un pin per ogni sala o opera, con la voce del curatore.',
+    steps: [`Ti attiviamo noi: scrivici su <a href="${WA_UBI}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a> e prepariamo il Cruscotto del museo.`, 'Un <b>pin per ogni sala o opera</b>: video del curatore, testo, link alla scheda o al restauro.', 'Un <b>percorso in ordine</b> o una caccia al tesoro per le scuole, con il premio finale.', 'Nel <b>Cruscotto</b> vedi quali sale e opere interessano di più, sala per sala, senza dati personali.', 'Dentro gli edifici il GPS è meno preciso: usa raggi di apertura più larghi.'],
+    faq: ['🏛️ Ubi in un museo', '🗺️ Caccia', '🎨 Ubi Arte'], vid: ['museo', 'caccia', 'a_caccia'], act: [['#/business', '⭐ Pagina per le attività']] },
+  { k: 'fiera', e: '🎪', n: 'Fiere ed espositori', d: 'L\'ente vede tutta la fiera, ogni stand vede il suo.',
+    steps: [`Ti attiviamo noi: scrivici su <a href="${WA_UBI}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a> con il nome della fiera e degli stand.`, 'L\'<b>ente fiera</b> riceve il link del Cruscotto e il PIN: vede il totale e la tabella <b>Per stand e sale</b>.', 'Ogni <b>espositore</b> riceve il proprio link e PIN e vede solo i numeri del suo stand.', 'Con <b>Report mensile</b> l\'espositore scarica il PDF da mostrare ai clienti.', 'I dati servono per gli sponsor e per la prossima edizione.'],
+    faq: ['🎪 Ubi alla fiera'], vid: ['fiera'], act: [['#/business', '⭐ Pagina per le attività']] },
+  { k: 'pittori', e: '🎨', n: 'Pittori e mostre', d: 'La tua mostra a cielo aperto, in qualsiasi città.',
+    steps: ['Vai su <b>Ubi Arte</b> e tocca <b>Proponi la tua mostra</b>: raccontaci chi sei e le tue opere.', 'Prepariamo la tua <b>pagina d\'autore</b> con biografia, social e opere.', 'Le opere diventano <b>cornici numerate</b> sulla mappa, in un percorso che scegli tu: ognuna si apre solo sul posto.', 'La <b>stessa mostra</b> si copia in altre città con un tocco, adattando il percorso allo spazio.', 'Dal <b>pannello</b> vedi sblocchi, commenti e recensioni dei visitatori.', 'Le opere non si possono salvare né riprodurre senza permesso: i diritti restano tuoi.'],
+    faq: ['🎨 Ubi Arte'], vid: [], act: [['#/arte/candidati', '📝 Proponi la tua mostra'], ['#/arte', '🎨 Ubi Arte']] },
+  { k: 'scrittori', e: '📚', n: 'Scrittori e case editrici', d: 'Il libro davanti alla libreria, con il video dell\'autore.',
+    steps: ['Scegli i luoghi: le librerie dove vuoi far trovare il libro.', 'Nel pin metti il <b>video dell\'autore</b>, un estratto e il <b>link</b> per acquistare.', 'Con lo <b>sciame</b> lo stesso pin può comparire davanti a molte librerie in un colpo solo.', 'Vedi quante persone aprono il pin e il link, senza nomi né e-mail.'],
+    faq: ['📚 Per scrittori', '🐝 Sciame'], vid: [], act: [['#/sciame', '🐝 Sciame']] },
+  { k: 'eventi', e: '💍', n: 'Eventi e matrimoni', d: 'Pin privati per gli ospiti, da aprire sul posto.',
+    steps: ['Apri la sezione <b>Eventi</b> dalla home e scegli <b>Matrimonio</b>.', 'Lascia pin privati per gli ospiti: messaggi, video, foto dei luoghi del giorno.', 'Gli invitati ricevono un avviso e-mail e aprono i pin solo arrivando sul posto.', 'Per feste e cerimonie puoi usare anche una caccia al tesoro.'],
+    faq: ['💍 Matrimonio', '🗺️ Caccia'], vid: ['wedding', 'eventi'], act: [['#/eventi', '💍 Eventi']] },
+  { k: 'montagna', e: '🏔️', n: 'Montagna e emergenza', d: 'Firma la cima e strumenti per i luoghi isolati.',
+    steps: ['<b>Hai campo? Chiama subito il 112.</b> Gli strumenti di Ubi non sostituiscono i soccorsi e non sono certificati.', 'I <b>radioamatori</b> lasciano la firma sulla cima: callsign, cima, quota e riferimento SOTA.', 'La sezione <b>S.O.S. Montagna</b> spiega come usare la radio LoRa quando non c\'è campo.', 'In <b>Emergenza</b> trovi numeri utili e puoi lasciare pin SOS.'],
+    faq: ['🏔️ Montagna', '📍 La posizione'], vid: ['montagna', 'radio', 'sosmontagna'], act: [['#/montagna', '🏔️ Montagna']] },
+];
+const guideBtn = (k, label) => `<a class="btn full ghost guidebtn" style="margin-top:8px" href="#/guida/${esc(k)}">📘 ${esc(label || 'Guida per il tuo settore')}</a>`;
+function viewGuide(arg) {
+  stopWatch();
+  const r = GUIDE_ROLES.find((x) => x.k === arg);
+  if (!r) {
+    app.innerHTML = `<h1>📘 Guida per il tuo settore</h1><p class="muted">Scegli chi sei: trovi i passi per iniziare, i video e le risposte giuste per te.</p>
+      ${GUIDE_ROLES.map((x) => `<a class="card guidecard" style="display:block;text-decoration:none;color:inherit" href="#/guida/${x.k}"><b style="font-size:17px">${x.e} ${esc(x.n)}</b><div class="small muted">${esc(x.d)}</div></a>`).join('')}
+      <p class="center"><a href="#/faq">Tutta la guida e le idee</a> · <a href="#/">Torna alla mappa</a></p>`;
+    window.scrollTo(0, 0); return;
+  }
+  const faq = r.faq.map((p) => FAQ_GUIDE.find((x) => x[0].startsWith(p))).filter(Boolean);
+  app.innerHTML = `<h1>${r.e} ${esc(r.n)}</h1><p class="muted">${esc(r.d)}</p>
+    <div class="card"><h2>Come iniziare</h2><ol>${r.steps.map((x) => `<li>${x}</li>`).join('')}</ol></div>
+    ${r.vid.length ? `<div class="card"><h2>▶️ Video</h2>${r.vid.map((k) => videoBtn(k)).join('')}</div>` : ''}
+    ${r.act.map(([h, l], i) => `<a class="btn full${i ? ' ghost' : ' accent'}" style="margin-top:8px" href="${h}">${l}</a>`).join('')}
+    ${faq.length ? `<h2>Domande e risposte</h2>${faq.map(([q, a]) => `<details class="faq"><summary>${q}</summary><div>${a}</div></details>`).join('')}` : ''}
+    <p class="small muted">Serve una mano? Scrivici su <a href="${WA_UBI}" target="_blank" rel="noopener">WhatsApp</a> o a info@ubipin.it.</p>
+    <a class="btn full ghost" href="#/guida" style="margin-top:12px">← Tutte le guide</a>`;
+  window.scrollTo(0, 0);
+}
 function viewFaq(arg) {
   stopWatch();
   // Salva la pagina da cui si arriva (prima di sovrascrivere l'hash con #/faq/…)
@@ -6471,6 +6529,7 @@ function viewFaq(arg) {
   app.innerHTML = `
     <h1>Guida e idee</h1>
     <p class="muted">Tutto quello che serve per usare Ubi, passo passo, e qualche idea per iniziare.</p>
+    ${guideBtn('', 'Guida per il tuo settore: negozio, creator, museo…')}
     <div class="seg" id="faqtabs"><button class="on" data-t="g">Come si usa</button><button data-t="i">Idee</button></div>
     <div id="faq-g">${FAQ_GUIDE.map((x, i) => det(x, i === 0)).join('')}</div>
     <div id="faq-i" hidden>${FAQ_IDEAS.map(([t, tags, body]) => `<details class="faq"><summary>${t}</summary><div>${body}
@@ -6832,7 +6891,7 @@ async function viewExhibitionManage(id) {
       <p class="small muted">${T2('Un link segreto per far vedere tutta la mostra, da qualsiasi luogo e senza iscriversi, anche se non è pubblicata: per l\'artista, una galleria, uno sponsor. Puoi disattivarlo quando vuoi.', 'A secret link to show the whole exhibition from anywhere, without signing up, even if unpublished.')}</p><div id="xprev"></div></div>
     <div class="card"><h3>🌍 ${T2('Porta la mostra in un altro luogo', 'Bring it somewhere else')}</h3><p class="small muted">${T2('Copia tutte le opere con lo stesso percorso in qualsiasi luogo del mondo: puoi ruotarlo e allargarlo per adattarlo allo spazio.', 'Copy all the artworks with the same route anywhere in the world.')}</p>
       <a class="btn full" href="#/mostra-clona/${esc(e.id)}">🌍 ${T2('Clona la mostra', 'Clone the exhibition')}</a></div>
-    <a class="btn ghost full" href="#/arte-pannello/${esc(a.slug)}">📊 ${T2('Pannello di', 'Dashboard of')} ${esc(a.name)}</a>`;
+    <a class="btn ghost full" href="#/arte-pannello/${esc(a.slug)}">📊 ${T2('Pannello di', 'Dashboard of')} ${esc(a.name)}</a>${guideBtn('pittori', 'Guida per pittori e mostre')}`;
   const titleOf = (name) => name.replace(/\.[a-z0-9]+$/i, '').replace(/^\d+[\s._-]*/, '').replace(/[-_]+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase());
   const applyCards = async (list) => {
     let n = 0;
@@ -7531,6 +7590,7 @@ async function viewCreatorPanel(user) {
     <div class="card"><h3>📤 ${T2('Porta più gente', 'Bring more people')}</h3><p class="small muted">${T2('Metti questo link nella bio dei tuoi social.', 'Put this link in your social bios.')}</p>
       <input readonly id="cplink" value="${esc(url)}"><button class="full ghost" id="cpcopy" type="button" style="margin:6px 0">📋 ${T2('Copia il link', 'Copy link')}</button>
       ${socialButtons(url, T2('Seguimi su Ubi: i miei luoghi da scoprire sul posto.', 'Follow me on Ubi: my places to discover on site.'))}</div>
+    ${guideBtn('creator', 'Guida per i creator')}
     <a class="btn ghost full" href="#/sciame" style="margin:8px 0">🐝 ${T2('Sciame: lo stesso pin su molti luoghi', 'Swarm: the same pin in many places')}</a>
     <h2>${T2('I tuoi pin', 'Your pins')}</h2>
     ${pins.length ? `<div class="card" style="overflow-x:auto"><table class="tbl" id="cppins"><tr><th>Pin</th><th>30 gg</th><th>${T2('Aperture', 'Opens')}</th><th>${T2('Sblocchi', 'Unlocks')}</th><th>${T2('Iscritti', 'Sign-ups')}</th></tr>
