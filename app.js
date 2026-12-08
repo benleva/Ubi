@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612081337';
+import { CONFIG } from './config.js?v=202612081350';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612081337';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612081350';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.180';
+const APP_VERSION = 'v.181';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,6 +47,7 @@ const PIN_ICONS = [
   ['radio', '📻', '#37474f', 'Radio'], ['antenna', '📡', '#455a64', 'Antenna / Ripetitore'], ['telefono', '📞', '#1565c0', 'Telefono / Contatto'],
   ['animale', '🐾', '#5d4037', 'Animali / Fauna'], ['fuoco', '🔥', '#bf360c', 'Fuoco / Incendio'], ['acqua', '💧', '#0277bd', 'Acqua / Sorgente']];
 const pinIcon = (c) => { const t = (c.tags || []).find((x) => x.startsWith('ico-')); return t ? PIN_ICONS.find((i) => i[0] === t.slice(4)) || null : null; };
+const SWL_CACHE = new Map();   // slug del pin di uno sciame -> etichetta valida oggi (o null)
 const LOGO_CACHE = new Map();   // slug del pin -> logo del negozio collegato
 const shownTags = (tags) => (tags || []).filter((t) => !t.startsWith('ico-') && !t.startsWith('sciame-') && !/^art-\d+$/.test(t));
 const isArtPin = (c) => !c.is_dating && (c.tags || []).includes('arte');
@@ -219,7 +220,7 @@ async function supabaseBackend() {
       // a pagine da 1000: oltre quella soglia Supabase taglia la risposta senza avvisare
       const all = [];
       for (let from = 0; ; from += 1000) {
-        const page = must(await sb.from('contents').select('id,share_slug,title,hint,media_type,media_path,visibility,created_at,password_hash,tags,is_dating,replies_enabled,unlock_at,open_anywhere,hunt_id,hunt_step,expires_at')
+        const page = must(await sb.from('contents').select('id,share_slug,title,hint,media_type,media_path,visibility,created_at,password_hash,tags,is_dating,replies_enabled,unlock_at,open_anywhere,hunt_id,hunt_step,expires_at,swarm_label,swarm_from,swarm_to')
           .eq('owner_id', u.id).order('created_at', { ascending: false }).order('id').range(from, from + 999));
         all.push(...page); if (page.length < 1000) return all;
       }
@@ -505,7 +506,7 @@ async function supabaseBackend() {
       }
       return nh;
     },
-    async clonePin(slug, { title, lat, lng, tags }) {   // copia di un pin (anche più volte): stessi contenuto, indizio, raggio e visibilità, in un altro punto
+    async clonePin(slug, { title, lat, lng, tags, extra }) {   // copia di un pin (anche più volte): stessi contenuto, indizio, raggio e visibilità, in un altro punto
       const u = await B.user();
       const r = must(await sb.from('contents').select('*').eq('share_slug', slug).single());
       const nid = crypto.randomUUID(); let media_path = null;
@@ -516,7 +517,7 @@ async function supabaseBackend() {
       const { id: _i, share_slug: _s, created_at: _c, ...rest } = r;
       try {
         const ins = must(await sb.from('contents').insert({ ...rest, id: nid, owner_id: u.id, media_path, hunt_id: null, hunt_step: null, parent_id: null,
-          title: title || r.title, tags: tags || r.tags, lat: Math.max(-89.9, Math.min(89.9, lat)), lng: ((lng + 540) % 360) - 180 }).select('share_slug').single());
+          ...(extra || {}), title: title || r.title, tags: tags || r.tags, lat: Math.max(-89.9, Math.min(89.9, lat)), lng: ((lng + 540) % 360) - 180 }).select('share_slug').single());
         if (r.visibility === 'restricted') {
           const rc = must(await sb.from('content_recipients').select('email').eq('content_id', r.id)) || [];
           if (rc.length) must(await sb.from('content_recipients').insert(rc.filter((x) => x.email).map((x) => ({ content_id: nid, email: x.email }))));
@@ -681,6 +682,18 @@ async function supabaseBackend() {
     async cashierShares(t, pin) { try { return must(await sb.rpc('cashier_shares', { p_token: t, p_pin: pin })); } catch { return null; } },
     async adminShareStats() { return must(await sb.rpc('admin_share_stats')); },
     async pinCounts(slugs) { try { return must(await sb.rpc('pin_counts', { p_slugs: slugs.slice(0, 300) })) || []; } catch { return []; } },
+    async swarmLabels(slugs) { try { return must(await sb.rpc('swarm_labels', { p_slugs: slugs.slice(0, 300) })) || []; } catch { return []; } },
+    async swarmSet(ids, patch) { for (const id of ids) must(await sb.from('contents').update(patch).eq('id', id)); },
+    async swarmReplace(targetId, srcSlug) {   // sostituisce il contenuto di un pin (stessa posizione e stesso link/QR) con quello di un altro tuo pin
+      const u = await B.user();
+      const src = must(await sb.from('contents').select('*').eq('share_slug', srcSlug).single());
+      const old = must(await sb.from('contents').select('id,media_path').eq('id', targetId).single());
+      let media_path = null;
+      if (src.media_path) { media_path = `${u.id}/${old.id}/${Date.now()}-${src.media_path.split('/').pop()}`; must(await sb.storage.from('media').copy(src.media_path, media_path)); }
+      try { must(await sb.from('contents').update({ title: src.title, hint: src.hint, media_type: src.media_type, media_path, text_body: src.text_body, external_url: src.external_url, duration_seconds: src.duration_seconds, unlock_radius_m: src.unlock_radius_m }).eq('id', old.id)); }
+      catch (err) { if (media_path) await sb.storage.from('media').remove([media_path]); throw err; }
+      if (old.media_path) await sb.storage.from('media').remove([old.media_path]);
+    },
     async hotPins() { try { return must(await sb.rpc('hot_pins')) || []; } catch { return []; } },
     async teaser(slug) { return (must(await sb.rpc('get_teaser', { p_slug: slug })) || [])[0] || null; },
     // --- dating
@@ -1019,9 +1032,9 @@ function demoBackend() {
         hunt_id: nh.id, lat: c.lat + dlat, lng: c.lng + dlng, created_at: new Date().toISOString() }));
       save(); return nh;
     },
-    async clonePin(slug, { title, lat, lng, tags }) {
+    async clonePin(slug, { title, lat, lng, tags, extra }) {
       const c = db.contents.find((x) => x.share_slug === slug); if (!c) throw new Error('Pin non trovato.');
-      const n = { ...c, id: crypto.randomUUID(), share_slug: Math.random().toString(16).slice(2, 14), title: title || c.title, tags: tags || c.tags, lat, lng,
+      const n = { ...c, id: crypto.randomUUID(), share_slug: Math.random().toString(16).slice(2, 14), ...(extra || {}), title: title || c.title, tags: tags || c.tags, lat, lng,
         hunt_id: null, hunt_step: null, parent_id: null, created_at: new Date().toISOString() };
       db.contents.push(n); save(); return { slug: n.share_slug, id: n.id };
     },
@@ -1231,6 +1244,10 @@ function demoBackend() {
     async adminShareStats() { const days = []; for (let i = 29; i >= 0; i--) { const k = 29 - i; days.push({ d: new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), tap: 3 + (k * 5) % 7, open: 8 + (k * 3) % 9 + (k > 15 ? 5 : 0) }); }
       return { channels: [{ channel: 'wa', tap30: 120, open30: 260, tap: 140, open: 300 }, { channel: 'ig', tap30: 70, open30: 90, tap: 80, open: 100 }, { channel: 'fb', tap30: 30, open30: 41, tap: 30, open: 41 }, { channel: 'tt', tap30: 18, open30: 12, tap: 18, open: 12 }], days,
         authors: [{ name: 'Giulia in Cucina', creator: true, tap: 80, open: 210, best: 'wa' }, { name: 'Caffè Prova', creator: false, tap: 40, open: 95, best: 'ig' }] }; },
+    async swarmLabels(slugs) { const t = Date.now(); return db.contents.filter((c) => slugs.includes(c.share_slug) && c.swarm_label && (!c.swarm_from || Date.parse(c.swarm_from) <= t) && (!c.swarm_to || Date.parse(c.swarm_to) >= t)).map((c) => ({ slug: c.share_slug, label: c.swarm_label })); },
+    async swarmSet(ids, patch) { db.contents.filter((c) => ids.includes(c.id)).forEach((c) => Object.assign(c, patch)); save(); },
+    async swarmReplace(targetId, srcSlug) { const s_ = db.contents.find((x) => x.share_slug === srcSlug), t_ = db.contents.find((x) => x.id === targetId); if (!s_ || !t_) throw new Error('Pin non trovato.');
+      ['title', 'hint', 'media_type', 'text_body', 'body', 'external_url', 'unlock_radius_m'].forEach((k) => { t_[k] = s_[k]; }); save(); },
     async pinCounts(slugs) { return (db.contents || []).filter((c) => slugs.includes(c.share_slug) && c.visibility === 'public').map((c, i) => ({ slug: c.share_slug, views: 20 + i * 11, unlocks: (db.unlocks || []).filter((u) => u.c === c.id).length + 3 })); },
     async hotPins() { return (db.contents || []).filter((c) => c.visibility === 'public').slice(0, 1).map((c) => ({ slug: c.share_slug })); },
     async mapStats() {
@@ -1678,6 +1695,7 @@ async function homeMap(opts = {}) {
   const icon = (c) => L.divIcon({
     className: '', iconSize: [34, 34], iconAnchor: [17, 17],
     html: pinBadge(c, `pin${c.is_owner ? ' mine' : ''}${c.is_owner || c.unlocked ? '' : ' locked'}`)
+      + (SWL_CACHE.get(c.share_slug) ? `<span class="pswl">${esc(SWL_CACHE.get(c.share_slug))}</span>` : '')
       + (hotSet.has(c.share_slug) ? '<span class="pflame" title="Pin molto aperto">🔥</span>' : '')
       + (showNums && cnts.has(c.share_slug) ? `<span class="pcnt">👁${cnts.get(c.share_slug).views} 🔓${cnts.get(c.share_slug).unlocks}</span>` : ''),
   });
@@ -1775,6 +1793,8 @@ async function homeMap(opts = {}) {
       // pin dei gruppi: icona del gruppo (logo o una delle 5 icone)
       const needG = rows.filter((c) => (c.tags || []).includes('ico-gruppo') && !GROUP_CACHE.has(c.share_slug)).map((c) => c.share_slug);
       if (needG.length) { try { (await B.pinGroups(needG)).forEach((x) => GROUP_CACHE.set(x.slug, x)); } catch { /* SQL non ancora lanciato */ } needG.forEach((k) => { if (!GROUP_CACHE.has(k)) GROUP_CACHE.set(k, null); }); }
+      const needS = rows.filter((c) => (c.tags || []).some((t) => t.startsWith('sciame-')) && !SWL_CACHE.has(c.share_slug)).map((c) => c.share_slug);
+      if (needS.length) { try { (await B.swarmLabels(needS)).forEach((x) => SWL_CACHE.set(x.slug, x.label)); } catch { /* SQL non ancora lanciato */ } needS.forEach((k) => { if (!SWL_CACHE.has(k)) SWL_CACHE.set(k, null); }); }
       if (showNums) { try { (await B.pinCounts(rows.map((c) => c.share_slug))).forEach((x) => cnts.set(x.slug, x)); } catch { /* */ } }
       const shownCount = draw();
       const fit = rows.filter((c) => !opts.dating || c.is_dating);
@@ -6143,7 +6163,7 @@ const FAQ_GUIDE = [
     <li>Nella stessa pagina vedi in che stato è la tua candidatura.</li>
     <li>Quando sei attivo puoi creare <b>percorsi gastronomici</b>: dall'Area creator tocca <b>＋ Nuovo percorso</b>, scegli tra i tuoi pin pubblici le tappe, mettile in ordine e scrivi una riga per ognuna. Pubblicato, il percorso ha la sua pagina con mappa e tappe, il link da condividere e compare sulla tua pagina.</li>
     <li>Quando il tuo spazio è attivo hai una <b>pagina pubblica</b> con foto, presentazione, social, i tuoi pin e il pulsante <b>Segui</b> (con i follower). L'amministrazione ti manda il link: lo metti nella bio dei tuoi social.</li></ol>`],
-  ['🐝 Sciame: lo stesso pin su molti luoghi', `<p>Lo <b>sciame</b> copia uno dei tuoi pin in tanti luoghi con un solo comando. Lo usano i <b>creator con lo spazio attivo</b> e l'amministrazione.</p><ol><li>Apri <b>Area creator</b> e tocca <b>🐝 Sciame</b>.</li><li>Scegli il <b>pin modello</b>: video, testo, link e raggio vengono copiati.</li><li>Dai un nome allo sciame e incolla i luoghi, <b>uno per riga</b> (indirizzo o coordinate, fino a 50).</li><li>Tocca <b>Controlla i luoghi</b>, poi <b>Crea i pin</b>.</li></ol><p>Per toglierlo basta <b>Ritira</b>: i pin dello sciame vengono cancellati tutti insieme. Valgono i limiti del tuo piano.</p>`],
+  ['🐝 Sciame: lo stesso pin su molti luoghi', `<p>Lo <b>sciame</b> copia uno dei tuoi pin in tanti luoghi con un solo comando. Lo usano i <b>creator con lo spazio attivo</b> e l'amministrazione.</p><ol><li>Apri <b>Area creator</b> e tocca <b>🐝 Sciame</b>.</li><li>Scegli il <b>pin modello</b>: video, testo, link e raggio vengono copiati.</li><li>Dai un nome allo sciame e incolla i luoghi, <b>uno per riga</b> (indirizzo o coordinate, fino a 50).</li><li>Tocca <b>Controlla i luoghi</b>, poi <b>Crea i pin</b>.</li></ol><p>Dopo averlo creato, per ogni sciame puoi:</p><ul><li><b>🏷️ Etichetta</b>: un testo breve accanto a ogni pin sulla mappa, valido tra due date (per esempio «In evidenza»).</li><li><b>🔄 Cambia contenuto</b>: sostituisce video, testo, link e raggio su tutti i pin con quelli di un altro tuo pin. Posizioni e QR restano uguali.</li><li><b>📊 Numeri</b>: visualizzazioni e sblocchi per punto e per zona, senza nomi né e-mail.</li><li><b>Ritira</b>: cancella tutti i pin dello sciame insieme.</li></ul><p>Valgono i limiti del tuo piano.</p>`],
   ['⭐ Cosa sono i creator su Ubi', `<p>I <b>creator</b> sono persone che raccontano luoghi, cibo, viaggi, musica o sport e hanno su Ubi una <b>pagina pubblica</b> con foto, presentazione, social e i loro pin.</p>
     <ul><li>Tocca <b>➕ Segui</b> per vedere le loro novità (serve essere iscritti, è gratis).</li>
     <li>I contenuti di una collaborazione sponsorizzata hanno l'icona <b>ADV</b> sulla mappa.</li>
@@ -7374,6 +7394,16 @@ async function geoPoint(line) {
   const l = r.ok ? await r.json() : []; if (!l.length) return null;
   return { lat: +l[0].lat, lng: +l[0].lon, label: l[0].display_name };
 }
+async function swZone(lat, lng) {   // città/provincia del punto, con memoria locale (Nominatim: una richiesta al secondo)
+  const k = `${lat.toFixed(3)},${lng.toFixed(3)}`; let cache = {}; try { cache = JSON.parse(localStorage.getItem('ubi_swzone') || '{}'); } catch { /* */ }
+  if (cache[k]) return cache[k];
+  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=it&lat=${lat}&lon=${lng}`, { headers: { accept: 'application/json' } }), 15000);
+  const j = r.ok ? await r.json() : {}; const ad = j.address || {};
+  const z = ad.city || ad.town || ad.village || ad.municipality || ad.county || ad.state || 'Zona sconosciuta';
+  cache[k] = z; try { localStorage.setItem('ubi_swzone', JSON.stringify(cache)); } catch { /* */ } await new Promise((res) => setTimeout(res, 1100)); return z;
+}
+const swDay = (v) => { if (!v) return ''; const d = new Date(v), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+const swIso = (d, end) => (d ? new Date(d + (end ? 'T23:59:59' : 'T00:00:00')).toISOString() : null);
 async function viewSwarm(user) {
   if (!user) { setPending('#/sciame'); return viewLogin('', 'login'); }
   app.innerHTML = '<p class="muted center">Carico…</p>';
@@ -7383,26 +7413,78 @@ async function viewSwarm(user) {
   const isSw = (c) => (c.tags || []).some((t) => t.startsWith('sciame-'));
   const swarms = new Map(); items.filter(isSw).forEach((c) => (c.tags || []).filter((t) => t.startsWith('sciame-')).forEach((t) => { if (!swarms.has(t)) swarms.set(t, []); swarms.get(t).push(c); }));
   const tpl = items.filter((c) => !isSw(c) && !c.hunt_id && !c.is_dating && !(c.tags || []).includes('arte'));
+  const tplOpts = tpl.map((c) => `<option value="${esc(c.share_slug)}">${esc(c.title)}</option>`).join('');
+  const lblNow = (l) => { const x = l[0]; return x && x.swarm_label ? `🏷️ «${esc(x.swarm_label)}»${x.swarm_from || x.swarm_to ? ` · ${esc(swDay(x.swarm_from) || '…')} → ${esc(swDay(x.swarm_to) || '…')}` : ''}` : 'Nessuna etichetta'; };
   app.innerHTML = `<h1>🐝 Sciame</h1>
     <div class="card"><p>Lo <b>sciame</b> copia lo stesso pin in tanti luoghi con un solo comando: per esempio davanti a ogni libreria di una catena o a ogni tappa di un tour.</p>
-    <ol class="small"><li>Scegli uno dei tuoi pin come <b>modello</b> (video, testo, link e raggio vengono copiati).</li><li>Dai un nome allo sciame e incolla i luoghi: <b>uno per riga</b>, indirizzo o coordinate (massimo ${SW_MAX}).</li><li>Controlla i luoghi trovati e crea i pin.</li></ol></div>
-    ${tpl.length ? `<div class="card"><label for="swtpl">1 · Pin modello</label><select id="swtpl">${tpl.map((c) => `<option value="${esc(c.share_slug)}">${esc(c.title)}</option>`).join('')}</select>
+    <ol class="small"><li>Scegli uno dei tuoi pin come <b>modello</b> (video, testo, link e raggio vengono copiati).</li><li>Dai un nome allo sciame, se vuoi un'<b>etichetta</b> con le date, e incolla i luoghi: <b>uno per riga</b>, indirizzo o coordinate (massimo ${SW_MAX}).</li><li>Controlla i luoghi trovati e crea i pin.</li></ol></div>
+    ${tpl.length ? `<div class="card"><label for="swtpl">1 · Pin modello</label><select id="swtpl">${tplOpts}</select>
       <label for="swname">2 · Nome dello sciame</label><input id="swname" maxlength="40" placeholder="es. Libri di dicembre">
+      <label for="swlab">Etichetta sulla mappa (facoltativa)</label><input id="swlab" maxlength="40" placeholder="es. In evidenza">
+      <div class="row"><div><label for="swfrom">Dal</label><input id="swfrom" type="date"></div><div><label for="swto">Al</label><input id="swto" type="date"></div></div>
+      <p class="small muted">L'etichetta compare accanto a ogni pin dello sciame solo tra queste date. Se la lasci vuota non compare nulla.</p>
       <label for="swpts">3 · Luoghi (uno per riga)</label><textarea id="swpts" rows="6" placeholder="Via Roma 1, Bergamo&#10;45.6983, 9.6773&#10;Piazza Unità d'Italia, Trieste"></textarea>
       <button class="full ghost" id="swcheck" type="button" style="margin-top:8px">🔎 Controlla i luoghi</button><div id="swlist"></div><div id="swmsg"></div></div>`
       : '<div class="card center muted">Per creare uno sciame serve almeno un tuo pin da usare come modello. Lascia prima un pin dalla home.</div>'}
-    <h2>I miei sciami</h2><div id="swall">${swarms.size ? [...swarms.entries()].map(([t, l]) => `<div class="card" style="margin:6px 0"><div class="row" style="align-items:center"><div style="flex:1"><b>🐝 ${esc(swName(t))}</b><div class="small muted">${l.length} pin · ${esc(l[0].title)}</div></div><button class="ghost" type="button" data-wd="${esc(t)}">Ritira</button></div></div>`).join('') : '<p class="muted">Nessuno sciame ancora.</p>'}</div>
-    <p class="small muted">I numeri di aperture e sblocchi si vedono nel tuo cruscotto.</p><p class="center"><a href="#/">← Torna alla mappa</a></p>`;
+    <h2>I miei sciami</h2><div id="swall">${swarms.size ? [...swarms.entries()].map(([t, l], i) => `<div class="card" style="margin:6px 0"><b>🐝 ${esc(swName(t))}</b><div class="small muted">${l.length} pin · ${esc(l[0].title)}</div><div class="small" id="swl${i}">${lblNow(l)}</div>
+      <div class="row" style="margin-top:8px"><button class="ghost" type="button" data-sw="lab" data-i="${i}">🏷️ Etichetta</button><button class="ghost" type="button" data-sw="rep" data-i="${i}">🔄 Cambia contenuto</button></div>
+      <div class="row" style="margin-top:6px"><button class="ghost" type="button" data-sw="num" data-i="${i}">📊 Numeri</button><button class="ghost" type="button" data-wd="${esc(t)}">Ritira</button></div><div id="swp${i}"></div></div>`).join('') : '<p class="muted">Nessuno sciame ancora.</p>'}</div>
+    <p class="small muted">Etichetta e cambio di contenuto valgono per tutti i pin dello sciame: posizioni, link e codici QR restano gli stessi.</p><p class="center"><a href="#/">← Torna alla mappa</a></p>`;
   document.querySelectorAll('[data-wd]').forEach((b) => { b.onclick = async () => {
     const t = b.dataset.wd, l = swarms.get(t); if (!confirm(`Ritirare lo sciame «${swName(t)}»? Verranno cancellati ${l.length} pin.`)) return;
-    b.disabled = true; try { for (const c of l) await B.remove(c); } catch (err) { alert(errText(err)); } viewSwarm(user); }; });
+    b.disabled = true; try { for (const c of l) await B.remove(c); } catch (err) { alert(errText(err)); } SWL_CACHE.clear(); viewSwarm(user); }; });
+  const keys = [...swarms.keys()];
+  document.querySelectorAll('[data-sw]').forEach((b) => { b.onclick = async () => {
+    const i = +b.dataset.i, l = swarms.get(keys[i]), box = $('#swp' + i), kind = b.dataset.sw;
+    if (box.dataset.k === kind && box.innerHTML) { box.innerHTML = ''; box.dataset.k = ''; return; } box.dataset.k = kind;
+    if (kind === 'lab') {
+      const x = l[0];
+      box.innerHTML = `<div class="card" style="background:#f6f3ee"><label>Etichetta</label><input id="swl_t${i}" maxlength="40" value="${esc(x.swarm_label || '')}" placeholder="es. In evidenza"><div class="row"><div><label>Dal</label><input id="swl_f${i}" type="date" value="${esc(swDay(x.swarm_from))}"></div><div><label>Al</label><input id="swl_a${i}" type="date" value="${esc(swDay(x.swarm_to))}"></div></div>
+        <button class="full accent" id="swl_s${i}" type="button" style="margin-top:8px">Salva su tutti i ${l.length} pin</button><p class="small muted">Per togliere l'etichetta svuota il testo.</p><div id="swl_m${i}"></div></div>`;
+      $('#swl_s' + i).onclick = async () => {
+        const t = $('#swl_t' + i).value.trim(), f = $('#swl_f' + i).value, a = $('#swl_a' + i).value;
+        if (f && a && a < f) return msg($('#swl_m' + i), 'La data finale è prima di quella iniziale.');
+        $('#swl_s' + i).disabled = true;
+        try { await B.swarmSet(l.map((c) => c.id), { swarm_label: t || null, swarm_from: t ? swIso(f) : null, swarm_to: t ? swIso(a, true) : null }); } catch (err) { $('#swl_s' + i).disabled = false; return msg($('#swl_m' + i), errText(err)); }
+        SWL_CACHE.clear(); viewSwarm(user); };
+    } else if (kind === 'rep') {
+      const opts = tplOpts;
+      box.innerHTML = opts ? `<div class="card" style="background:#f6f3ee"><label>Nuovo pin modello</label><select id="swr_s${i}">${opts}</select><p class="small muted">Titolo, indizio, foto/video/testo, link e raggio dei ${l.length} pin diventano quelli del modello. Posizioni, link e QR restano uguali.</p><button class="full accent" id="swr_g${i}" type="button">Sostituisci su ${l.length} pin</button><div id="swr_m${i}"></div></div>` : '<p class="muted small">Serve un altro tuo pin da usare come nuovo contenuto.</p>';
+      if (opts) $('#swr_g' + i).onclick = async () => {
+        if (!confirm(`Sostituire il contenuto di ${l.length} pin?`)) return; const slug = $('#swr_s' + i).value; $('#swr_g' + i).disabled = true; let n = 0;
+        try { for (const c of l) { $('#swr_m' + i).innerHTML = `<p class="muted small">Aggiorno… ${n + 1}/${l.length}</p>`; await B.swarmReplace(c.id, slug); n++; } } catch (err) { msg($('#swr_m' + i), `Aggiornati ${n} pin su ${l.length}. ${errText(err)}`); $('#swr_g' + i).disabled = false; return; }
+        viewSwarm(user); };
+    } else {
+      box.innerHTML = '<p class="muted small">Carico i numeri…</p>';
+      let cs = []; try { cs = await B.pinCounts(l.map((c) => c.share_slug)); } catch { /* */ }
+      const by = new Map(cs.map((x) => [x.slug, x])); const ap = new Map();
+      try { const st = await B.creatorStats(); (st.pins || []).forEach((p) => ap.set(p.slug, Number(p.aperture || 0))); } catch { /* solo per i creator */ }
+      const V = (c) => Number((by.get(c.share_slug) || {}).views || 0), U = (c) => Number((by.get(c.share_slug) || {}).unlocks || 0);
+      const tv = l.reduce((a, c) => a + V(c), 0), tu = l.reduce((a, c) => a + U(c), 0), ta = l.reduce((a, c) => a + (ap.get(c.share_slug) || 0), 0);
+      const tile = (v, t) => `<div class="card center" style="margin:0"><div style="font-size:24px;font-weight:800">${fmtN(v)}</div><div class="small muted">${t}</div></div>`;
+      box.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr${ap.size ? ' 1fr' : ''};gap:8px;margin-top:8px">${tile(tv, 'visualizzazioni')}${tile(tu, 'sblocchi')}${ap.size ? tile(ta, 'aperture del link') : ''}</div>
+        <button class="full ghost" id="swz${i}" type="button" style="margin:8px 0">📍 Mostra per zona</button><div id="swzb${i}"></div>
+        <div class="card" style="overflow-x:auto;margin:6px 0"><table class="tbl"><tr><th>Punto</th><th>👁</th><th>🔓</th></tr>${l.map((c, k) => `<tr><td><a href="#/c/${esc(c.share_slug)}">${k + 1}</a></td><td>${fmtN(V(c))}</td><td>${fmtN(U(c))}</td></tr>`).join('')}</table></div>
+        <p class="small muted">Sono solo numeri: non si vedono nomi né e-mail. Le aperture del link si vedono con lo spazio creator.</p>`;
+      $('#swz' + i).onclick = async () => {
+        $('#swz' + i).disabled = true; const zones = new Map();
+        for (let k = 0; k < l.length; k++) {
+          $('#swzb' + i).innerHTML = `<p class="muted small">Cerco le zone… ${k + 1}/${l.length}</p>`;
+          const c = l[k]; let z = 'Zona sconosciuta'; try { if (c.lat != null) z = await swZone(+c.lat, +c.lng); } catch { /* */ }
+          const o = zones.get(z) || { n: 0, v: 0, u: 0 }; o.n++; o.v += V(c); o.u += U(c); zones.set(z, o);
+        }
+        $('#swzb' + i).innerHTML = `<div class="card" style="overflow-x:auto;margin:6px 0"><table class="tbl"><tr><th>Zona</th><th>Pin</th><th>👁</th><th>🔓</th></tr>${[...zones.entries()].sort((x, y) => y[1].u - x[1].u).map(([z, o]) => `<tr><td>${esc(z)}</td><td>${o.n}</td><td>${fmtN(o.v)}</td><td>${fmtN(o.u)}</td></tr>`).join('')}</table></div>`;
+      };
+    }
+  }; });
   if (!tpl.length) return;
   let found = [];
   $('#swcheck').onclick = async () => {
     const lines = $('#swpts').value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, SW_MAX);
-    const nm = $('#swname').value.trim();
+    const nm = $('#swname').value.trim(), lab = $('#swlab').value.trim(), f = $('#swfrom').value, a = $('#swto').value;
     if (!nm) return msg($('#swmsg'), 'Scrivi il nome dello sciame.');
     if (!lines.length) return msg($('#swmsg'), 'Incolla almeno un luogo.');
+    if (f && a && a < f) return msg($('#swmsg'), 'La data finale è prima di quella iniziale.');
     if (swarms.has(swTag(nm))) return msg($('#swmsg'), 'Hai già uno sciame con questo nome: scegline un altro o ritira il vecchio.');
     $('#swcheck').disabled = true; msg($('#swmsg'), ''); found = [];
     for (let i = 0; i < lines.length; i++) {
@@ -7417,10 +7499,11 @@ async function viewSwarm(user) {
     if (!ok.length) return;
     $('#swgo').onclick = async () => {
       const slug = $('#swtpl').value, src = tpl.find((c) => c.share_slug === slug), tag = swTag(nm);
+      const extra = lab ? { swarm_label: lab, swarm_from: swIso(f), swarm_to: swIso(a, true) } : undefined;
       $('#swgo').disabled = true; let n = 0;
-      try { for (const x of ok) { $('#swmsg').innerHTML = `<p class="muted small">Creo i pin… ${n + 1}/${ok.length}</p>`; await B.clonePin(slug, { title: src.title, lat: x.p.lat, lng: x.p.lng, tags: [...(src.tags || []), tag] }); n++; } }
+      try { for (const x of ok) { $('#swmsg').innerHTML = `<p class="muted small">Creo i pin… ${n + 1}/${ok.length}</p>`; await B.clonePin(slug, { title: src.title, lat: x.p.lat, lng: x.p.lng, tags: [...(src.tags || []), tag], extra }); n++; } }
       catch (err) { msg($('#swmsg'), `Creati ${n} pin su ${ok.length}. ${errText(err)}`); if (n) setTimeout(() => viewSwarm(user), 3000); return; }
-      viewSwarm(user);
+      SWL_CACHE.clear(); viewSwarm(user);
     };
   };
 }
