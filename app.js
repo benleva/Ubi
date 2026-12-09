@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612091341';
+import { CONFIG } from './config.js?v=202612091345';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612091341';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612091345';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.186';
+const APP_VERSION = 'v.187';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,10 +49,12 @@ const PIN_ICONS = [
 const pinIcon = (c) => { const t = (c.tags || []).find((x) => x.startsWith('ico-')); return t ? PIN_ICONS.find((i) => i[0] === t.slice(4)) || null : null; };
 const SWL_CACHE = new Map();   // slug del pin di uno sciame -> etichetta valida oggi (o null)
 const LOGO_CACHE = new Map();   // slug del pin -> logo del negozio collegato
-const shownTags = (tags) => (tags || []).filter((t) => !t.startsWith('ico-') && !t.startsWith('sciame-') && !/^art-\d+$/.test(t));
+const shownTags = (tags) => (tags || []).filter((t) => !t.startsWith('ico-') && !t.startsWith('sciame-') && !/^art-\d+$/.test(t) && !/^tappa-\d+$/.test(t));
+const routeStepOf = (c) => { const t = (c.tags || []).find((x) => /^tappa-\d+$/.test(x)); return t ? +t.slice(6) : null; };   // numero di tappa nei percorsi (Cammino, Francigena)
+const routeBadge = (n, extra = '') => `<span class="tico routeb ${extra}" title="Tappa ${n}">${n}</span>`;
 const isArtPin = (c) => !c.is_dating && (c.tags || []).includes('arte');
 const logoBadge = (c, extra = '') => `<span class="tico tlogo ${extra}" style="background:#fff" title="Logo del negozio">${c.logo_url ? `<img src="${esc(c.logo_url)}" alt="">` : '🏪'}</span>`;
-const pinBadge = (c, extra = '') => (isArtPin(c) ? artBadge(artStepOf(c), extra) : c.hunt_step && !c.is_dating ? chestBadge(c.hunt_step, extra) : GROUP_CACHE.get(c.share_slug) && !c.is_dating ? groupBadge(GROUP_CACHE.get(c.share_slug), extra) : pinIcon(c) && !c.is_dating ? (pinIcon(c)[0] === 'logo' ? logoBadge(c, extra) : iconBadge(pinIcon(c)[1], pinIcon(c)[2], pinIcon(c)[3], extra)) : isVetrina(c) && !c.is_dating ? iconBadge('🏪', '#e8743b', 'Vetrina di un negozio', extra) : isLit(c) && !c.is_dating ? litBadge(extra) : isMonu(c) && !c.is_dating ? monuBadge(extra) : c.is_dating ? datingBadge(c.gender, extra)
+const pinBadge = (c, extra = '') => (isArtPin(c) ? artBadge(artStepOf(c), extra) : routeStepOf(c) && !c.is_dating ? routeBadge(routeStepOf(c), extra) : c.hunt_step && !c.is_dating ? chestBadge(c.hunt_step, extra) : GROUP_CACHE.get(c.share_slug) && !c.is_dating ? groupBadge(GROUP_CACHE.get(c.share_slug), extra) : pinIcon(c) && !c.is_dating ? (pinIcon(c)[0] === 'logo' ? logoBadge(c, extra) : iconBadge(pinIcon(c)[1], pinIcon(c)[2], pinIcon(c)[3], extra)) : isVetrina(c) && !c.is_dating ? iconBadge('🏪', '#e8743b', 'Vetrina di un negozio', extra) : isLit(c) && !c.is_dating ? litBadge(extra) : isMonu(c) && !c.is_dating ? monuBadge(extra) : c.is_dating ? datingBadge(c.gender, extra)
   : c.unlock_at && Date.parse(c.unlock_at) > Date.now() ? iconBadge('⏳', '#8a6d3b', 'Capsula del tempo', extra)
   : badge(c.media_type, extra));
 const isDating = (p) => !!(p && p.dating_consent_version && p.dating_consent_version === CONFIG.DATING_CONSENT_VERSION);
@@ -374,6 +376,7 @@ async function supabaseBackend() {
       return must(await sb.from('artists').insert(rest).select('id').single()).id;
     },
     async adminArtistSetUser(id, email) { return must(await sb.rpc('admin_artist_set_user', { p_artist: id, p_email: email })); },
+    async pinsByTag(tag) { return must(await sb.from('contents').select('share_slug,title,hint,lat,lng,tags').contains('tags', [tag]).eq('visibility', 'public')) || []; },
     async exhibitionStops(id) {
       return must(await sb.from('contents').select('id,share_slug,title,exhibition_step,lat,lng,media_type,media_path,visibility,art,text_body,unlock_radius_m,tags')
         .eq('exhibition_id', id).order('exhibition_step')) || [];
@@ -965,6 +968,7 @@ function demoBackend() {
       const id = crypto.randomUUID(); db.artists.push({ ...a, id }); save(); return id;
     },
     async adminArtistSetUser(id, email) { const a = (db.artists || []).find((x) => x.id === id); if (a && email === db.user?.email) { a.user_id = db.user.id; save(); return true; } return false; },
+    async pinsByTag(tag) { return db.contents.filter((c) => (c.tags || []).includes(tag) && c.visibility === 'public'); },
     async exhibitionStops(id) { return db.contents.filter((c) => c.exhibition_id === id).sort((x, y) => x.exhibition_step - y.exhibition_step); },
     async exhibitionCreate({ artist, title, subtitle, place_name, intro, points }) {
       const e = { id: crypto.randomUUID(), artist_id: artist.id, owner_id: db.user.id, title, subtitle, place_name, intro, published: false, created_at: new Date().toISOString() };
@@ -1332,6 +1336,7 @@ async function routeInner() {
   setArtTheme(false);
   if (page === 'arte' && !arg) return viewArte();
   if (page === 'mostra' && arg) return viewExhibition(arg);
+  if (page === 'percorso' && arg) return viewPercorso(arg);
   if (page === 'anteprima' && arg) return viewArtPreview(arg);
   if (page === 'recensioni' && arg) return viewArtReviews(arg);
   const user = await B.user();
@@ -6716,6 +6721,34 @@ async function viewArtPreview(token) {
 }
 
 // ---------- Pagina di una mostra
+// Pagina di presentazione dei percorsi a tappe (Cammino di Santiago, Via Francigena): numeri sulla mappa + elenco tappe
+const PERCORSI = {
+  'cammino-santiago': { tag: 'cammino-santiago', emoji: '🐚',
+    title: ['Cammino di Santiago · Cammino Francese', 'Camino de Santiago · French Way'],
+    sub: ['Sette tappe, da Roncisvalle a Santiago di Compostela', 'Seven stages, from Roncesvalles to Santiago de Compostela'],
+    intro: ['Il Cammino Francese è la strada più battuta dai pellegrini verso la tomba di san Giacomo. Qui trovi sette tappe sulla mappa: a ognuna scopri la storia del luogo.', 'The French Way is the most popular pilgrim road to the tomb of Saint James. Here are seven stages on the map: at each one you discover the story of the place.'] },
+  'via-francigena': { tag: 'via-francigena', emoji: '🥾',
+    title: ['Via Francigena · il tratto italiano', 'Via Francigena · the Italian stretch'],
+    sub: ['Otto tappe, da Aosta a Roma', 'Eight stages, from Aosta to Rome'],
+    intro: ['La Via Francigena portava i pellegrini dall\'Europa occidentale fino a Roma. Qui trovi otto tappe sulla mappa, da Aosta a Piazza San Pietro: a ognuna scopri la storia del luogo.', 'The Via Francigena led pilgrims from western Europe to Rome. Here are eight stages on the map, from Aosta to St Peter\'s Square: at each one you discover the story of the place.'] },
+};
+async function viewPercorso(key) {
+  const P = PERCORSI[key];
+  if (!P) { app.innerHTML = `<div class="card center"><h2>${T2('Percorso non disponibile', 'Route not available')}</h2><a class="btn" href="#/">Ubi</a></div>`; return; }
+  const [ti, tien] = P.title, [su, suen] = P.sub, [intro, introen] = P.intro;
+  app.innerHTML = `<div class="card center muted">${T2('Carico…', 'Loading…')}</div>`;
+  let l = []; try { l = await B.pinsByTag(P.tag); } catch { l = []; }
+  l = l.map((c) => ({ ...c, n: routeStepOf(c) || 99 })).sort((a, b) => a.n - b.n);
+  const nm = (t) => String(t || '').replace(/^.*? · \d+\/\d+ · /, '');
+  app.innerHTML = `<div class="card center"><div style="font-size:64px">${P.emoji}</div><h1>${esc(T2(ti, tien))}</h1><p class="muted">${esc(T2(su, suen))}</p></div>
+    <div class="card"><p>${esc(T2(intro, introen))}</p>
+      <ul class="small"><li>${T2('Ogni tappa si apre solo sul posto.', 'Each stage opens only on the spot.')}</li>
+      <li>${T2('Puoi partire da quella che vuoi: sbloccata una tappa, trovi il percorso su Google Maps da lì in avanti.', 'You can start from any stage: once you unlock one, you get the route in Google Maps from there onwards.')}</li>
+      <li>📸 ${T2('Sei stato qui? Rispondi al pin e lascia il tuo video o la tua foto.', 'Been here? Reply to the pin and leave your video or photo.')}</li></ul></div>
+    <div class="card"><h2>${T2('Le tappe', 'The stages')}</h2>${l.length ? l.map((c) => `<a class="btn ghost full" style="margin-top:8px;text-align:left;display:flex;gap:12px;align-items:center" href="#/c/${esc(c.share_slug)}">${routeBadge(c.n)} <span>${esc(nm(c.title))}</span></a>`).join('') : `<p class="muted center">${T2('Nessuna tappa disponibile.', 'No stages available.')}</p>`}</div>
+    <a class="btn ghost full" href="#/" style="margin-top:10px">${T2('← Torna alla mappa', '← Back to the map')}</a>`;
+}
+
 async function viewExhibition(id) {
   setArtTheme(true);
   app.innerHTML = '<p class="muted center">…</p>';
