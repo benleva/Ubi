@@ -85,7 +85,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.191 | 09/12/2026 | 7c6ee74 | Blog: articolo Bar Smile Ardesio con foto |
 | v.192 | 09/12/2026 | 2242e4e | Blog Bar Smile: foto della birra raddrizzata |
 | v.193 | 09/12/2026 | 51d08ad | Blog Bar Smile: foto birra con nuovo nome file (cache) |
-| v.194 | 09/12/2026 | (da registrare) | Blog Bar Smile: foto birra come inviata da Andrea |
+| v.194 | 09/12/2026 | 6f914e4 | Blog Bar Smile: foto birra come inviata da Andrea |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
