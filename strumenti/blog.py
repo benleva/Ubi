@@ -314,12 +314,13 @@ def build():
         rel = ''.join(card(by[x]) for x in a['related'])
         shareu = E(url(p)); text = E(a['h1']).replace(' ', '%20')
         ctat, ctah = a['cta']
+        mapfig = (f'<figure><img src="/blog/img/mappa-{a["slug"]}.svg" alt="Mappa schematica delle tappe: {E(a["h1"])}" width="900" height="560"><figcaption>Le tappe sulla mappa di Ubi (schema, non in scala).</figcaption></figure>' if a['section']=='percorsi' else '')
         coverhtml = (f'<img class="photo" src="{a["cover"]}" alt="{E(a["h1"])}" width="1200" height="1200" style="aspect-ratio:3/2;object-fit:cover">' if a.get('cover') else f'<div class="cover" style="background:linear-gradient(135deg,{s["color"]},{s["color2"]})" role="img" aria-label="{E(a["h1"])}">{a["emoji"]}</div>')
         write(p, head(a['title'], a['desc'], p, og, ld + crld + f'<meta property="article:published_time" content="{a["date"]}"><meta property="article:section" content="{E(s["name"])}">', typ='article') + nav(a['section']) + f'''
 <main id="main">{cr}<article class="post"><div class="head"><span class="tag">{E(s["name"])}</span><h1>{E(a["h1"])}</h1>
 <p class="lead">{E(a["lead"])}</p><p class="meta">Di Ubi · <time datetime="{a["date"]}">9 dicembre 2026</time></p></div>
 {coverhtml}
-{a["body"]}
+{mapfig}{a["body"]}
 <div class="cta"><h2>{E(ctat)}</h2><p>Gratis, dal browser del telefono: non serve installare nulla.</p><a class="btn" href="{ctah}">{E(ctat)} →</a></div>
 <div class="share"><b>Condividi:</b> <a class="btn ghost sm" href="https://wa.me/?text={text}%20{shareu}">WhatsApp</a>
 <a class="btn ghost sm" href="https://www.facebook.com/sharer/sharer.php?u={shareu}">Facebook</a><a class="btn ghost sm" href="mailto:?subject={text}&amp;body={shareu}">Email</a></div></article>
