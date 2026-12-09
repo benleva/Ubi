@@ -80,6 +80,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.186 | 09/12/2026 | 79c2db3 | Icona Via Francigena |
 | v.187 | 09/12/2026 | b984968 | Numeri di tappa sulla mappa e pagina di presentazione dei percorsi (Cammino di Santiago, Via Francigena) |
 | v.188 | 09/12/2026 | 64137eb | FAQ: riquadro Assistenza con WhatsApp e email |
+| v.189 | 09/12/2026 | (da registrare) | Blog ubipin.it/blog: hub, 4 sezioni, 3 articoli, SEO, sitemap, robots |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
