@@ -87,7 +87,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.193 | 09/12/2026 | 51d08ad | Blog Bar Smile: foto birra con nuovo nome file (cache) |
 | v.194 | 09/12/2026 | 6f914e4 | Blog Bar Smile: foto birra come inviata da Andrea |
 | v.195 | 09/12/2026 | 7bdab7f | Blog: guide Ardesio/Alta Val Seriana e Come funziona Ubi |
-| v.196 | 09/12/2026 | (da registrare) | Blog: mappa dei percorsi negli articoli |
+| v.196 | 09/12/2026 | 209ca5e | Blog: mappa dei percorsi negli articoli |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
