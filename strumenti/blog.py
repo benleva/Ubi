@@ -117,7 +117,49 @@ ARTICLES = [
 <p>Il Bar Smile è anche un punto di partenza o di arrivo delle <b>cacce al tesoro Ubi</b>: si segue la mappa, si aprono i pin solo sul posto e al banco si ritira il premio. Un modo divertente per scoprire Ardesio e per ritrovarsi al bar.</p>
 <div class="callout"><b>Dove:</b> Bar Smile, Ardesio (Valle Seriana, Bergamo). Per orari e disponibilità dei piatti, chiedi direttamente al bar.</div>
 <p class="fonte">Articolo di presentazione, scritto con il titolare di Ubi. Se sei un locale e vuoi comparire nel blog, scrivi a info@ubipin.it.</p>''',
-  related=['creator-su-ubi', 'cammino-di-santiago']),
+  related=['ardesio-alta-val-seriana', 'come-funziona-ubi']),
+
+ dict(section='guide', slug='ardesio-alta-val-seriana', date=TODAY, emoji='🏔️',
+  title='Ardesio e Alta Val Seriana: cosa vedere e dove fermarsi',
+  desc='Ardesio, Bandiera Arancione del Touring Club, e l\'Alta Val Seriana: Cascate del Serio, Clusone, miniere di Gorno e sentieri. Cosa vedere e dove fare una pausa.',
+  h1='Ardesio e l\'Alta Val Seriana: cosa vedere e dove fermarsi',
+  lead='Un borgo di montagna con tradizioni vive, cascate da record e sentieri: Ardesio è un buon punto di partenza per scoprire l\'Alta Valle.',
+  cta=('Apri la mappa di Ubi', '/'),
+  body='''
+<h2>Ardesio, borgo di montagna</h2>
+<p>Ardesio si trova in alta Val Seriana, sulla sponda sinistra del fiume Serio, nelle Alpi Orobie. È un borgo che ha mantenuto la sua autenticità e un forte legame con le tradizioni, tanto da essere stato premiato con la <b>Bandiera Arancione</b> del Touring Club Italiano. Tra i luoghi da vedere c'è il Santuario della Madonna delle Grazie.</p>
+<p>Il paese è anche un punto di partenza per le valli laterali, con escursioni tra boschi, pascoli e baite.</p>
+<h2>Le Cascate del Serio</h2>
+<p>A Valbondione, poco più su lungo la valle, le Cascate del Serio saltano per <b>315 metri in tre balzi</b> e sono indicate tra le più alte d'Italia. Si vedono a piena portata solo poche volte all'anno, di solito da giugno a ottobre, quando la diga a monte apre le paratie: le date cambiano ogni anno, quindi controlla il calendario ufficiale prima di partire. Si arriva solo a piedi, lungo i sentieri del CAI.</p>
+<h2>Altre tappe nella valle</h2>
+<ul><li><b>Clusone</b>: l'Orologio Planetario e la Danza Macabra.</li>
+<li><b>Il passato industriale</b>: i mulini di Cerete, il parco archeologico di Parre, i magli di Ponte Nossa e le miniere di Gorno.</li>
+<li><b>Camminate e panorami</b>: dal Rifugio Curò al Barbellino, fino alla Presolana e al Monte Pora.</li></ul>
+<h2>Una pausa ad Ardesio</h2>
+<p>Dopo una camminata o una giornata in giro per la valle, ad Ardesio c'è il <a href="/blog/food-bar/bar-smile-ardesio/">Bar Smile</a>: smashburger, birra alla spina e, se c'è una partita, il maxi schermo.</p>
+<div class="callout"><b>Con Ubi</b> puoi lasciare ai tuoi amici una foto o un messaggio in un punto della valle: si apre solo quando arrivano lì.</div>
+<p class="fonte">Fonti: Touring Club Italiano, italia.it, Fondo per l'Ambiente Italiano, guide di viaggio online. Date e aperture possono cambiare: verifica sempre prima di partire.</p>''',
+  related=['bar-smile-ardesio', 'come-funziona-ubi']),
+ dict(section='guide', slug='come-funziona-ubi', date=TODAY, emoji='📍',
+  title='Come funziona Ubi: pin che si aprono solo sul posto',
+  desc='Che cos\'è Ubi e come si usa: lascia foto, video o messaggi in un luogo e chi arriva lì li apre. Pin, risposte, cacce al tesoro e regali. Gratis, dal browser.',
+  h1='Come funziona Ubi: foto, video e messaggi che si aprono solo sul posto',
+  lead='Ubi è l\'app italiana per lasciare un ricordo in un luogo preciso. Chi arriva lì lo apre; chi è lontano vede solo che c\'è.',
+  cta=('Apri Ubi', '/'),
+  body='''
+<h2>L'idea in breve</h2>
+<p>Un <b>pin</b> è un contenuto (foto, video, audio o messaggio) legato a un punto della mappa. Lo si apre solo arrivando sul posto: è il luogo a «sbloccarlo».</p>
+<h2>Come si usa</h2>
+<ol><li><b>Apri ubipin.it</b> dal browser del telefono: non serve installare nulla.</li>
+<li><b>Lascia un pin</b> dove ti trovi: scegli cosa mettere, chi può vederlo e, se vuoi, aggiungi un link.</li>
+<li><b>Chi arriva sul posto lo apre</b> e può rispondere con una foto o un video.</li></ol>
+<h2>Cosa puoi farci</h2>
+<ul><li><b>Cacce al tesoro</b>: una serie di pin da trovare uno dopo l'altro, con un premio finale.</li>
+<li><b>Regali sul posto</b>: i locali possono offrire un regalo da ritirare al banco.</li>
+<li><b>Percorsi a tappe</b>, come il <a href="/blog/percorsi/cammino-di-santiago/">Cammino di Santiago</a> e la <a href="/blog/percorsi/via-francigena/">Via Francigena</a>.</li>
+<li><b>Spazio creator</b>: per chi crea contenuti, <a href="/blog/creator/creator-su-ubi/">scopri come funziona</a>.</li></ul>
+<div class="callout"><b>Sicurezza:</b> Ubi non sostituisce i soccorsi. In caso di emergenza chiama subito il 112.</div>''',
+  related=['cammino-di-santiago', 'bar-smile-ardesio']),
 ]
 
 # ---------- grafica ----------
