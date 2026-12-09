@@ -83,7 +83,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.189 | 09/12/2026 | 21864d8 | Blog ubipin.it/blog: hub, 4 sezioni, 3 articoli, SEO, sitemap, robots |
 | v.190 | 09/12/2026 | c5c60e4 | Pulsante Blog nella home dell'app |
 | v.191 | 09/12/2026 | 7c6ee74 | Blog: articolo Bar Smile Ardesio con foto |
-| v.192 | 09/12/2026 | (da registrare) | Blog Bar Smile: foto della birra raddrizzata |
+| v.192 | 09/12/2026 | 2242e4e | Blog Bar Smile: foto della birra raddrizzata |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
