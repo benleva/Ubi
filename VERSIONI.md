@@ -76,6 +76,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.182 | 08/12/2026 | 6df2fa8 | Guida per settore: pagina #/guida con 10 guide (persone, negozi, locali, creator, musei, fiere, pittori, scrittori, eventi, montagna) e pulsanti Guida in home, FAQ, Cruscotto, area creator, pagina attivita e pannello artista |
 | v.183 | 08/12/2026 | 558ed8b | statistiche HeyCatch (chiave pubblica) e link brevi per i social |
 | v.184 | 09/12/2026 | fb6eaa5 | Pagina Sciame e stati creator in inglese; strumenti video in inglese |
+| v.185 | 09/12/2026 | (da registrare) | Icona conchiglia (Cammino di Santiago) e pulsante «Apri il percorso su Google Maps» |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
