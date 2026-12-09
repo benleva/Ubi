@@ -109,7 +109,7 @@ def text_center(d, y, s, f, fill):
 def card_title(e):
     im = background().copy(); d = ImageDraw.Draw(im)
     tr = emoji('🎄' if e.get('icon') is None else e['icon'], 300); im.paste(tr, (W // 2 - tr.width // 2, 470), tr)
-    text_center(d, 360, 'UBI · COME FUNZIONA', font('x', 40), (240, 162, 122))
+    text_center(d, 360, e.get('eyebrow', 'UBI · COME FUNZIONA'), font('x', 40), (240, 162, 122))
     y = 840
     for l in wrap(d, e['title'], font('k', 104), 960): text_center(d, y, l, font('k', 104), 'white'); y += 120
     for l in wrap(d, e['sub'], font('s', 52), 900): text_center(d, y + 20, l, font('s', 52), (219, 228, 240)); y += 66
@@ -151,9 +151,9 @@ def card_outro(e):
     if e.get('consumer'):
         q = qr_img('https://ubipin.it', 420)
         bx = Image.new('RGB', (q.width + 40, q.height + 100), 'white'); bx.paste(q, (20, 20))
-        bd = ImageDraw.Draw(bx); s2 = 'Apri Ubi'; bd.text(((bx.width - bd.textlength(s2, font=font('x', 40))) / 2, q.height + 30), s2, font=font('x', 40), fill=ORANGE)
+        bd = ImageDraw.Draw(bx); s2 = e.get('qrlabel', 'Apri Ubi'); bd.text(((bx.width - bd.textlength(s2, font=font('x', 40))) / 2, q.height + 30), s2, font=font('x', 40), fill=ORANGE)
         im.paste(bx, ((W - bx.width) // 2, y + 120)); yy = y + 120 + bx.height + 60
-        text_center(d, yy, 'ubipin.it', font('k', 80), 'white'); text_center(d, yy + 110, 'Gratis, dal browser del telefono', font('s', 44), (219, 228, 240))
+        text_center(d, yy, 'ubipin.it', font('k', 80), 'white'); text_center(d, yy + 110, e.get('foot', 'Gratis, dal browser del telefono'), font('s', 44), (219, 228, 240))
         return im
     q = qr_img('https://wa.me/393516661495', 420)
     bx = Image.new('RGB', (q.width + 40, q.height + 100), 'white'); bx.paste(q, (20, 20))

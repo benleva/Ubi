@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612081945';
+import { CONFIG } from './config.js?v=202612091111';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612081945';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612091111';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.183';
+const APP_VERSION = 'v.184';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7449,14 +7449,14 @@ const swTag = (name) => 'sciame-' + String(name).toLowerCase().normalize('NFD').
 const swName = (tag) => tag.slice(7).replace(/-/g, ' ');
 async function geoPoint(line) {
   const c = parseCoords(line); if (c) return { lat: c.lat, lng: c.lng, label: `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}` };
-  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=it&q=${encodeURIComponent(line)}`, { headers: { accept: 'application/json' } }), 15000);
+  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=${LANG === 'en' ? 'en' : 'it'}&q=${encodeURIComponent(line)}`, { headers: { accept: 'application/json' } }), 15000);
   const l = r.ok ? await r.json() : []; if (!l.length) return null;
   return { lat: +l[0].lat, lng: +l[0].lon, label: l[0].display_name };
 }
 async function swZone(lat, lng) {   // città/provincia del punto, con memoria locale (Nominatim: una richiesta al secondo)
   const k = `${lat.toFixed(3)},${lng.toFixed(3)}`; let cache = {}; try { cache = JSON.parse(localStorage.getItem('ubi_swzone') || '{}'); } catch { /* */ }
   if (cache[k]) return cache[k];
-  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=it&lat=${lat}&lon=${lng}`, { headers: { accept: 'application/json' } }), 15000);
+  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${LANG === 'en' ? 'en' : 'it'}&lat=${lat}&lon=${lng}`, { headers: { accept: 'application/json' } }), 15000);
   const j = r.ok ? await r.json() : {}; const ad = j.address || {};
   const z = ad.city || ad.town || ad.village || ad.municipality || ad.county || ad.state || 'Zona sconosciuta';
   cache[k] = z; try { localStorage.setItem('ubi_swzone', JSON.stringify(cache)); } catch { /* */ } await new Promise((res) => setTimeout(res, 1100)); return z;
@@ -7465,32 +7465,32 @@ const swDay = (v) => { if (!v) return ''; const d = new Date(v), p = (n) => Stri
 const swIso = (d, end) => (d ? new Date(d + (end ? 'T23:59:59' : 'T00:00:00')).toISOString() : null);
 async function viewSwarm(user) {
   if (!user) { setPending('#/sciame'); return viewLogin('', 'login'); }
-  app.innerHTML = '<p class="muted center">Carico…</p>';
+  app.innerHTML = `<p class="muted center">${T2('Carico…', 'Loading…')}</p>`;
   const [adm, cr] = await Promise.all([B.isAdmin(), B.creatorMine().catch(() => null)]);
-  if (!adm && !(cr && cr.status === 'attivo')) { app.innerHTML = `<div class="card center"><h2>🐝 Sciame</h2><p class="muted">Lo sciame è riservato ai creator con lo spazio attivo e all'amministrazione.</p><a class="btn" href="#/creator">⭐ Creator</a></div>`; return; }
+  if (!adm && !(cr && cr.status === 'attivo')) { app.innerHTML = `<div class="card center"><h2>🐝 ${T2(`Sciame`, `Swarm`)}</h2><p class="muted">${T2(`Lo sciame è riservato ai creator con lo spazio attivo e all'amministrazione.`, `The swarm is for creators with an active space and for the admin.`)}</p><a class="btn" href="#/creator">⭐ Creator</a></div>`; return; }
   const items = await B.listMine();
   const isSw = (c) => (c.tags || []).some((t) => t.startsWith('sciame-'));
   const swarms = new Map(); items.filter(isSw).forEach((c) => (c.tags || []).filter((t) => t.startsWith('sciame-')).forEach((t) => { if (!swarms.has(t)) swarms.set(t, []); swarms.get(t).push(c); }));
   const tpl = items.filter((c) => !isSw(c) && !c.hunt_id && !c.is_dating && !(c.tags || []).includes('arte'));
   const tplOpts = tpl.map((c) => `<option value="${esc(c.share_slug)}">${esc(c.title)}</option>`).join('');
-  const lblNow = (l) => { const x = l[0]; return x && x.swarm_label ? `🏷️ «${esc(x.swarm_label)}»${x.swarm_from || x.swarm_to ? ` · ${esc(swDay(x.swarm_from) || '…')} → ${esc(swDay(x.swarm_to) || '…')}` : ''}` : 'Nessuna etichetta'; };
-  app.innerHTML = `<h1>🐝 Sciame</h1>
-    <div class="card"><p>Lo <b>sciame</b> copia lo stesso pin in tanti luoghi con un solo comando: per esempio davanti a ogni libreria di una catena o a ogni tappa di un tour.</p>
-    <ol class="small"><li>Scegli uno dei tuoi pin come <b>modello</b> (video, testo, link e raggio vengono copiati).</li><li>Dai un nome allo sciame, se vuoi un'<b>etichetta</b> con le date, e incolla i luoghi: <b>uno per riga</b>, indirizzo o coordinate (massimo ${SW_MAX}).</li><li>Controlla i luoghi trovati e crea i pin.</li></ol></div>
-    ${tpl.length ? `<div class="card"><label for="swtpl">1 · Pin modello</label><select id="swtpl">${tplOpts}</select>
-      <label for="swname">2 · Nome dello sciame</label><input id="swname" maxlength="40" placeholder="es. Libri di dicembre">
-      <label for="swlab">Etichetta sulla mappa (facoltativa)</label><input id="swlab" maxlength="40" placeholder="es. In evidenza">
+  const lblNow = (l) => { const x = l[0]; return x && x.swarm_label ? `🏷️ «${esc(x.swarm_label)}»${x.swarm_from || x.swarm_to ? ` · ${esc(swDay(x.swarm_from) || '…')} → ${esc(swDay(x.swarm_to) || '…')}` : ''}` : `${T2(`Nessuna etichetta`, `No label`)}`; };
+  app.innerHTML = `<h1>🐝 ${T2(`Sciame`, `Swarm`)}</h1>
+    <div class="card"><p>${T2(`Lo <b>sciame</b> copia lo stesso pin in tanti luoghi con un solo comando: per esempio davanti a ogni libreria di una catena o a ogni tappa di un tour.`, `The <b>swarm</b> copies the same pin to many places in one go: for example in front of every bookshop of a chain or at every stop of a tour.`)}</p>
+    <ol class="small">${T2(`<li>Scegli uno dei tuoi pin come <b>modello</b> (video, testo, link e raggio vengono copiati).</li><li>Dai un nome allo sciame, se vuoi un'<b>etichetta</b> con le date, e incolla i luoghi: <b>uno per riga</b>, indirizzo o coordinate (massimo ${SW_MAX}).</li><li>Controlla i luoghi trovati e crea i pin.</li>`, `<li>Pick one of your pins as the <b>template</b> (video, text, link and radius are copied).</li><li>Name the swarm, add a <b>label</b> with dates if you like, and paste the places: <b>one per line</b>, address or coordinates (max ${SW_MAX}).</li><li>Check the places found and create the pins.</li>`)}</ol></div>
+    ${tpl.length ? `<div class="card"><label for="swtpl">${T2(`1 · Pin modello`, `1 · Template pin`)}</label><select id="swtpl">${tplOpts}</select>
+      <label for="swname">${T2(`2 · Nome dello sciame`, `2 · Swarm name`)}</label><input id="swname" maxlength="40" placeholder="${T2(`es. Libri di dicembre`, `e.g. December books`)}">
+      <label for="swlab">${T2(`Etichetta sulla mappa (facoltativa)`, `Label on the map (optional)`)}</label><input id="swlab" maxlength="40" placeholder="${T2(`es. In evidenza`, `e.g. Featured`)}">
       <div class="row"><div><label for="swfrom">Dal</label><input id="swfrom" type="date"></div><div><label for="swto">Al</label><input id="swto" type="date"></div></div>
-      <p class="small muted">L'etichetta compare accanto a ogni pin dello sciame solo tra queste date. Se la lasci vuota non compare nulla.</p>
-      <label for="swpts">3 · Luoghi (uno per riga)</label><textarea id="swpts" rows="6" placeholder="Via Roma 1, Bergamo&#10;45.6983, 9.6773&#10;Piazza Unità d'Italia, Trieste"></textarea>
-      <button class="full ghost" id="swcheck" type="button" style="margin-top:8px">🔎 Controlla i luoghi</button><div id="swlist"></div><div id="swmsg"></div></div>`
-      : '<div class="card center muted">Per creare uno sciame serve almeno un tuo pin da usare come modello. Lascia prima un pin dalla home.</div>'}
-    <h2>I miei sciami</h2><div id="swall">${swarms.size ? [...swarms.entries()].map(([t, l], i) => `<div class="card" style="margin:6px 0"><b>🐝 ${esc(swName(t))}</b><div class="small muted">${l.length} pin · ${esc(l[0].title)}</div><div class="small" id="swl${i}">${lblNow(l)}</div>
-      <div class="row" style="margin-top:8px"><button class="ghost" type="button" data-sw="lab" data-i="${i}">🏷️ Etichetta</button><button class="ghost" type="button" data-sw="rep" data-i="${i}">🔄 Cambia contenuto</button></div>
-      <div class="row" style="margin-top:6px"><button class="ghost" type="button" data-sw="num" data-i="${i}">📊 Numeri</button><button class="ghost" type="button" data-wd="${esc(t)}">Ritira</button></div><div id="swp${i}"></div></div>`).join('') : '<p class="muted">Nessuno sciame ancora.</p>'}</div>
-    <p class="small muted">Etichetta e cambio di contenuto valgono per tutti i pin dello sciame: posizioni, link e codici QR restano gli stessi.</p><p class="center"><a href="#/">← Torna alla mappa</a></p>`;
+      <p class="small muted">${T2(`L'etichetta compare accanto a ogni pin dello sciame solo tra queste date. Se la lasci vuota non compare nulla.`, `The label appears next to each pin of the swarm only between these dates. If you leave it empty, nothing appears.`)}</p>
+      <label for="swpts">${T2(`3 · Luoghi (uno per riga)`, `3 · Places (one per line)`)}</label><textarea id="swpts" rows="6" placeholder="${T2(`Via Roma 1, Bergamo&#10;45.6983, 9.6773&#10;Piazza Unità d'Italia, Trieste`, `10 Downing Street, London&#10;Tower Bridge, London&#10;51.5007, -0.1246`)}"></textarea>
+      <button class="full ghost" id="swcheck" type="button" style="margin-top:8px">${T2(`🔎 Controlla i luoghi`, `🔎 Check the places`)}</button><div id="swlist"></div><div id="swmsg"></div></div>`
+      : `<div class="card center muted">${T2(`Per creare uno sciame serve almeno un tuo pin da usare come modello. Lascia prima un pin dalla home.`, `To create a swarm you need at least one of your pins to use as a template. Leave a pin from the home screen first.`)}</div>`}
+    ${T2(`<h2>I miei sciami</h2>`, `<h2>My swarms</h2>`)}<div id="swall">${swarms.size ? [...swarms.entries()].map(([t, l], i) => `<div class="card" style="margin:6px 0"><b>🐝 ${esc(swName(t))}</b><div class="small muted">${l.length} pin · ${esc(l[0].title)}</div><div class="small" id="swl${i}">${lblNow(l)}</div>
+      <div class="row" style="margin-top:8px"><button class="ghost" type="button" data-sw="lab" data-i="${i}">🏷️ ${T2(`Etichetta`, `Label`)}</button><button class="ghost" type="button" data-sw="rep" data-i="${i}">🔄 ${T2(`Cambia contenuto`, `Change content`)}</button></div>
+      <div class="row" style="margin-top:6px"><button class="ghost" type="button" data-sw="num" data-i="${i}">📊 ${T2(`Numeri`, `Numbers`)}</button><button class="ghost" type="button" data-wd="${esc(t)}">${T2(`Ritira`, `Withdraw`)}</button></div><div id="swp${i}"></div></div>`).join('') : `<p class="muted">${T2(`Nessuno sciame ancora.`, `No swarms yet.`)}</p>`}</div>
+    <p class="small muted">${T2(`Etichetta e cambio di contenuto valgono per tutti i pin dello sciame: posizioni, link e codici QR restano gli stessi.`, `Label and content change apply to all pins of the swarm: positions, links and QR codes stay the same.`)}</p><p class="center"><a href="#/">${T2(`← Torna alla mappa`, `← Back to the map`)}</a></p>`;
   document.querySelectorAll('[data-wd]').forEach((b) => { b.onclick = async () => {
-    const t = b.dataset.wd, l = swarms.get(t); if (!confirm(`Ritirare lo sciame «${swName(t)}»? Verranno cancellati ${l.length} pin.`)) return;
+    const t = b.dataset.wd, l = swarms.get(t); if (!confirm(T2(`Ritirare lo sciame «${swName(t)}»? Verranno cancellati ${l.length} pin.`, `Withdraw the swarm «${swName(t)}»? ${l.length} pins will be deleted.`))) return;
     b.disabled = true; try { for (const c of l) await B.remove(c); } catch (err) { alert(errText(err)); } SWL_CACHE.clear(); viewSwarm(user); }; });
   const keys = [...swarms.keys()];
   document.querySelectorAll('[data-sw]').forEach((b) => { b.onclick = async () => {
@@ -7498,41 +7498,41 @@ async function viewSwarm(user) {
     if (box.dataset.k === kind && box.innerHTML) { box.innerHTML = ''; box.dataset.k = ''; return; } box.dataset.k = kind;
     if (kind === 'lab') {
       const x = l[0];
-      box.innerHTML = `<div class="card" style="background:#f6f3ee"><label>Etichetta</label><input id="swl_t${i}" maxlength="40" value="${esc(x.swarm_label || '')}" placeholder="es. In evidenza"><div class="row"><div><label>Dal</label><input id="swl_f${i}" type="date" value="${esc(swDay(x.swarm_from))}"></div><div><label>Al</label><input id="swl_a${i}" type="date" value="${esc(swDay(x.swarm_to))}"></div></div>
-        <button class="full accent" id="swl_s${i}" type="button" style="margin-top:8px">Salva su tutti i ${l.length} pin</button><p class="small muted">Per togliere l'etichetta svuota il testo.</p><div id="swl_m${i}"></div></div>`;
+      box.innerHTML = `<div class="card" style="background:#f6f3ee"><label>${T2(`Etichetta`, `Label`)}</label><input id="swl_t${i}" maxlength="40" value="${esc(x.swarm_label || '')}" placeholder="${T2(`es. In evidenza`, `e.g. Featured`)}"><div class="row"><div><label>${T2(`Dal`, `From`)}</label><input id="swl_f${i}" type="date" value="${esc(swDay(x.swarm_from))}"></div><div><label>${T2(`Al`, `To`)}</label><input id="swl_a${i}" type="date" value="${esc(swDay(x.swarm_to))}"></div></div>
+        <button class="full accent" id="swl_s${i}" type="button" style="margin-top:8px">${T2(`Salva su tutti i ${l.length} pin`, `Save on all ${l.length} pins`)}</button><p class="small muted">${T2(`Per togliere l'etichetta svuota il testo.`, `To remove the label, empty the text.`)}</p><div id="swl_m${i}"></div></div>`;
       $('#swl_s' + i).onclick = async () => {
         const t = $('#swl_t' + i).value.trim(), f = $('#swl_f' + i).value, a = $('#swl_a' + i).value;
-        if (f && a && a < f) return msg($('#swl_m' + i), 'La data finale è prima di quella iniziale.');
+        if (f && a && a < f) return msg($('#swl_m' + i), T2('La data finale è prima di quella iniziale.', 'The end date is before the start date.'));
         $('#swl_s' + i).disabled = true;
         try { await B.swarmSet(l.map((c) => c.id), { swarm_label: t || null, swarm_from: t ? swIso(f) : null, swarm_to: t ? swIso(a, true) : null }); } catch (err) { $('#swl_s' + i).disabled = false; return msg($('#swl_m' + i), errText(err)); }
         SWL_CACHE.clear(); viewSwarm(user); };
     } else if (kind === 'rep') {
       const opts = tplOpts;
-      box.innerHTML = opts ? `<div class="card" style="background:#f6f3ee"><label>Nuovo pin modello</label><select id="swr_s${i}">${opts}</select><p class="small muted">Titolo, indizio, foto/video/testo, link e raggio dei ${l.length} pin diventano quelli del modello. Posizioni, link e QR restano uguali.</p><button class="full accent" id="swr_g${i}" type="button">Sostituisci su ${l.length} pin</button><div id="swr_m${i}"></div></div>` : '<p class="muted small">Serve un altro tuo pin da usare come nuovo contenuto.</p>';
+      box.innerHTML = opts ? `<div class="card" style="background:#f6f3ee"><label>${T2(`Nuovo pin modello`, `New template pin`)}</label><select id="swr_s${i}">${opts}</select><p class="small muted">${T2(`Titolo, indizio, foto/video/testo, link e raggio dei ${l.length} pin diventano quelli del modello. Posizioni, link e QR restano uguali.`, `Title, hint, photo/video/text, link and radius of the ${l.length} pins become those of the template. Positions, links and QRs stay the same.`)}</p><button class="full accent" id="swr_g${i}" type="button">${T2(`Sostituisci su ${l.length} pin`, `Replace on ${l.length} pins`)}</button><div id="swr_m${i}"></div></div>` : `<p class="muted small">${T2(`Serve un altro tuo pin da usare come nuovo contenuto.`, `You need another of your pins to use as the new content.`)}</p>`;
       if (opts) $('#swr_g' + i).onclick = async () => {
-        if (!confirm(`Sostituire il contenuto di ${l.length} pin?`)) return; const slug = $('#swr_s' + i).value; $('#swr_g' + i).disabled = true; let n = 0;
-        try { for (const c of l) { $('#swr_m' + i).innerHTML = `<p class="muted small">Aggiorno… ${n + 1}/${l.length}</p>`; await B.swarmReplace(c.id, slug); n++; } } catch (err) { msg($('#swr_m' + i), `Aggiornati ${n} pin su ${l.length}. ${errText(err)}`); $('#swr_g' + i).disabled = false; return; }
+        if (!confirm(T2(`Sostituire il contenuto di ${l.length} pin?`, `Replace the content of ${l.length} pins?`))) return; const slug = $('#swr_s' + i).value; $('#swr_g' + i).disabled = true; let n = 0;
+        try { for (const c of l) { $('#swr_m' + i).innerHTML = `<p class="muted small">${T2('Aggiorno…', 'Updating…')} ${n + 1}/${l.length}</p>`; await B.swarmReplace(c.id, slug); n++; } } catch (err) { msg($('#swr_m' + i), T2(`Aggiornati ${n} pin su ${l.length}. ${errText(err)}`, `Updated ${n} pins out of ${l.length}. ${errText(err)}`)); $('#swr_g' + i).disabled = false; return; }
         viewSwarm(user); };
     } else {
-      box.innerHTML = '<p class="muted small">Carico i numeri…</p>';
+      box.innerHTML = `<p class="muted small">${T2(`Carico i numeri…`, `Loading numbers…`)}</p>`;
       let cs = []; try { cs = await B.pinCounts(l.map((c) => c.share_slug)); } catch { /* */ }
       const by = new Map(cs.map((x) => [x.slug, x])); const ap = new Map();
       try { const st = await B.creatorStats(); (st.pins || []).forEach((p) => ap.set(p.slug, Number(p.aperture || 0))); } catch { /* solo per i creator */ }
       const V = (c) => Number((by.get(c.share_slug) || {}).views || 0), U = (c) => Number((by.get(c.share_slug) || {}).unlocks || 0);
       const tv = l.reduce((a, c) => a + V(c), 0), tu = l.reduce((a, c) => a + U(c), 0), ta = l.reduce((a, c) => a + (ap.get(c.share_slug) || 0), 0);
       const tile = (v, t) => `<div class="card center" style="margin:0"><div style="font-size:24px;font-weight:800">${fmtN(v)}</div><div class="small muted">${t}</div></div>`;
-      box.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr${ap.size ? ' 1fr' : ''};gap:8px;margin-top:8px">${tile(tv, 'visualizzazioni')}${tile(tu, 'sblocchi')}${ap.size ? tile(ta, 'aperture del link') : ''}</div>
-        <button class="full ghost" id="swz${i}" type="button" style="margin:8px 0">📍 Mostra per zona</button><div id="swzb${i}"></div>
-        <div class="card" style="overflow-x:auto;margin:6px 0"><table class="tbl"><tr><th>Punto</th><th>👁</th><th>🔓</th></tr>${l.map((c, k) => `<tr><td><a href="#/c/${esc(c.share_slug)}">${k + 1}</a></td><td>${fmtN(V(c))}</td><td>${fmtN(U(c))}</td></tr>`).join('')}</table></div>
-        <p class="small muted">Sono solo numeri: non si vedono nomi né e-mail. Le aperture del link si vedono con lo spazio creator.</p>`;
+      box.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr${ap.size ? ' 1fr' : ''};gap:8px;margin-top:8px">${tile(tv, T2('visualizzazioni', 'views'))}${tile(tu, T2('sblocchi', 'unlocks'))}${ap.size ? tile(ta, T2('aperture del link', 'link opens')) : ''}</div>
+        <button class="full ghost" id="swz${i}" type="button" style="margin:8px 0">${T2(`📍 Mostra per zona`, `📍 Show by area`)}</button><div id="swzb${i}"></div>
+        <div class="card" style="overflow-x:auto;margin:6px 0"><table class="tbl"><tr><th>${T2(`Punto`, `Spot`)}</th><th>👁</th><th>🔓</th></tr>${l.map((c, k) => `<tr><td><a href="#/c/${esc(c.share_slug)}">${k + 1}</a></td><td>${fmtN(V(c))}</td><td>${fmtN(U(c))}</td></tr>`).join('')}</table></div>
+        <p class="small muted">${T2(`Sono solo numeri: non si vedono nomi né e-mail. Le aperture del link si vedono con lo spazio creator.`, `Numbers only: no names or emails are shown. Link opens are shown with the creator space.`)}</p>`;
       $('#swz' + i).onclick = async () => {
         $('#swz' + i).disabled = true; const zones = new Map();
         for (let k = 0; k < l.length; k++) {
-          $('#swzb' + i).innerHTML = `<p class="muted small">Cerco le zone… ${k + 1}/${l.length}</p>`;
-          const c = l[k]; let z = 'Zona sconosciuta'; try { if (c.lat != null) z = await swZone(+c.lat, +c.lng); } catch { /* */ }
+          $('#swzb' + i).innerHTML = `<p class="muted small">${T2('Cerco le zone…', 'Looking up areas…')} ${k + 1}/${l.length}</p>`;
+          const c = l[k]; let z = T2('Zona sconosciuta', 'Unknown area'); try { if (c.lat != null) z = await swZone(+c.lat, +c.lng); } catch { /* */ }
           const o = zones.get(z) || { n: 0, v: 0, u: 0 }; o.n++; o.v += V(c); o.u += U(c); zones.set(z, o);
         }
-        $('#swzb' + i).innerHTML = `<div class="card" style="overflow-x:auto;margin:6px 0"><table class="tbl"><tr><th>Zona</th><th>Pin</th><th>👁</th><th>🔓</th></tr>${[...zones.entries()].sort((x, y) => y[1].u - x[1].u).map(([z, o]) => `<tr><td>${esc(z)}</td><td>${o.n}</td><td>${fmtN(o.v)}</td><td>${fmtN(o.u)}</td></tr>`).join('')}</table></div>`;
+        $('#swzb' + i).innerHTML = `<div class="card" style="overflow-x:auto;margin:6px 0"><table class="tbl"><tr><th>${T2(`Zona`, `Area`)}</th><th>Pin</th><th>👁</th><th>🔓</th></tr>${[...zones.entries()].sort((x, y) => y[1].u - x[1].u).map(([z, o]) => `<tr><td>${esc(z)}</td><td>${o.n}</td><td>${fmtN(o.v)}</td><td>${fmtN(o.u)}</td></tr>`).join('')}</table></div>`;
       };
     }
   }; });
@@ -7541,27 +7541,27 @@ async function viewSwarm(user) {
   $('#swcheck').onclick = async () => {
     const lines = $('#swpts').value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, SW_MAX);
     const nm = $('#swname').value.trim(), lab = $('#swlab').value.trim(), f = $('#swfrom').value, a = $('#swto').value;
-    if (!nm) return msg($('#swmsg'), 'Scrivi il nome dello sciame.');
-    if (!lines.length) return msg($('#swmsg'), 'Incolla almeno un luogo.');
-    if (f && a && a < f) return msg($('#swmsg'), 'La data finale è prima di quella iniziale.');
-    if (swarms.has(swTag(nm))) return msg($('#swmsg'), 'Hai già uno sciame con questo nome: scegline un altro o ritira il vecchio.');
+    if (!nm) return msg($('#swmsg'), T2('Scrivi il nome dello sciame.', 'Enter the swarm name.'));
+    if (!lines.length) return msg($('#swmsg'), T2('Incolla almeno un luogo.', 'Paste at least one place.'));
+    if (f && a && a < f) return msg($('#swmsg'), T2('La data finale è prima di quella iniziale.', 'The end date is before the start date.'));
+    if (swarms.has(swTag(nm))) return msg($('#swmsg'), T2('Hai già uno sciame con questo nome: scegline un altro o ritira il vecchio.', 'You already have a swarm with this name: choose another or withdraw the old one.'));
     $('#swcheck').disabled = true; msg($('#swmsg'), ''); found = [];
     for (let i = 0; i < lines.length; i++) {
-      $('#swlist').innerHTML = `<p class="muted small">Cerco i luoghi… ${i + 1}/${lines.length}</p>`;
+      $('#swlist').innerHTML = `<p class="muted small">${T2('Cerco i luoghi…', 'Looking up places…')} ${i + 1}/${lines.length}</p>`;
       let p = null; try { p = await geoPoint(lines[i]); } catch { /* ricerca non riuscita: il luogo resta non trovato */ }
       found.push({ line: lines[i], p }); if (!parseCoords(lines[i])) await new Promise((r) => setTimeout(r, 1100));   // Nominatim: una richiesta al secondo
     }
     const ok = found.filter((x) => x.p);
-    $('#swlist').innerHTML = `<ul class="small">${found.map((x) => `<li>${x.p ? '✅' : '❌'} ${esc(x.line)}${x.p ? `<br><span class="muted">${esc(x.p.label)}</span>` : ' <span class="muted">non trovato: aggiungi la città o usa le coordinate</span>'}</li>`).join('')}</ul>
-      ${ok.length ? `<button class="full accent" id="swgo" type="button">🐝 Crea ${ok.length} pin</button>` : ''}`;
+    $('#swlist').innerHTML = `<ul class="small">${found.map((x) => `<li>${x.p ? '✅' : '❌'} ${esc(x.line)}${x.p ? `<br><span class="muted">${esc(x.p.label)}</span>` : ` <span class="muted">${T2('non trovato: aggiungi la città o usa le coordinate', 'not found: add the city or use coordinates')}</span>`}</li>`).join('')}</ul>
+      ${ok.length ? `<button class="full accent" id="swgo" type="button">🐝 ${T2(`Crea ${ok.length} pin`, `Create ${ok.length} pins`)}</button>` : ''}`;
     $('#swcheck').disabled = false;
     if (!ok.length) return;
     $('#swgo').onclick = async () => {
       const slug = $('#swtpl').value, src = tpl.find((c) => c.share_slug === slug), tag = swTag(nm);
       const extra = lab ? { swarm_label: lab, swarm_from: swIso(f), swarm_to: swIso(a, true) } : undefined;
       $('#swgo').disabled = true; let n = 0;
-      try { for (const x of ok) { $('#swmsg').innerHTML = `<p class="muted small">Creo i pin… ${n + 1}/${ok.length}</p>`; await B.clonePin(slug, { title: src.title, lat: x.p.lat, lng: x.p.lng, tags: [...(src.tags || []), tag], extra }); n++; } }
-      catch (err) { msg($('#swmsg'), `Creati ${n} pin su ${ok.length}. ${errText(err)}`); if (n) setTimeout(() => viewSwarm(user), 3000); return; }
+      try { for (const x of ok) { $('#swmsg').innerHTML = `<p class="muted small">${T2('Creo i pin…', 'Creating pins…')} ${n + 1}/${ok.length}</p>`; await B.clonePin(slug, { title: src.title, lat: x.p.lat, lng: x.p.lng, tags: [...(src.tags || []), tag], extra }); n++; } }
+      catch (err) { msg($('#swmsg'), T2(`Creati ${n} pin su ${ok.length}. ${errText(err)}`, `Created ${n} pins out of ${ok.length}. ${errText(err)}`)); if (n) setTimeout(() => viewSwarm(user), 3000); return; }
       SWL_CACHE.clear(); viewSwarm(user);
     };
   };

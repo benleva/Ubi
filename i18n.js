@@ -20,6 +20,10 @@ export const LOC = LANG === 'en' ? 'en-GB' : 'it-IT';
 export function setLang(l) { try { localStorage.setItem(KEY, l); localStorage.setItem(CHOSEN, '1'); sessionStorage.removeItem(KEY); } catch { /* */ } location.replace(location.pathname + location.hash); }
 
 const D = [
+  ['👥 Gruppi · associazioni, squadre e amici', '👥 Groups · clubs, teams and friends'], ['🆘 Emergenza · numeri utili e pin SOS', '🆘 Emergency · useful numbers and SOS pins'],
+  ['🏔️ Montagna · radioamatori e SOS LoRa', '🏔️ Mountain · ham radio and LoRa SOS'], ['🎉 Eventi · matrimoni e occasioni speciali', '🎉 Events · weddings and special occasions'],
+  ['📘 Guida per il tuo settore', '📘 Guide for your sector'], ['Candidatura ricevuta', 'Application received'], ['Ti abbiamo contattato', 'We contacted you'],
+  ['Spazio attivo', 'Active space'], ['Spazio sospeso', 'Space suspended'], ['Non adatta per ora', 'Not a fit for now'],
   ['📤 Condividi la caccia', '📤 Share the hunt'],
   ['Le tappe dalla 2 in poi si scoprono giocando: condividi la caccia qui sotto.', 'Stages 2 onwards are discovered by playing: share the hunt below.'],
   ['Si condivide il link della ', 'This shares the link of '], ['tappa 1', 'stage 1'], [' con un\'immagine della caccia e il premio: le altre tappe si scoprono giocando.', ' with a picture of the hunt and the prize: the other stages are discovered by playing.'],
