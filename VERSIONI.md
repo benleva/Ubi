@@ -82,6 +82,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.188 | 09/12/2026 | 64137eb | FAQ: riquadro Assistenza con WhatsApp e email |
 | v.189 | 09/12/2026 | 21864d8 | Blog ubipin.it/blog: hub, 4 sezioni, 3 articoli, SEO, sitemap, robots |
 | v.190 | 09/12/2026 | c5c60e4 | Pulsante Blog nella home dell'app |
+| v.191 | 09/12/2026 | (da registrare) | Blog: articolo Bar Smile Ardesio con foto |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

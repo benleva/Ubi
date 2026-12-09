@@ -91,6 +91,33 @@ ARTICLES = [
 <li>Ti rispondiamo noi: gli spazi sono limitati e li attiviamo uno per uno.</li></ol>
 <div class="callout"><b>Gratis, per ora.</b> Le funzioni avanzate per creator sono offerte gratuitamente a un numero limitato di creator.</div>''',
   related=['cammino-di-santiago', 'via-francigena']),
+
+ dict(section='food-bar', slug='bar-smile-ardesio', date=TODAY, cover='/blog/img/smile-smashburger.jpg',
+  title='Bar Smile Ardesio: smashburger, birra alla spina e sport',
+  desc='Bar Smile ad Ardesio: smashburger grandi con salsa della casa, birra alla spina (lager e IPA), maxi schermo per lo sport e punto di partenza per le cacce al tesoro Ubi.',
+  h1='Bar Smile, Ardesio: non solo aperitivi, ma smashburger e birra alla spina',
+  lead='Cucina espressa, birra alla spina, musica e allegria: il Bar Smile è un punto di riferimento ad Ardesio e per tutta la Valle.',
+  emoji='🍔', cta=('Scopri le cacce al tesoro Ubi', '/#/faq'),
+  body='''
+<h2>Non solo bar, non solo aperitivi</h2>
+<p>Al Bar Smile ad Ardesio si viene per bere qualcosa, ma anche per <b>mangiare bene</b>: la cucina è espressa, preparata al momento. Il piatto da provare sono gli <b>smashburger</b>, buonissimi e di grandi dimensioni, serviti con la <b>salsa della casa</b>.</p>
+<h2>Una buona birra alla spina</h2>
+<p>Per accompagnare il pasto c'è la birra alla spina, tra una <b>lager chiara</b> e una <b>IPA aromatica</b>. Chi preferisce il vino trova anche un buon bicchiere: un pasto caldo e qualcosa di buono da bere, in compagnia.</p>
+<figure><img src="/blog/img/smile-birra-spina.jpg" alt="Pinta di birra chiara alla spina su un tavolo di legno" loading="lazy"><figcaption>Birra chiara alla spina.</figcaption></figure>
+<h2>Un luogo d'incontro</h2>
+<p>Il Bar Smile è un posto dove fermarsi con gli amici: buona musica, l'allegria del personale e un'atmosfera giovane, per tutte le menti che hanno voglia di stare in compagnia. Gli appassionati di sport possono seguire gli eventi sul <b>maxi schermo</b>.</p>
+<figure><img src="/blog/img/smile-cappello-ny.jpg" alt="Pinta di birra e un cappellino sul tavolo all'aperto, con uno schermo sullo sfondo" loading="lazy"><figcaption>Un tavolo all'aperto, una birra e lo schermo per lo sport.</figcaption></figure>
+<h2>Per chi passa da Ardesio</h2>
+<ul><li><b>Sportivi e appassionati di sport</b>, che trovano un punto di ritrovo in tutta la Valle.</li>
+<li><b>Camminatori di montagna</b>, per un pasto caldo prima o dopo l'escursione.</li>
+<li><b>Visitatori della cittadina</b>, per una pausa con i sapori di una cucina espressa.</li>
+<li><b>Giovani e giovani dentro</b>, per musica, compagnia e allegria.</li></ul>
+<figure><img src="/blog/img/smile-hamburger-lattuga.jpg" alt="Hamburger con lattuga fresca e stecchino, con una birra sullo sfondo" loading="lazy"><figcaption>Burger e birra: il classico della casa.</figcaption></figure>
+<h2>Con Ubi: partenza o arrivo di una caccia al tesoro</h2>
+<p>Il Bar Smile è anche un punto di partenza o di arrivo delle <b>cacce al tesoro Ubi</b>: si segue la mappa, si aprono i pin solo sul posto e al banco si ritira il premio. Un modo divertente per scoprire Ardesio e per ritrovarsi al bar.</p>
+<div class="callout"><b>Dove:</b> Bar Smile, Ardesio (Valle Seriana, Bergamo). Per orari e disponibilità dei piatti, chiedi direttamente al bar.</div>
+<p class="fonte">Articolo di presentazione, scritto con il titolare di Ubi. Se sei un locale e vuoi comparire nel blog, scrivi a info@ubipin.it.</p>''',
+  related=['creator-su-ubi', 'cammino-di-santiago']),
 ]
 
 # ---------- grafica ----------
@@ -128,6 +155,7 @@ article .head{padding:14px 0 6px}article h1{font-size:clamp(30px,5.5vw,46px);lin
 .cover{height:clamp(150px,30vw,260px);border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:clamp(72px,16vw,120px);color:#fff;margin:14px 0 8px}
 article h2{font-size:clamp(24px,4vw,30px);margin:34px 0 8px}article li{margin:7px 0}
 .tappe{padding-left:22px}.tappe li{margin:12px 0}
+.photo,figure img{width:100%;border-radius:var(--r);display:block;box-shadow:0 4px 18px rgba(31,58,95,.15)}.photo{margin:14px 0 8px}figure{margin:24px 0}figcaption{font-size:14px;color:var(--mut);margin-top:8px;text-align:center}
 .callout{background:#fff;border-left:6px solid var(--accent);border-radius:12px;padding:16px 20px;margin:26px 0;box-shadow:0 2px 12px rgba(31,58,95,.08)}
 .fonte{font-size:14px;color:var(--mut)}.cta{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:var(--r);padding:28px 24px;text-align:center;margin:34px 0}
 .cta h2{margin:0 0 8px;color:#fff;font-size:26px}.cta p{margin:0 0 18px;opacity:.92}
@@ -186,7 +214,8 @@ def crumbs(items):
 
 def card(a):
     s = SECTIONS[a['section']]
-    return f'''<a class="card" href="{artpath(a)}"><div class="thumb" style="background:linear-gradient(135deg,{s["color"]},{s["color2"]})" aria-hidden="true">{a["emoji"]}</div>
+    th = f'<div class="thumb" style="background:url({a["cover"]}) center/cover" aria-hidden="true"></div>' if a.get('cover') else f'<div class="thumb" style="background:linear-gradient(135deg,{s["color"]},{s["color2"]})" aria-hidden="true">{a["emoji"]}</div>'
+    return f'''<a class="card" href="{artpath(a)}">{th}
 <div class="tx"><span class="tag">{E(s["name"])}</span><h3>{E(a["h1"])}</h3><p>{E(a["lead"])}</p><span class="more">Leggi →</span></div></a>'''
 
 def seccard(k):
@@ -243,10 +272,11 @@ def build():
         rel = ''.join(card(by[x]) for x in a['related'])
         shareu = E(url(p)); text = E(a['h1']).replace(' ', '%20')
         ctat, ctah = a['cta']
+        coverhtml = (f'<img class="photo" src="{a["cover"]}" alt="{E(a["h1"])}" width="1200" height="1200" style="aspect-ratio:3/2;object-fit:cover">' if a.get('cover') else f'<div class="cover" style="background:linear-gradient(135deg,{s["color"]},{s["color2"]})" role="img" aria-label="{E(a["h1"])}">{a["emoji"]}</div>')
         write(p, head(a['title'], a['desc'], p, og, ld + crld + f'<meta property="article:published_time" content="{a["date"]}"><meta property="article:section" content="{E(s["name"])}">', typ='article') + nav(a['section']) + f'''
 <main id="main">{cr}<article class="post"><div class="head"><span class="tag">{E(s["name"])}</span><h1>{E(a["h1"])}</h1>
 <p class="lead">{E(a["lead"])}</p><p class="meta">Di Ubi · <time datetime="{a["date"]}">9 dicembre 2026</time></p></div>
-<div class="cover" style="background:linear-gradient(135deg,{s["color"]},{s["color2"]})" role="img" aria-label="{E(a["h1"])}">{a["emoji"]}</div>
+{coverhtml}
 {a["body"]}
 <div class="cta"><h2>{E(ctat)}</h2><p>Gratis, dal browser del telefono: non serve installare nulla.</p><a class="btn" href="{ctah}">{E(ctat)} →</a></div>
 <div class="share"><b>Condividi:</b> <a class="btn ghost sm" href="https://wa.me/?text={text}%20{shareu}">WhatsApp</a>
