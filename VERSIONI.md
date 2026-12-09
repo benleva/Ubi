@@ -79,6 +79,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.185 | 09/12/2026 | c3c6e3e | Icona conchiglia (Cammino di Santiago) e pulsante «Apri il percorso su Google Maps» |
 | v.186 | 09/12/2026 | 79c2db3 | Icona Via Francigena |
 | v.187 | 09/12/2026 | b984968 | Numeri di tappa sulla mappa e pagina di presentazione dei percorsi (Cammino di Santiago, Via Francigena) |
+| v.188 | 09/12/2026 | (da registrare) | FAQ: riquadro Assistenza con WhatsApp e email |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612091345';
+import { CONFIG } from './config.js?v=202612091415';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612091345';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612091415';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.187';
+const APP_VERSION = 'v.188';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6541,6 +6541,11 @@ function viewFaq(arg) {
     <div id="faq-g">${FAQ_GUIDE.map((x, i) => det(x, i === 0)).join('')}</div>
     <div id="faq-i" hidden>${FAQ_IDEAS.map(([t, tags, body]) => `<details class="faq"><summary>${t}</summary><div>${body}
       <p class="muted small">Tag consigliati: ${tags.split(', ').map((x) => '#' + x).join(' ')}</p></div></details>`).join('')}</div>
+    <div class="card center" style="margin-top:16px"><h2 style="margin:0 0 4px">${T2('Assistenza', 'Support')}</h2><p class="muted small" style="margin:0 0 12px">${T2('Non trovi la risposta? Scrivici.', 'Can\'t find the answer? Write to us.')}</p>
+      <div style="display:flex;gap:18px;justify-content:center">
+        <a href="${WA_UBI}?text=${encodeURIComponent(T2('Ciao, ho una domanda su Ubi', 'Hi, I have a question about Ubi'))}" target="_blank" rel="noopener" aria-label="WhatsApp" style="width:64px;height:64px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;text-decoration:none">💬</a>
+        <a href="mailto:info@ubipin.it?subject=${encodeURIComponent(T2('Assistenza Ubi', 'Ubi support'))}" aria-label="Email" style="width:64px;height:64px;border-radius:50%;background:#1f3a5f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;text-decoration:none">✉️</a></div>
+      <p class="small muted" style="margin:10px 0 0">WhatsApp 351 666 1495 · info@ubipin.it</p></div>
     <a class="btn full" href="${backHref}" id="faq-back" style="margin-top:16px">← Torna indietro</a>`;
   $('#faq-back').onclick = () => store.set('ubi_faq_back', null);
   $('#faqtabs').onclick = (e) => {
