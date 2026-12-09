@@ -77,7 +77,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.183 | 08/12/2026 | 558ed8b | statistiche HeyCatch (chiave pubblica) e link brevi per i social |
 | v.184 | 09/12/2026 | fb6eaa5 | Pagina Sciame e stati creator in inglese; strumenti video in inglese |
 | v.185 | 09/12/2026 | c3c6e3e | Icona conchiglia (Cammino di Santiago) e pulsante «Apri il percorso su Google Maps» |
-| v.186 | 09/12/2026 | (da registrare) | Icona Via Francigena |
+| v.186 | 09/12/2026 | 79c2db3 | Icona Via Francigena |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
