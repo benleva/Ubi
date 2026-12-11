@@ -102,7 +102,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.208 | 11/12/2026 | 4bd39fc | Ingresso sulla mappa verde «Percorso sportivo» per i trainer |
 | v.209 | 11/12/2026 | 5c1d42e | FAQ, Guida e idee e guida amministrazione: Ubi Sport (pubblicare, anteprima, controllo admin) |
 | v.210 | 11/12/2026 | 133a9af | Ubi Sport: modulo «Candidati come trainer» e candidature in admin |
-| v.211 | 11/12/2026 | (da registrare) | FAQ: pulsante guida Sport e personal trainer e idea per i trainer |
+| v.211 | 11/12/2026 | f398a96 | FAQ: pulsante guida Sport e personal trainer e idea per i trainer |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
