@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612092357';
+import { CONFIG } from './config.js?v=202612110952';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612092357';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612110952';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.196';
+const APP_VERSION = 'v.197';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1922,6 +1922,7 @@ async function viewHome(user, prof) {
     <a href="#/sos" class="btn sos-btn full" style="margin-top:10px">🆘 Emergenza · numeri utili e pin SOS</a>
     <a href="#/montagna" class="btn ghost full montagna-btn" style="margin-top:8px">🏔️ Montagna · radioamatori e SOS LoRa</a>
     <a href="#/eventi" class="btn ghost full eventi-btn" style="margin-top:8px">🎉 Eventi · matrimoni e occasioni speciali</a>
+    <div class="row" style="gap:8px;margin-top:8px"><a href="#/percorso/cammino-santiago" class="btn ghost" style="flex:1">🐚 Cammino di Santiago</a><a href="#/percorso/via-francigena" class="btn ghost" style="flex:1">🥾 Via Francigena</a></div>
     <a href="/blog/" class="btn ghost full" style="margin-top:8px">📰 ${T2('Blog · percorsi, creator e novità', 'Blog · routes, creators and news')}</a>
     <a href="#/arte" class="btn full artbtn" style="margin-top:10px">🎨 Ubi Arte · ${T2('mostre a cielo aperto', 'open-air exhibitions')}</a><div id="myart"></div>
     <a href="#/creator" id="crbtn" class="btn ghost full" style="margin-top:8px">⭐ Creator · ${T2('presentati e porta i tuoi follower su Ubi', 'introduce yourself and bring your followers to Ubi')}</a>${guideBtn('', 'Guida per il tuo settore')}
@@ -3846,6 +3847,7 @@ const VIDEOS = {
   a_nfc: { f: 'video/Ubi-admin-nfc.mp4', s: 21 },
   a_caccia: { f: 'video/Ubi-admin-caccia-v2.mp4', s: 20 },
   social: { f: 'video/Ubi-tutorial-social-in-un-pin.mp4', s: 26 },
+  creatorsciame: { f: 'video/Ubi-tutorial-creator-sciame.mp4', fe: 'video/Ubi-tutorial-creator-sciame-EN.mp4', s: 42, n: 'Creator e Sciame' },
   dating: { f: 'video/Ubi-tutorial-dating-entra.mp4', s: 30, n: 'Entra e lascia un biglietto' },
   dating2: { f: 'video/Ubi-tutorial-dating-conoscersi.mp4', s: 33, n: 'Rispondi e conoscetevi' },
   radio: { f: 'video/Ubi-tutorial-radioamatori.mp4', s: 21, n: 'Firma la cima con Ubi' },
@@ -3854,7 +3856,7 @@ const VIDEOS = {
   montagna: { f: 'video/Ubi-tutorial-montagna.mp4', s: 16, n: 'La sezione Montagna' },
   eventi: { f: 'video/Ubi-tutorial-eventi.mp4', s: 20, n: 'La sezione Eventi' },
 };
-const videoBtn = (k, short = false) => { const v = VIDEOS[k]; return v ? `<a class="btn full vidbtn" href="${v.f}" target="_blank" rel="noopener">▶️ ${short ? 'Video' : v.n ? 'Video: ' + v.n : 'Guarda come funziona'} <span class="small">(${v.s} s)</span></a>` : ''; };
+const videoBtn = (k, short = false) => { const v = VIDEOS[k]; return v ? `<a class="btn full vidbtn" href="${LANG === 'en' && v.fe ? v.fe : v.f}" target="_blank" rel="noopener">▶️ ${short ? 'Video' : v.n ? 'Video: ' + v.n : 'Guarda come funziona'} <span class="small">(${v.s} s)</span></a>` : ''; };
 const pdfShort = (k) => { const x = PDFS.find((y) => y.k === k); return x && x.f ? `<a class="btn ghost full pdfbtn" href="${x.f}" target="_blank" rel="noopener" download>${PDF_ICON}<span>Scarica PDF</span></a>` : ''; };
 const pdfBtn = (k) => { const x = PDFS.find((y) => y.k === k); return x && x.f ? `<a class="btn ghost full pdfbtn" href="${x.f}" target="_blank" rel="noopener" download>${PDF_ICON}<span>Scarica il PDF: ${esc(x.t)}</span></a>` : ''; };
 const PARTNER_CATS = {
@@ -6485,7 +6487,7 @@ const GUIDE_ROLES = [
     faq: ['🗺️ Caccia', '🎁 Regali', '🏪 Per negozi', '📱 «Avvicina', '⚖️', '🙋'], vid: ['consumazione', 'caccia', 'nfc', 'cassa'], act: [['#/business', '⭐ Pagina per le attività']] },
   { k: 'creator', e: '⭐', n: 'Creator e food blogger', d: 'La tua pagina pubblica, i tuoi percorsi e i tuoi numeri.',
     steps: ['Dalla home tocca <b>Creator</b> e manda la candidatura: l\'amministrazione attiva il tuo spazio.', 'Nasce la tua pagina pubblica <b>ubipin.it/#/creator/nome</b>: mettila nella bio dei tuoi social.', 'Lascia pin con video, foto e link nei tuoi luoghi; per le collaborazioni a pagamento usa l\'icona <b>ADV</b>.', 'Crea <b>percorsi</b> con più tappe (per esempio gastronomici) dal tuo cruscotto.', 'Con lo <b>sciame</b> copi lo stesso pin su molti luoghi in un colpo solo.', 'Nel <b>cruscotto</b> vedi follower, visite, nuovi iscritti dai tuoi pin e da dove arrivano le persone.'],
-    faq: ['⭐ Sei un creator', '⭐ Cosa sono', '🐝 Sciame', '🔗 Ogni pin', '📸 Mettere', '📤 Condividere', '🤝 Amici'], vid: ['lascia', 'condividi', 'social'], act: [['#/creator', '⭐ Area creator'], ['#/sciame', '🐝 Sciame']] },
+    faq: ['⭐ Sei un creator', '⭐ Cosa sono', '🐝 Sciame', '🔗 Ogni pin', '📸 Mettere', '📤 Condividere', '🤝 Amici'], vid: ['creatorsciame', 'lascia', 'condividi', 'social'], act: [['#/creator', '⭐ Area creator'], ['#/sciame', '🐝 Sciame']] },
   { k: 'museo', e: '🏛️', n: 'Musei e gallerie', d: 'Un pin per ogni sala o opera, con la voce del curatore.',
     steps: [`Ti attiviamo noi: scrivici su <a href="${WA_UBI}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a> e prepariamo il Cruscotto del museo.`, 'Un <b>pin per ogni sala o opera</b>: video del curatore, testo, link alla scheda o al restauro.', 'Un <b>percorso in ordine</b> o una caccia al tesoro per le scuole, con il premio finale.', 'Nel <b>Cruscotto</b> vedi quali sale e opere interessano di più, sala per sala, senza dati personali.', 'Dentro gli edifici il GPS è meno preciso: usa raggi di apertura più larghi.'],
     faq: ['🏛️ Ubi in un museo', '🗺️ Caccia', '🎨 Ubi Arte'], vid: ['museo', 'caccia', 'a_caccia'], act: [['#/business', '⭐ Pagina per le attività']] },
