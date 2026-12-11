@@ -98,6 +98,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.204 | 11/12/2026 | ddcd792 | Ubi Sport: «Guarda l'esercizio» al posto di capsula/sblocca |
 | v.205 | 11/12/2026 | 074c497 | Ubi Sport: niente più parole capsula/sblocca nei testi |
 | v.206 | 11/12/2026 | d0ed6c6 | Video tutorial per i trainer nella guida Sport; anteprima e testi Sport senza capsula |
+| v.207 | 11/12/2026 | (da registrare) | Pannello del trainer: parole da percorso/stazione e tema verde |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

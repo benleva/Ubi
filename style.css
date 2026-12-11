@@ -663,3 +663,5 @@ body.sport .artjoin { background: #12372a !important; color: #eaf6ee; }
 body.sport .artjoin .btn.ghost, body.sport .artjoin .guidebtn { color: #fff; border-color: #6fb591; }
 .artav.lg, .artav.xl { flex: 0 0 auto; }
 span.artav, span.artav0 { flex: 0 0 auto !important; }
+body.sport .artkpi div { background: #f3f8f5; border-color: #cfe0d6; border-top-color: #e8743b; }
+body.sport .artkpi b { color: #12372a; font-family: inherit; }

@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111444';
+import { CONFIG } from './config.js?v=202612111448';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111444';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111448';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.206';
+const APP_VERSION = 'v.207';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7168,6 +7168,7 @@ async function viewExhibitionClone(id) {
 async function viewArtDashboard(slug) {
   setArtTheme(true);
   const p = await B.artistPage(slug);
+  if (p && p.artist && isTr(p.artist)) setArtTheme(true, true);
   if (!p || !p.is_me) { app.innerHTML = `<div class="card center">${T2('Pannello riservato all\'artista.', 'Dashboard reserved to the artist.')} <a href="#/arte">Ubi Arte</a></div>`; return; }
   const a = p.artist;
   app.innerHTML = '<p class="muted center">…</p>';
@@ -7195,6 +7196,13 @@ async function viewArtDashboard(slug) {
       <label>Link <span class="muted small">(${T2('facoltativo', 'optional')})</span></label><input id="pl" placeholder="https://…">
       <div id="pm"></div><button class="full" id="padd">＋ ${T2('Aggiungi il luogo', 'Add place')}</button></div>
     <a class="btn ghost full" href="#/artista/${esc(a.slug)}">🎨 ${T2('La tua pagina', 'Your page')}</a>`;
+  if (isTr(a)) {
+    const WORDS = [['opere sbloccate', 'stazioni aperte'], ['Le opere più viste', 'Le stazioni più viste'], ['Le mostre', 'I percorsi'], ['Nuova mostra', 'Nuovo percorso'], ['Nessuna mostra ancora.', 'Nessun percorso ancora.'], ['Sblocchi', 'Aperture'], ['Mostra', 'Percorso'], ['opere', 'stazioni'], ['Pannello dell\'artista', 'Pannello del trainer'], ['La tua pagina', 'La tua pagina trainer'], ['🎨', '🏋️'], ['🗺️ I percorsi', '🏃 I percorsi'],
+      ['artworks unlocked', 'stations opened'], ['Most viewed artworks', 'Most viewed stations'], ['Exhibitions', 'Routes'], ['New exhibition', 'New route'], ['No exhibitions yet.', 'No routes yet.'], ['Unlocks', 'Opens'], ['Exhibition', 'Route'], ['works', 'stations']];
+    const walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) { let t = n.nodeValue; WORDS.forEach(([x, y]) => { t = t.split(x).join(y); }); if (t !== n.nodeValue) n.nodeValue = t; }
+    const live = $('#plist') && $('#plist').closest('.card'); if (live) live.hidden = true;   // «Dove vedere le tue opere dal vivo» non serve a un trainer
+  }
   $('#dxls').onclick = () => {
     const head = ['Mostra', 'Luogo', 'N.', 'Opera', 'Sblocchi', 'Commenti', 'Recensioni pubbliche', 'Nuovi iscritti', 'Link'];
     const lines = [head, ...rows.map((r) => [r.exhibition, r.place_name || '', r.step, r.title, r.unlocks, r.replies, r.public_reviews, r.signups, `https://ubipin.it/#/c/${r.slug}`])];
