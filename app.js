@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111245';
+import { CONFIG } from './config.js?v=202612111304';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111245';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111304';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.198';
+const APP_VERSION = 'v.199';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,6 +53,10 @@ const shownTags = (tags) => (tags || []).filter((t) => !t.startsWith('ico-') && 
 const routeStepOf = (c) => { const t = (c.tags || []).find((x) => /^tappa-\d+$/.test(x)); return t ? +t.slice(6) : null; };   // numero di tappa nei percorsi (Cammino, Francigena)
 const routeBadge = (n, extra = '') => `<span class="tico routeb ${extra}" title="Tappa ${n}">${n}</span>`;
 const isArtPin = (c) => !c.is_dating && (c.tags || []).includes('arte');
+const isTr = (a) => !!a && a.kind === 'trainer';
+const SP_FREE = 5;   // stazioni gratuite: dalla sesta compare l'avviso verso lo shop del trainer
+const SP_WA = 'https://wa.me/393516661495?text=' + encodeURIComponent('Ciao, sono un trainer e vorrei i miei percorsi su Ubi Sport.');
+const spShopOf = (e, a) => (e && e.shop_url) || (a && a.shop_url) || '';
 const logoBadge = (c, extra = '') => `<span class="tico tlogo ${extra}" style="background:#fff" title="Logo del negozio">${c.logo_url ? `<img src="${esc(c.logo_url)}" alt="">` : '🏪'}</span>`;
 const pinBadge = (c, extra = '') => (isArtPin(c) ? artBadge(artStepOf(c), extra) : routeStepOf(c) && !c.is_dating ? routeBadge(routeStepOf(c), extra) : c.hunt_step && !c.is_dating ? chestBadge(c.hunt_step, extra) : GROUP_CACHE.get(c.share_slug) && !c.is_dating ? groupBadge(GROUP_CACHE.get(c.share_slug), extra) : pinIcon(c) && !c.is_dating ? (pinIcon(c)[0] === 'logo' ? logoBadge(c, extra) : iconBadge(pinIcon(c)[1], pinIcon(c)[2], pinIcon(c)[3], extra)) : isVetrina(c) && !c.is_dating ? iconBadge('🏪', '#e8743b', 'Vetrina di un negozio', extra) : isLit(c) && !c.is_dating ? litBadge(extra) : isMonu(c) && !c.is_dating ? monuBadge(extra) : c.is_dating ? datingBadge(c.gender, extra)
   : c.unlock_at && Date.parse(c.unlock_at) > Date.now() ? iconBadge('⏳', '#8a6d3b', 'Capsula del tempo', extra)
@@ -403,6 +407,7 @@ async function supabaseBackend() {
       if (error || !data || data.error) return null;
       return data;
     },
+    async exhibitionShop(id, url) { must(await sb.from('exhibitions').update({ shop_url: url || null }).eq('id', id)); },
     async exhibitionPublish(id, on) {
       must(await sb.from('exhibitions').update({ published: on }).eq('id', id));
       must(await sb.from('contents').update({ visibility: on ? 'public' : 'hidden' }).eq('exhibition_id', id));
@@ -795,8 +800,8 @@ const artEntranceIcon = (x, big = true) => { const w = big ? 150 : 120, h = big 
 
 // postazione nuova di una mostra: pin nascosto «Opera N», da completare
 const artTag = (a) => String(a.name || '').toLowerCase().replace(/[,;#<>"]/g, '').slice(0, 24).trim() || 'arte';
-const artRow = (uid, exId, n, p, artist) => ({ id: crypto.randomUUID(), owner_id: uid, title: `Opera ${n}`, hint: null, media_type: 'text', text_body: 'Opera in preparazione',
-  lat: p.lat, lng: p.lng, unlock_radius_m: 15, location_source: 'map', visibility: 'hidden', tags: ['arte', `art-${n}`, artTag(artist)], exhibition_id: exId, exhibition_step: n, art: {}, replies_enabled: true });
+const artRow = (uid, exId, n, p, artist) => ({ id: crypto.randomUUID(), owner_id: uid, title: isTr(artist) ? `Stazione ${n}` : `Opera ${n}`, hint: null, media_type: 'text', text_body: isTr(artist) ? 'Stazione in preparazione' : 'Opera in preparazione',
+  lat: p.lat, lng: p.lng, unlock_radius_m: 15, location_source: 'map', visibility: 'hidden', tags: ['arte', `art-${n}`, artTag(artist), ...(isTr(artist) ? ['sport'] : [])], exhibition_id: exId, exhibition_step: n, art: {}, replies_enabled: true });
 
 // ======================= BACKEND: DEMO (solo su questo dispositivo) =======================
 // Replica le stesse regole del server per provare il flusso senza database.
@@ -898,7 +903,7 @@ function demoBackend() {
       const all = db.contents.filter((x) => x.exhibition_id === e.id).sort((x, y) => x.exhibition_step - y.exhibition_step);
       const nx = all.find((x) => x.exhibition_step > c.exhibition_step && (canAccess(x, u) || prev));
       const art = c.art || {};
-      return { exhibition: { id: e.id, title: e.title, place_name: e.place_name }, step: c.exhibition_step, steps: all.length, can_preview: prev, full: !!full,
+      return { exhibition: { id: e.id, title: e.title, place_name: e.place_name, shop_url: e.shop_url }, step: c.exhibition_step, steps: all.length, can_preview: prev, full: !!full,
         next: nx ? { slug: nx.share_slug, title: nx.title, step: nx.exhibition_step, lat: nx.lat, lng: nx.lng } : null,
         artist: { id: a.id, slug: a.slug, name: a.name, kind: a.kind, photo_url: a.photo_url, socials: a.socials || {}, shop_url: a.shop_url, active: a.active },
         art: full ? art : Object.fromEntries(['year', 'technique', 'size'].filter((k) => art[k]).map((k) => [k, art[k]])) };
@@ -929,7 +934,7 @@ function demoBackend() {
       const a = (db.artists || []).find((x) => x.id === e.artist_id); const mine = demoArtistOf(a) || e.owner_id === db.user?.id;
       if (!((e.published && a.active) || mine)) return null;
       const u = db.user;
-      return { exhibition: e, mine, artist: { slug: a.slug, name: a.name, photo_url: a.photo_url, socials: a.socials || {}, shop_url: a.shop_url },
+      return { exhibition: e, mine, artist: { id: a.id, kind: a.kind, slug: a.slug, name: a.name, photo_url: a.photo_url, socials: a.socials || {}, shop_url: a.shop_url },
         stops: db.contents.filter((c) => c.exhibition_id === e.id && (canAccess(c, u) || mine)).sort((x, y) => x.exhibition_step - y.exhibition_step)
           .map((c) => ({ slug: c.share_slug, title: c.title, step: c.exhibition_step, lat: c.lat, lng: c.lng, ready: !!c.media_path, visibility: c.visibility, unlocked: !!u && db.unlocks.some((x) => x.c === c.id && x.u === u.id) })) };
     },
@@ -986,6 +991,7 @@ function demoBackend() {
         .map(async (c) => ({ step: c.exhibition_step, title: c.title, text: c.text_body, art: c.art || {}, media_type: c.media_type, url: await demoMediaUrl(c), lat: c.lat, lng: c.lng })));
       return { exhibition: e, artist: a, stops };
     },
+    async exhibitionShop(id, url) { const e = db.exhibitions.find((x) => x.id === id); if (e) { e.shop_url = url || null; save(); } },
     async exhibitionPublish(id, on) { const e = db.exhibitions.find((x) => x.id === id); e.published = on; db.contents.forEach((c) => { if (c.exhibition_id === id) c.visibility = on ? 'public' : 'hidden'; }); save(); },
     async artStopSave(c, d, file) {
       const x = db.contents.find((y) => y.id === c.id); Object.assign(x, { title: d.title, text_body: d.text_body, art: d.art, lat: d.lat, lng: d.lng, unlock_radius_m: d.radius });
@@ -1335,6 +1341,7 @@ async function routeInner() {
   if (page === 'business') return viewBusiness();
   setArtTheme(false);
   if (page === 'arte' && !arg) return viewArte();
+  if (page === 'sport' && !arg) return viewSport();
   if (page === 'mostra' && arg) return viewExhibition(arg);
   if (page === 'percorso' && arg) return viewPercorso(arg);
   if (page === 'anteprima' && arg) return viewArtPreview(arg);
@@ -1924,7 +1931,8 @@ async function viewHome(user, prof) {
     <a href="#/eventi" class="btn ghost full eventi-btn" style="margin-top:8px">🎉 Eventi · matrimoni e occasioni speciali</a>
     <div class="row" style="gap:8px;margin-top:8px"><a href="#/percorso/cammino-santiago" class="btn ghost" style="flex:1">🐚 Cammino di Santiago</a><a href="#/percorso/via-francigena" class="btn ghost" style="flex:1">🥾 Via Francigena</a></div>
     <a href="/blog/" class="btn ghost full" style="margin-top:8px">📰 ${T2('Blog · percorsi, creator e novità', 'Blog · routes, creators and news')}</a>
-    <a href="#/arte" class="btn full artbtn" style="margin-top:10px">🎨 Ubi Arte · ${T2('mostre a cielo aperto', 'open-air exhibitions')}</a><div id="myart"></div>
+    <a href="#/arte" class="btn full artbtn" style="margin-top:10px">🎨 Ubi Arte · ${T2('mostre a cielo aperto', 'open-air exhibitions')}</a>
+    <a href="#/sport" class="btn full sportbtn" style="margin-top:8px">🏋️ Ubi Sport · ${T2('percorsi di allenamento all\'aperto', 'outdoor training routes')}</a><div id="myart"></div>
     <a href="#/creator" id="crbtn" class="btn ghost full" style="margin-top:8px">⭐ Creator · ${T2('presentati e porta i tuoi follower su Ubi', 'introduce yourself and bring your followers to Ubi')}</a>${guideBtn('', 'Guida per il tuo settore')}
     <div id="adminrow" hidden>${ADMIN_LINKS}</div><div id="cashrow"></div>
     <div id="adslot" style="margin-top:10px"></div>
@@ -3821,7 +3829,7 @@ const PDF_ICON = '<svg class="pdfi" viewBox="0 0 24 24" aria-hidden="true"><path
 // Video tutorial (cartella /video): un pulsante «▶️ Guarda come funziona» per servizio
 const ADMIN_LINKS = `<div class="card adminbox"><b>🛠️ Area amministratore</b> <span class="muted small">(la vedi solo tu)</span>
   <div style="margin-top:8px"><a class="btn ghost full" href="#/sciame">🐝 Sciame · lo stesso pin su molti luoghi</a></div>
-  <div class="admtabs" style="margin-top:8px"><a class="btn ghost" href="#/admin/guida">📘 Guida</a><a class="btn ghost" href="#/admin/negozi">🏪 Negozi</a><a class="btn ghost" href="#/admin/nfc">🏷️ NFC</a><a class="btn ghost" href="#/admin/arte">🎨 Arte</a><a class="btn ghost" href="#/admin/creator">⭐ Creator</a><a class="btn ghost" href="#/admin/banner">📣 Banner</a><a class="btn ghost" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ghost" href="#/admin/pin">📊 Pin</a><a class="btn ghost" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ghost" href="#/admin/segnalazioni">🚩 Segnalazioni</a></div></div>`;
+  <div class="admtabs" style="margin-top:8px"><a class="btn ghost" href="#/admin/guida">📘 Guida</a><a class="btn ghost" href="#/admin/negozi">🏪 Negozi</a><a class="btn ghost" href="#/admin/nfc">🏷️ NFC</a><a class="btn ghost" href="#/admin/arte">🎨 Arte</a><a class="btn ghost" href="#/admin/sport">🏋️ Sport</a><a class="btn ghost" href="#/admin/creator">⭐ Creator</a><a class="btn ghost" href="#/admin/banner">📣 Banner</a><a class="btn ghost" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ghost" href="#/admin/pin">📊 Pin</a><a class="btn ghost" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ghost" href="#/admin/segnalazioni">🚩 Segnalazioni</a></div></div>`;
 const VIDEOS = {
   pin: { f: 'video/Ubi-tutorial-come-si-apre-un-pin.mp4', s: 20 },
   campagne: { f: 'video/Ubi-tutorial-campagne-regalo.mp4', s: 42 },
@@ -4503,9 +4511,9 @@ async function viewAdmin(tab) {
   if (!(await B.isAdmin())) { app.innerHTML = '<div class="card center">Pagina riservata all\'amministratore. <a href="#/">Torna a Ubi</a></div>'; return; }
   if (tab === 'biglietti') return adminCardsPrint(location.hash.split('/')[3]);
   if (tab === 'segnalazioni') return adminReportsPage();
-  const t = ['iscritti', 'curiosita', 'pin', 'negozi', 'guida', 'nfc', 'arte', 'creator'].includes(tab) ? tab : 'banner';
+  const t = ['iscritti', 'curiosita', 'pin', 'negozi', 'guida', 'nfc', 'arte', 'sport', 'creator'].includes(tab) ? tab : 'banner';
   app.innerHTML = `<h1>⚙️ Amministrazione</h1>
-    <div class="admtabs"><a class="btn ${t === 'banner' ? 'on' : 'ghost'}" href="#/admin/banner">📣 Banner</a><a class="btn ${t === 'iscritti' ? 'on' : 'ghost'}" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ${t === 'pin' ? 'on' : 'ghost'}" href="#/admin/pin">📊 Pin</a><a class="btn ${t === 'curiosita' ? 'on' : 'ghost'}" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ${t === 'negozi' ? 'on' : 'ghost'}" href="#/admin/negozi">🏪 Negozi</a><a class="btn ${t === 'guida' ? 'on' : 'ghost'}" href="#/admin/guida">📘 Guida</a><a class="btn ${t === 'nfc' ? 'on' : 'ghost'}" href="#/admin/nfc">🏷️ NFC</a><a class="btn ${t === 'arte' ? 'on' : 'ghost'}" href="#/admin/arte">🎨 Arte</a><a class="btn ${t === 'creator' ? 'on' : 'ghost'}" href="#/admin/creator">⭐ Creator</a></div>
+    <div class="admtabs"><a class="btn ${t === 'banner' ? 'on' : 'ghost'}" href="#/admin/banner">📣 Banner</a><a class="btn ${t === 'iscritti' ? 'on' : 'ghost'}" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ${t === 'pin' ? 'on' : 'ghost'}" href="#/admin/pin">📊 Pin</a><a class="btn ${t === 'curiosita' ? 'on' : 'ghost'}" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ${t === 'negozi' ? 'on' : 'ghost'}" href="#/admin/negozi">🏪 Negozi</a><a class="btn ${t === 'guida' ? 'on' : 'ghost'}" href="#/admin/guida">📘 Guida</a><a class="btn ${t === 'nfc' ? 'on' : 'ghost'}" href="#/admin/nfc">🏷️ NFC</a><a class="btn ${t === 'arte' ? 'on' : 'ghost'}" href="#/admin/arte">🎨 Arte</a><a class="btn ${t === 'sport' ? 'on' : 'ghost'}" href="#/admin/sport">🏋️ Sport</a><a class="btn ${t === 'creator' ? 'on' : 'ghost'}" href="#/admin/creator">⭐ Creator</a></div>
     <div id="adm" style="margin-top:12px"><p class="muted center">Carico…</p></div>
     <p class="center"><a href="#/">Torna a Ubi</a></p>`;
   if (t === 'iscritti') return adminUsersTab($('#adm'));
@@ -4515,6 +4523,7 @@ async function viewAdmin(tab) {
   if (t === 'guida') { $('#adm').innerHTML = ADMIN_GUIDE; return; }
   if (t === 'nfc') return adminNfcTab($('#adm'));
   if (t === 'arte') return adminArtTab($('#adm'));
+  if (t === 'sport') return adminArtTab($('#adm'), true);
   if (t === 'creator') return adminCreatorTab($('#adm'));
   return adminAdsTab($('#adm'));
 }
@@ -6333,6 +6342,7 @@ const FAQ_GUIDE = [
     <li><b>Lo stesso video in più librerie</b>: dopo aver creato un pin puoi clonarlo e spostarlo in un'altra città.</li>
     <li><b>Quante persone lo aprono</b>: Ubi conta le aperture del link, così sai quanti lettori sono arrivati all'anteprima.</li></ol>
     <p class="small muted">Il libro, il video e l'estratto restano tuoi: l'estratto è quello che decidi di mettere online tu. Vuoi aprire il tuo negozio o portare il catalogo di una casa editrice? Scrivici su WhatsApp al 351 666 1495.</p>`],
+  ['🏋️ Ubi Sport: percorsi di allenamento', `<p>In <b>Ubi Sport</b> i trainer creano percorsi di allenamento all'aperto: ogni <b>stazione</b> è un esercizio e si apre solo arrivando sul posto.</p><ul><li>Dalla home tocca <b>🏋️ Ubi Sport</b> e scegli un trainer e un percorso.</li><li>In ogni stazione trovi il <b>video dell'esercizio</b>, ripetizioni, livello e durata.</li><li>Le <b>prime 5 stazioni sono gratuite</b>. Dalla sesta, se il trainer ha uno shop, compare un avviso con il pulsante per acquistare il percorso completo.</li><li><b>Sei un trainer?</b> Per vendere un percorso metti, in <i>Gestisci il percorso</i>, il link della pagina del tuo shop dedicata a quel percorso: se non c'è, usa la home del tuo shop (per esempio con un abbonamento). Senza link, tutte le stazioni restano gratuite.</li></ul><p class="small">⚠️ Allenati secondo le tue condizioni: in caso di dubbi sulla salute, consulta un medico.</p><a class="btn full ghost guidebtn" style="margin-top:8px" href="#/guida/trainer">📘 Guida per trainer</a>`],
   ['🎨 Ubi Arte: le mostre a cielo aperto', `<ul>
     <li><b>Cos'è</b>: le opere di un artista nascoste in una piazza, in un parco o in un locale. Sulla mappa sono cornici numerate: le apri <b>solo sul posto</b>, una dopo l'altra, dalla prima all'ultima.</li>
     <li><b>Ogni opera</b> ha la foto del quadro, la descrizione, il video in cui l'artista la racconta, le sue parole, le eventuali critiche, dove vederla dal vivo e, se è stata venduta, chi l'ha acquistata (solo con il suo permesso).</li>
@@ -6497,6 +6507,9 @@ const GUIDE_ROLES = [
   { k: 'pittori', e: '🎨', n: 'Pittori e mostre', d: 'La tua mostra a cielo aperto, in qualsiasi città.',
     steps: ['Vai su <b>Ubi Arte</b> e tocca <b>Proponi la tua mostra</b>: raccontaci chi sei e le tue opere.', 'Prepariamo la tua <b>pagina d\'autore</b> con biografia, social e opere.', 'Le opere diventano <b>cornici numerate</b> sulla mappa, in un percorso che scegli tu: ognuna si apre solo sul posto.', 'La <b>stessa mostra</b> si copia in altre città con un tocco, adattando il percorso allo spazio.', 'Dal <b>pannello</b> vedi sblocchi, commenti e recensioni dei visitatori.', 'Le opere non si possono salvare né riprodurre senza permesso: i diritti restano tuoi.'],
     faq: ['🎨 Ubi Arte'], vid: [], act: [['#/arte/candidati', '📝 Proponi la tua mostra'], ['#/arte', '🎨 Ubi Arte']] },
+  { k: 'trainer', e: '🏋️', n: 'Trainer e percorsi sportivi', d: 'Il tuo percorso di allenamento all\'aperto: 5 stazioni gratis, poi il tuo shop.',
+    steps: [`Scrivici su <a href="${SP_WA}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a>: attiviamo la tua pagina da trainer e colleghiamo il tuo account Ubi.`, 'Dalla tua pagina tocca <b>Nuovo percorso</b>: scegli il luogo sulla mappa e quante stazioni (da 1 a 40).', 'In ogni <b>stazione</b> scrivi il nome dell\'esercizio, ripetizioni, livello e durata, spiega come si fa e incolla il link del <b>video dimostrativo</b> (YouTube, Instagram, TikTok…).', 'Le <b>prime 5 stazioni sono gratuite</b>. Dalla sesta, chi arriva vede un avviso con il pulsante verso il tuo shop.', '<b>Per vendere un percorso:</b> nel tuo shop crea una pagina dedicata a quel percorso e incolla il suo link in <b>Gestisci il percorso › Shop: link di questo percorso</b>. Così il pulsante porta l\'utente dritto alla pagina di acquisto di quel percorso.', 'Se non hai una pagina per ogni percorso, metti la <b>home del tuo shop</b>: puoi vendere, per esempio, un abbonamento.', 'Se non metti nessun link, <b>tutte le stazioni restano gratuite</b>.', '<b>Sicurezza:</b> ogni stazione ricorda di allenarsi secondo le proprie condizioni e di sentire un medico in caso di dubbi. Scegli luoghi sicuri, lontani dal traffico.'],
+    faq: ['🏋️ Ubi Sport'], vid: [], act: [['#/sport', '🏋️ Ubi Sport']] },
   { k: 'scrittori', e: '📚', n: 'Scrittori e case editrici', d: 'Il libro davanti alla libreria, con il video dell\'autore.',
     steps: ['Scegli i luoghi: le librerie dove vuoi far trovare il libro.', 'Nel pin metti il <b>video dell\'autore</b>, un estratto e il <b>link</b> per acquistare.', 'Con lo <b>sciame</b> lo stesso pin può comparire davanti a molte librerie in un colpo solo.', 'Vedi quante persone aprono il pin e il link, senza nomi né e-mail.'],
     faq: ['📚 Per scrittori', '🐝 Sciame'], vid: [], act: [['#/sciame', '🐝 Sciame']] },
@@ -6562,25 +6575,25 @@ function viewFaq(arg) {
 // ======================= UBI ARTE =======================
 // Mostre a cielo aperto: un percorso di opere (pin numerati) in un luogo, clonabile ovunque.
 // Le opere sono pin normali con tag «arte» e «art-N» (numero visibile sulla mappa) e una scheda (contents.art).
-const setArtTheme = (on) => document.body.classList.toggle('artt', !!on);
+const setArtTheme = (on, sport = false) => { document.body.classList.toggle('artt', !!on); document.body.classList.toggle('sport', !!on && !!sport); };
 // Diritti d'autore: avviso sotto le opere e niente «salva immagine» con la pressione lunga o il tasto destro
 const artCopyright = (name) => `<p class="artcopy">© ${esc(name || T2("l'artista", 'the artist'))} · ${T2('Tutti i diritti riservati.', 'All rights reserved.')} ${T2("Le immagini delle opere non possono essere salvate, copiate, riprodotte, modificate, condivise o usate in alcun modo senza l'autorizzazione scritta dell'autore.", "Artwork images may not be saved, copied, reproduced, altered, shared or used in any way without the author's written permission.")}</p>`;
 document.addEventListener('contextmenu', (e) => { if (document.body.classList.contains('artt') && e.target.tagName === 'IMG') e.preventDefault(); });
 document.addEventListener('dragstart', (e) => { if (document.body.classList.contains('artt') && e.target.tagName === 'IMG') e.preventDefault(); });
 const artSrc = () => { try { const a = JSON.parse(store.get('ubi_art_src') || 'null'); return a && Date.now() - (a.t || 0) < 7 * 864e5 ? a : null; } catch { return null; } };
-const ART_KINDS = { pittore: 'Pittore', scultore: 'Scultore', fotografo: 'Fotografo', illustratore: 'Illustratore', artista: 'Artista' };
+const ART_KINDS = { pittore: 'Pittore', scultore: 'Scultore', fotografo: 'Fotografo', illustratore: 'Illustratore', artista: 'Artista', trainer: 'Trainer' };
 const ART_SOCIALS = [['instagram', 'Instagram', '📸'], ['facebook', 'Facebook', '📘'], ['youtube', 'YouTube', '▶️'], ['tiktok', 'TikTok', '🎵'], ['linkedin', 'LinkedIn', '💼'], ['sito', 'Sito', '🌐'], ['stampa', 'Kit stampa', '📰']];
 const ART_WA = 'https://wa.me/393516661495?text=' + encodeURIComponent('Ciao, sono un artista e vorrei la mia mostra su Ubi Arte.');
 const artStepOf = (c) => { const t = (c.tags || []).find((x) => /^art-\d+$/.test(x)); return t ? +t.slice(4) : null; };
 const isArt = (c) => (c.tags || []).includes('arte');
 const artBadge = (n, extra = '') => `<span class="tico artb ${extra}" title="Opera${n ? ' ' + n : ''}">${n || '🎨'}</span>`;
-const artAvatar = (a, cls = 'artav') => (a && a.photo_url ? `<img class="${cls}" src="${esc(a.photo_url)}" alt="">` : `<span class="${cls} artav0">🎨</span>`);
+const artAvatar = (a, cls = 'artav') => (a && a.photo_url ? `<img class="${cls}" src="${esc(a.photo_url)}" alt="">` : `<span class="${cls} artav0">${isTr(a) ? '🏋️' : '🎨'}</span>`);
 const artSocialBtns = (a, slug = '') => {
   const s = a.socials || {};
   const btns = ART_SOCIALS.filter(([k]) => s[k]).map(([k, n, e]) => `<a class="btn ghost artsoc" href="${esc(s[k])}" target="_blank" rel="noopener" data-artclick="${k}" data-artist="${esc(a.id || '')}" data-slug="${esc(slug)}">${e} ${n}</a>`).join('');
   return btns ? `<div class="artsocs">${btns}</div>` : '';
 };
-const artShopBtn = (a, slug = '') => (a.shop_url ? `<a class="btn full artshop" href="${esc(a.shop_url)}" target="_blank" rel="noopener" data-artclick="shop" data-artist="${esc(a.id || '')}" data-slug="${esc(slug)}">🛒 ${T2('Le opere in vendita di', 'Artworks for sale by')} ${esc(a.name)}</a>` : '');
+const artShopBtn = (a, slug = '') => (a.shop_url ? `<a class="btn full artshop" href="${esc(a.shop_url)}" target="_blank" rel="noopener" data-artclick="shop" data-artist="${esc(a.id || '')}" data-slug="${esc(slug)}">🛒 ${isTr(a) ? T2('Lo shop di', 'The shop of') : T2('Le opere in vendita di', 'Artworks for sale by')} ${esc(a.name)}</a>` : '');
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-artclick]'); if (a && a.dataset.artist) B.artClick(a.dataset.artist, a.dataset.artclick, a.dataset.slug || null); });
 // righe della scheda visibili a tutti
 const artFacts = (x) => [x.year, x.technique, x.size].filter(Boolean).map(esc).join(' · ');
@@ -6589,8 +6602,8 @@ const artFacts = (x) => [x.year, x.technique, x.size].filter(Boolean).map(esc).j
 function artHead(art, slug) {
   const a = art.artist; const e = art.exhibition || {};
   return `<a class="artstrip" href="#/artista/${esc(a.slug)}">${artAvatar(a)}<span><b>${esc(a.name)}</b><small>${esc(ART_KINDS[a.kind] || '')}</small></span><span class="artgo">›</span></a>
-    <div class="msg info small artline">🎨 ${T2('Opera', 'Artwork')} <b>${art.step || '?'}</b> ${T2('di', 'of')} ${art.steps} · ${T2('mostra', 'exhibition')} <a href="#/mostra/${esc(e.id)}">«${esc(e.title || '')}»</a>${e.place_name ? ` · ${esc(e.place_name)}` : ''}</div>
-    ${art.step === 1 ? `<a class="btn ghost full" href="#/mostra/${esc(e.id)}">📖 ${T2('Leggi la presentazione della mostra', 'Read the exhibition introduction')}</a>` : ''}
+    <div class="msg info small artline">${isTr(a) ? '🏋️ ' + T2('Stazione', 'Station') : '🎨 ' + T2('Opera', 'Artwork')} <b>${art.step || '?'}</b> ${T2('di', 'of')} ${art.steps} · ${isTr(a) ? T2('percorso', 'route') : T2('mostra', 'exhibition')} <a href="#/mostra/${esc(e.id)}">«${esc(e.title || '')}»</a>${e.place_name ? ` · ${esc(e.place_name)}` : ''}</div>
+    ${art.step === 1 ? `<a class="btn ghost full" href="#/mostra/${esc(e.id)}">📖 ${isTr(a) ? T2('Leggi la presentazione del percorso', 'Read the route introduction') : T2('Leggi la presentazione della mostra', 'Read the exhibition introduction')}</a>` : ''}
     ${artFacts(art.art || {}) ? `<p class="artfacts">${artFacts(art.art)}</p>` : ''}
     ${art.can_preview && !art.full ? `<button class="ghost full artprev" id="artprev" type="button">👁 ${T2("Anteprima dell'artista: apri da qui", "Artist preview: open from here")}</button>` : ''}`;
 }
@@ -6599,6 +6612,7 @@ function artHead(art, slug) {
 async function artSheet(slug, box) {
   if (!box) return;
   const art = await B.artInfo(slug); if (!art || !document.body.contains(box)) return;
+  if (isTr(art.artist)) return sportSheet(art, box, slug);
   const x = art.art || {}; const a = art.artist;
   const vid = x.video ? renderMedia('link', { external_url: x.video }) : '';
   const nx = art.next;
@@ -6617,11 +6631,36 @@ async function artSheet(slug, box) {
       : `<div class="card artnext center"><h3>🎉 ${T2('Hai visto tutta la mostra!', 'You have seen the whole exhibition!')}</h3><p class="small"><a href="#/arte/candidati">🎨 ${T2('Sei un artista? Porta anche tu la tua mostra su Ubi', 'Are you an artist? Bring your exhibition to Ubi')}</a></p><p class="muted small">${T2('Lascia una recensione qui sotto: la leggerà anche chi verrà dopo di te.', 'Leave a review below: the next visitors will read it too.')}</p></div>`}`;
 }
 
+
+// ---------- Ubi Sport: scheda di una stazione (esercizio) e avviso verso lo shop dalla sesta
+async function sportSheet(art, box, slug) {
+  const x = art.art || {}; const a = art.artist; const e = art.exhibition || {}; const nx = art.next;
+  const shop = spShopOf(e, a); const okKey = 'ubi_sport_ok_' + (e.id || '');
+  const gated = !!shop && art.step > SP_FREE && !store.get(okKey) && !art.can_preview;
+  const vid = x.video ? (/\.mp4(\?|$)/i.test(x.video) ? `<video src="${esc(x.video)}" controls playsinline loop preload="metadata" style="width:100%;border-radius:12px"></video>` : renderMedia('link', { external_url: x.video })) : '';
+  const warn = `<p class="msg info small">⚠️ ${T2('Allenati secondo le tue condizioni. In caso di dubbi sulla tua salute, consulta un medico.', 'Train according to your own condition. If in doubt about your health, see a doctor.')}</p>`;
+  const notice = `<div class="card spnotice center"><h3>🏅 ${T2(`Hai completato le prime ${SP_FREE} stazioni gratuite!`, `You completed the first ${SP_FREE} free stations!`)}</h3>
+      <p>${T2('Il resto del percorso è nello shop di', 'The rest of the route is in the shop of')} <b>${esc(a.name)}</b>.</p>
+      <a class="btn full accent" href="${esc(shop)}" target="_blank" rel="noopener" data-artclick="shop" data-artist="${esc(a.id || '')}" data-slug="${esc(slug)}">🛒 ${T2('Vai allo shop', 'Go to the shop')}</a>
+      <button class="ghost full" id="spok" type="button" style="margin-top:8px">${T2('Ho già acquistato: continua', 'I already bought it: continue')}</button></div>`;
+  const body = `${vid ? `<div class="card media artvid"><h3>🎬 ${T2('Come si fa', 'How to do it')}</h3>${vid}</div>` : ''}
+    ${x.comment ? `<div class="card artq"><h3>💬 ${T2('Il consiglio del trainer', "The trainer's tip")}</h3><blockquote>${linkify(x.comment)}</blockquote><p class="muted small">— ${esc(a.name)}</p></div>` : ''}
+    ${warn}
+    <div class="card artfollow"><h3>${T2('Ti è piaciuto?', 'Did you like it?')}</h3><p class="muted small">${T2('Segui', 'Follow')} ${esc(a.name)}${T2(' e scopri gli altri percorsi.', ' and discover the other routes.')}</p>
+      ${artSocialBtns(a, slug)}${artShopBtn(a, slug)}<a class="btn ghost full" href="#/artista/${esc(a.slug)}">🏋️ ${T2('La pagina di', 'The page of')} ${esc(a.name)}</a></div>
+    ${nx ? `<div class="card artnext"><h3>➡️ ${T2('Prossima stazione', 'Next station')}: ${nx.step}</h3><p><b>${esc(nx.title)}</b></p>
+      <a class="btn full accent" href="#/c/${esc(nx.slug)}">${T2('Vai alla prossima stazione', 'Go to the next station')}</a>
+      <a class="btn ghost full" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${nx.lat},${nx.lng}&travelmode=walking">${T2('Indicazioni a piedi', 'Walking directions')} ↗</a></div>`
+      : `<div class="card artnext center"><h3>🎉 ${T2('Percorso completato!', 'Route completed!')}</h3><p class="muted small">${T2('Lascia una risposta qui sotto: la leggerà anche chi verrà dopo di te.', 'Leave a reply below: those who come after you will read it.')}</p></div>`}`;
+  box.innerHTML = gated ? notice : body;
+  const ok = box.querySelector('#spok'); if (ok) ok.onclick = () => { store.set(okKey, '1'); sportSheet(art, box, slug); };
+}
+
 // ---------- Sezione Arte
 async function viewArte() {
   setArtTheme(true);
   app.innerHTML = '<p class="muted center">…</p>';
-  const list = await B.artistsList();
+  const list = (await B.artistsList()).filter((a) => !isTr(a));
   app.innerHTML = `<section class="arthero"><p class="artk">UBI ARTE</p><h1>${T2('Mostre a cielo aperto', 'Open-air exhibitions')}</h1>
       <p>${T2("Le opere degli artisti nascoste in piazze, parchi e boschi. Le scopri solo quando ci arrivi: una alla volta, dalla prima all'ultima.", 'Artworks hidden in squares, parks and woods. You discover them only when you get there, one by one.')}</p></section>
     <h2>🖼️ ${T2('Pittori', 'Painters')}</h2>
@@ -6634,13 +6673,31 @@ async function viewArte() {
     <a class="btn ghost full" href="#/">${T2('Torna a Ubi', 'Back to Ubi')}</a>`;
 }
 
+
+// ---------- Sezione Sport: trainer e percorsi di allenamento
+async function viewSport() {
+  setArtTheme(true, true);
+  app.innerHTML = '<p class="muted center">…</p>';
+  const list = (await B.artistsList()).filter((a) => isTr(a));
+  app.innerHTML = `<section class="arthero"><p class="artk">UBI SPORT</p><h1>${T2('Allenati all\'aperto, stazione dopo stazione', 'Train outdoors, station after station')}</h1>
+      <p>${T2("Percorsi di allenamento creati dai trainer: in ogni stazione, che si apre solo arrivando sul posto, trovi l'esercizio spiegato in video. Le prime 5 stazioni sono gratuite.", 'Training routes made by trainers: at each station, which opens only when you arrive, you find the exercise explained in a video. The first 5 stations are free.')}</p></section>
+    <h2>🏋️ ${T2('I trainer', 'The trainers')}</h2>
+    ${list.length ? list.map((a) => `<a class="card artcard" href="#/artista/${esc(a.slug)}">${artAvatar(a, 'artav lg')}<span><b>${esc(a.name)}</b><small>${esc(a.tagline || 'Trainer')}</small>
+      <small class="muted">${a.exhibitions} ${a.exhibitions === 1 ? T2('percorso', 'route') : T2('percorsi', 'routes')}</small></span><span class="artgo">›</span></a>`).join('')
+      : `<div class="card muted center">${T2('I primi percorsi stanno arrivando.', 'The first routes are coming.')}</div>`}
+    <div class="card artjoin"><h3>${T2('Sei un trainer?', 'Are you a trainer?')}</h3><p class="small">${T2('Crea il tuo percorso di allenamento in un parco o in una piazza: esercizi spiegati in video, le prime 5 stazioni gratis e poi il tuo shop. Ti aiutiamo noi a cominciare.', 'Create your training route in a park or a square: exercises explained in video, the first 5 stations free and then your shop. We help you get started.')}</p>
+      <a class="btn full accent" href="${SP_WA}" target="_blank" rel="noopener">💬 ${T2('Scrivici su WhatsApp', 'Message us on WhatsApp')}</a>
+      ${guideBtn('trainer', T2('Guida per trainer', 'Guide for trainers'))}</div>
+    <a class="btn ghost full" href="#/">${T2('Torna a Ubi', 'Back to Ubi')}</a>`;
+}
+
 // ---------- Pagina dell'artista
 async function viewArtist(slug, user) {
   setArtTheme(true);
   app.innerHTML = '<p class="muted center">…</p>';
   const p = await B.artistPage(slug);
   if (!p) { app.innerHTML = `<div class="card center"><h2>${T2('Pagina non disponibile', 'Page not available')}</h2><a class="btn" href="#/arte">Ubi Arte</a></div>`; return; }
-  const a = p.artist;
+  const a = p.artist; const tr = isTr(a); setArtTheme(true, tr);
   if (!user) { store.set('ubi_art_src', JSON.stringify({ slug: a.slug, name: a.name, photo_url: a.photo_url, t: Date.now() })); if (!store.get('ubi_from_pin')) store.set('ubi_from_pin', 'artista:' + a.slug); }
   const works = (a.works || []).filter((w) => w && w.url).slice(0, 3);
   const exs = p.exhibitions || [], places = p.places || [];
@@ -6652,16 +6709,16 @@ async function viewArtist(slug, user) {
     ${works.length ? `<div class="artworks n${works.length}">${works.map((w) => `<figure><img src="${esc(w.url)}" alt=""><figcaption>${esc(w.title || '')}</figcaption></figure>`).join('')}</div>` : ''}
     ${a.bio ? `<div class="card artbio">${linkify(a.bio)}</div>` : ''}
     ${works.length ? artCopyright(a.name) : ''}
-    <h2>🗺️ ${T2('Le mostre su Ubi', 'Exhibitions on Ubi')}</h2>
+    <h2>${tr ? '🏃 ' + T2('I percorsi su Ubi', 'Routes on Ubi') : '🗺️ ' + T2('Le mostre su Ubi', 'Exhibitions on Ubi')}</h2>
     ${exs.length ? `<div id="amap" class="map"></div><div id="exlist">${exs.map((e) => `<a class="card artex" href="#/mostra/${esc(e.id)}" data-lat="${e.lat || ''}" data-lng="${e.lng || ''}">
-        <b>${esc(e.title)}</b><small>${esc(e.place_name || '')} · ${e.steps} ${T2('opere', 'artworks')}${e.published ? '' : ' · 🔒 ' + T2('non pubblicata', 'not published')}</small><span class="edist"></span></a>`).join('')}</div>`
-      : `<div class="card muted">${T2('Nessuna mostra pubblicata per ora.', 'No exhibitions yet.')}</div>`}
+        <b>${esc(e.title)}</b><small>${esc(e.place_name || '')} · ${e.steps} ${tr ? T2('stazioni', 'stations') : T2('opere', 'artworks')}${e.published ? '' : ' · 🔒 ' + T2('non pubblicata', 'not published')}</small><span class="edist"></span></a>`).join('')}</div>`
+      : `<div class="card muted">${tr ? T2('Nessun percorso pubblicato per ora.', 'No routes yet.') : T2('Nessuna mostra pubblicata per ora.', 'No exhibitions yet.')}</div>`}
     ${places.length ? `<h2>🏛️ ${T2('Le opere dal vivo', 'See the artworks live')}</h2>${places.map((x) => `<div class="card artplace"><b>${esc(x.name)}</b>
         ${x.works ? `<p class="small">${esc(x.works)}</p>` : ''}<p class="muted small">${esc(x.address || '')}${x.from_date || x.to_date ? ` · ${x.from_date ? T2('dal', 'from') + ' ' + new Date(x.from_date).toLocaleDateString(LOC) : ''} ${x.to_date ? T2('al', 'to') + ' ' + new Date(x.to_date).toLocaleDateString(LOC) : ''}` : ''}</p>
         <div class="row">${x.lat != null ? `<a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}">${T2('Indicazioni', 'Directions')} ↗</a>` : ''}${x.link ? `<a class="btn ghost" href="${esc(x.link)}" target="_blank" rel="noopener">${T2('Info', 'Info')} ↗</a>` : ''}</div></div>`).join('')}` : ''}
     <a class="btn full ghost" href="#/recensioni/${esc(a.slug)}">⭐ ${T2('Le recensioni', 'Reviews')} (${p.reviews || 0})</a>
     ${artShopBtn(a)}
-    <a class="btn ghost full" href="#/arte" style="margin-top:10px">← Ubi Arte</a>`;
+    <a class="btn ghost full" href="${tr ? '#/sport' : '#/arte'}" style="margin-top:10px">← ${tr ? 'Ubi Sport' : 'Ubi Arte'}</a>`;
   if (exs.length) waitLeaflet().then(() => {
     const el = $('#amap'); if (!el || !document.body.contains(el)) return;
     const pts = exs.filter((e) => e.lat != null);
@@ -6762,24 +6819,27 @@ async function viewExhibition(id) {
   app.innerHTML = '<p class="muted center">…</p>';
   const v = await B.exhibitionView(id);
   if (!v) { app.innerHTML = `<div class="card center"><h2>${T2('Mostra non disponibile', 'Exhibition not available')}</h2><a class="btn" href="#/arte">Ubi Arte</a></div>`; return; }
-  const e = v.exhibition, a = v.artist, stops = v.stops || [];
+  const e = v.exhibition, a = v.artist, stops = v.stops || []; const tr = isTr(a); setArtTheme(true, tr);
+  const shopU = tr ? spShopOf(e, a) : '';
   const done = stops.filter((s) => s.unlocked).length;
   app.innerHTML = `<a class="artstrip" href="#/artista/${esc(a.slug)}">${artAvatar(a)}<span><b>${esc(a.name)}</b><small>${T2('presenta', 'presents')}</small></span><span class="artgo">›</span></a>
-    <section class="arthero ex"><p class="artk">${T2('MOSTRA A CIELO APERTO', 'OPEN-AIR EXHIBITION')}${e.place_name ? ' · ' + esc(e.place_name.toUpperCase()) : ''}</p><h1>${esc(e.title)}</h1>
-      ${e.subtitle ? `<p class="arttag">${esc(e.subtitle)}</p>` : ''}<p class="small">${stops.length} ${T2('opere', 'artworks')} · ${done ? `${T2('ne hai viste', 'you have seen')} <b>${done}</b>` : T2('sbloccale una alla volta, sul posto', 'unlock them one by one, on site')}</p></section>
-    ${v.mine ? `<div class="msg info small">${e.published ? '🟢 ' + T2('Pubblicata', 'Published') : '🔒 ' + T2('Bozza: la vedete solo voi', 'Draft: only you can see it')} · <a href="#/mostra-gestisci/${esc(e.id)}"><b>⚙️ ${T2('Gestisci la mostra', 'Manage')}</b></a></div>` : ''}
+    <section class="arthero ex"><p class="artk">${tr ? T2('PERCORSO DI ALLENAMENTO', 'TRAINING ROUTE') : T2('MOSTRA A CIELO APERTO', 'OPEN-AIR EXHIBITION')}${e.place_name ? ' · ' + esc(e.place_name.toUpperCase()) : ''}</p><h1>${esc(e.title)}</h1>
+      ${e.subtitle ? `<p class="arttag">${esc(e.subtitle)}</p>` : ''}<p class="small">${stops.length} ${tr ? T2('stazioni', 'stations') : T2('opere', 'artworks')} · ${done ? `${T2('ne hai viste', 'you have seen')} <b>${done}</b>` : T2('sbloccale una alla volta, sul posto', 'unlock them one by one, on site')}</p></section>
+    ${v.mine ? `<div class="msg info small">${e.published ? '🟢 ' + T2('Pubblicata', 'Published') : '🔒 ' + T2('Bozza: la vedete solo voi', 'Draft: only you can see it')} · <a href="#/mostra-gestisci/${esc(e.id)}"><b>⚙️ ${tr ? T2('Gestisci il percorso', 'Manage the route') : T2('Gestisci la mostra', 'Manage')}</b></a></div>` : ''}
     ${e.intro ? `<div class="card artbio">${linkify(e.intro)}</div>` : ''}
     <div id="emap" class="map tall"></div>
     <div class="card"><h3>🖼️ ${T2('Il percorso', 'The route')}</h3>${stops.map((s) => `<a class="exstop" href="#/c/${esc(s.slug)}" data-lat="${s.lat}" data-lng="${s.lng}">${artBadge(s.step, 'sm')}<span>${esc(s.title)}</span><small class="edist">${s.unlocked ? '✓' : '🔒'}</small></a>`).join('')}</div>
-    ${stops.length ? `<a class="btn full accent" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${stops[0].lat},${stops[0].lng}&travelmode=walking">🚶 ${T2("Vai all'opera 1", 'Go to artwork 1')}</a>` : ''}
-    <div class="card"><h3>📤 ${T2('Condividi la mostra', 'Share the exhibition')}</h3><div class="linkbox">${esc(location.origin + location.pathname)}#/mostra/${esc(e.id)}</div>
+    ${stops.length ? `<a class="btn full accent" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${stops[0].lat},${stops[0].lng}&travelmode=walking">🚶 ${tr ? T2('Vai alla stazione 1', 'Go to station 1') : T2("Vai all'opera 1", 'Go to artwork 1')}</a>` : ''}
+    ${tr ? `<div class="card"><p class="small">🏅 ${shopU ? T2(`Le prime ${SP_FREE} stazioni sono gratuite. Per continuare c'è lo shop del trainer.`, `The first ${SP_FREE} stations are free. To continue there is the trainer's shop.`) : T2('Tutte le stazioni sono gratuite.', 'All stations are free.')}</p>${shopU ? `<a class="btn full" href="${esc(shopU)}" target="_blank" rel="noopener" data-artclick="shop" data-artist="${esc(a.id || '')}" data-slug="">🛒 ${T2('Lo shop del trainer', "The trainer's shop")}</a>` : ''}</div>` : ''}
+    <div class="card"><h3>📤 ${tr ? T2('Condividi il percorso', 'Share the route') : T2('Condividi la mostra', 'Share the exhibition')}</h3><div class="linkbox">${esc(location.origin + location.pathname)}#/mostra/${esc(e.id)}</div>
       <button class="ghost full" id="exshare">📤 ${T2('Condividi', 'Share')}</button></div>
     ${artSocialBtns({ ...a, id: null })}
     ${artCopyright(a.name)}
-    <a class="btn ghost full" href="#/artista/${esc(a.slug)}">🎨 ${esc(a.name)}</a>`;
+    <a class="btn ghost full" href="#/artista/${esc(a.slug)}">${tr ? '🏋️' : '🎨'} ${esc(a.name)}</a>`;
   $('#exshare').onclick = async () => {
     const url = `${location.origin}${location.pathname}#/mostra/${e.id}`;
-    const text = T2(`🎨 «${e.title}» di ${a.name}: una mostra a cielo aperto${e.place_name ? ' a ' + e.place_name : ''}. Le opere si aprono solo quando ci arrivi. #UbiArte #arte`, `🎨 "${e.title}" by ${a.name}: an open-air exhibition. #UbiArte`);
+    const text = tr ? T2(`🏋️ «${e.title}» di ${a.name}: un percorso di allenamento all'aperto${e.place_name ? ' a ' + e.place_name : ''}. Le stazioni si aprono solo quando ci arrivi. #UbiSport`, `🏋️ "${e.title}" by ${a.name}: an outdoor training route. #UbiSport`)
+      : T2(`🎨 «${e.title}» di ${a.name}: una mostra a cielo aperto${e.place_name ? ' a ' + e.place_name : ''}. Le opere si aprono solo quando ci arrivi. #UbiArte #arte`, `🎨 "${e.title}" by ${a.name}: an open-air exhibition. #UbiArte`);
     try { if (navigator.share) await navigator.share({ title: e.title, text: `${text} ${url}` }); else { await navigator.clipboard.writeText(`${text} ${url}`); $('#exshare').textContent = T2('Copiato ✓', 'Copied ✓'); } } catch { /* annullato */ }
   };
   waitLeaflet().then(() => {
@@ -6883,8 +6943,8 @@ async function viewExhibitionNew(artistSlug) {
   setArtTheme(true);
   const p = await B.artistPage(artistSlug);
   if (!p || !p.is_me) { app.innerHTML = `<div class="card center">${T2('Pagina riservata.', 'Restricted page.')} <a href="#/arte">Ubi Arte</a></div>`; return; }
-  const a = p.artist;
-  app.innerHTML = `<h1>🖼️ ${T2('Nuova mostra di', 'New exhibition by')} ${esc(a.name)}</h1>
+  const a = p.artist; const tr = isTr(a); setArtTheme(true, tr);
+  app.innerHTML = `<h1>${tr ? '🏋️ ' + T2('Nuovo percorso di', 'New route by') : '🖼️ ' + T2('Nuova mostra di', 'New exhibition by')} ${esc(a.name)}</h1>
     <div class="card"><label>${T2('Titolo della mostra', 'Title')}</label><input id="xt" maxlength="120" placeholder="Es. Abiti Tradizionali Sardi">
       <label>${T2('Sottotitolo', 'Subtitle')} <span class="muted small">(${T2('facoltativo', 'optional')})</span></label><input id="xs" maxlength="200">
       <label>${T2('Luogo', 'Place')}</label><input id="xp" maxlength="120" placeholder="Es. Piazza Unità d'Italia, Trieste">
@@ -6895,7 +6955,8 @@ async function viewExhibitionNew(artistSlug) {
     <div class="card"><h3>📍 ${T2('Dove', 'Where')}</h3><div id="xplace"></div></div>
     <div id="xm"></div><button class="full accent" id="xgo">✨ ${T2('Crea la mostra', 'Create the exhibition')}</button>
     <a class="btn ghost full" href="#/artista/${esc(a.slug)}" style="margin-top:10px">${T2('Annulla', 'Cancel')}</a>`;
-  const placer = artPlacer($('#xplace'), { n: 20 });
+  const placer = artPlacer($('#xplace'), { n: tr ? 8 : 20 });
+  if (tr) { $('#xn').value = 8; $('#xnv').textContent = 8; document.querySelector('label[for=xn]'); const lbs = [...document.querySelectorAll('#app label')]; lbs.forEach((l) => { l.innerHTML = l.innerHTML.replace('Titolo della mostra', 'Titolo del percorso').replace('Quante opere', 'Quante stazioni').replace('How many artworks', 'How many stations').replace(/\bTitle\b/, 'Route title'); }); const ps = document.querySelector('#xn').closest('.card').querySelector('p.muted'); if (ps) ps.textContent = T2('Partiamo da 8 stazioni già pronte: puoi toglierne o aggiungerne anche dopo.', 'We start from 8 ready stations: you can remove or add later.'); const go = $('#xgo'); go.innerHTML = '✨ ' + T2('Crea il percorso', 'Create the route'); }
   const setN = (v) => { const n = Math.max(1, Math.min(40, +v || 20)); $('#xn').value = n; $('#xnv').textContent = n; placer.setN(n); };
   $('#xminus').onclick = () => setN(+$('#xn').value - 1); $('#xplus').onclick = () => setN(+$('#xn').value + 1); $('#xn').oninput = () => setN($('#xn').value);
   $('#xgo').onclick = async () => {
@@ -6915,7 +6976,7 @@ async function viewExhibitionManage(id) {
   setArtTheme(true);
   const v = await B.exhibitionView(id);
   if (!v || !v.mine) { app.innerHTML = `<div class="card center">${T2('Pagina riservata.', 'Restricted page.')} <a href="#/arte">Ubi Arte</a></div>`; return; }
-  const e = v.exhibition, a = v.artist;
+  const e = v.exhibition, a = v.artist; const tr = isTr(a); setArtTheme(true, tr);
   const stops = await B.exhibitionStops(id);
   const ready = stops.filter((s) => s.media_path).length;
   app.innerHTML = `<h1>⚙️ ${esc(e.title)}</h1><p class="muted">${esc(a.name)}${e.place_name ? ' · ' + esc(e.place_name) : ''}</p>
@@ -6934,7 +6995,14 @@ async function viewExhibitionManage(id) {
       <p class="small muted">${T2('Un link segreto per far vedere tutta la mostra, da qualsiasi luogo e senza iscriversi, anche se non è pubblicata: per l\'artista, una galleria, uno sponsor. Puoi disattivarlo quando vuoi.', 'A secret link to show the whole exhibition from anywhere, without signing up, even if unpublished.')}</p><div id="xprev"></div></div>
     <div class="card"><h3>🌍 ${T2('Porta la mostra in un altro luogo', 'Bring it somewhere else')}</h3><p class="small muted">${T2('Copia tutte le opere con lo stesso percorso in qualsiasi luogo del mondo: puoi ruotarlo e allargarlo per adattarlo allo spazio.', 'Copy all the artworks with the same route anywhere in the world.')}</p>
       <a class="btn full" href="#/mostra-clona/${esc(e.id)}">🌍 ${T2('Clona la mostra', 'Clone the exhibition')}</a></div>
-    <a class="btn ghost full" href="#/arte-pannello/${esc(a.slug)}">📊 ${T2('Pannello di', 'Dashboard of')} ${esc(a.name)}</a>${guideBtn('pittori', 'Guida per pittori e mostre')}`;
+    <a class="btn ghost full" href="#/arte-pannello/${esc(a.slug)}">📊 ${T2('Pannello di', 'Dashboard of')} ${esc(a.name)}</a>${tr ? guideBtn('trainer', T2('Guida per trainer', 'Guide for trainers')) : guideBtn('pittori', 'Guida per pittori e mostre')}`;
+  if (tr) {
+    const first = document.querySelector('#app .card'); if (first) first.insertAdjacentHTML('afterend', `<div class="card"><h3>🛒 ${T2('Shop: link di questo percorso', 'Shop: link of this route')}</h3>
+      <p class="small muted">${T2(`Le prime ${SP_FREE} stazioni sono gratuite. Dalla sesta chi arriva vede un avviso con il pulsante verso il tuo shop. Incolla qui il link della pagina del TUO shop dedicata a questo percorso. Se non ce l'hai, metti la home del tuo shop (per esempio con un abbonamento). Se lasci vuoto, tutte le stazioni restano gratuite.`, `The first ${SP_FREE} stations are free. From the sixth, visitors see a notice with a button to your shop. Paste the link of YOUR shop page for this route. If you do not have one, use your shop home page (for example with a subscription). If empty, all stations stay free.`)}</p>
+      <input id="xshop" type="url" placeholder="https://…" value="${esc(e.shop_url || '')}" maxlength="300"><div id="xshm"></div><button class="full" id="xshs">💾 ${T2('Salva il link', 'Save the link')}</button></div>`);
+    document.querySelector('#xpub').innerHTML = e.published ? '🔒 ' + T2('Nascondi', 'Hide') : '🟢 ' + T2('Pubblica il percorso', 'Publish the route');
+    $('#xshs').onclick = async () => { const u = $('#xshop').value.trim(); if (u && !/^https:\/\//.test(u)) return msg($('#xshm'), T2('Il link deve iniziare con https://', 'The link must start with https://')); try { await B.exhibitionShop(e.id, u); msg($('#xshm'), '✓ ' + T2('Salvato', 'Saved'), 'ok'); } catch (err) { msg($('#xshm'), errText(err)); } };
+  }
   const titleOf = (name) => name.replace(/\.[a-z0-9]+$/i, '').replace(/^\d+[\s._-]*/, '').replace(/[-_]+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase());
   const applyCards = async (list) => {
     let n = 0;
@@ -7010,6 +7078,7 @@ async function viewArtStop(slug) {
   const c = await B.getForEdit(slug);
   if (!c || !c.exhibition_id) { app.innerHTML = `<div class="card center">${T2('Non puoi modificare questa opera.', 'You cannot edit this artwork.')} <a href="#/arte">Ubi Arte</a></div>`; return; }
   const x = c.art || {};
+  const evw = await B.exhibitionView(c.exhibition_id).catch(() => null); const tr = isTr(evw && evw.artist); setArtTheme(true, tr);
   const st = { file: null, lat: c.lat, lng: c.lng };
   const f = (id, label, val, ph = '', max = 200) => `<label for="${id}">${label}</label><input id="${id}" maxlength="${max}" value="${esc(val || '')}" placeholder="${esc(ph)}">`;
   const ta = (id, label, val, ph = '', rows = 4) => `<label for="${id}">${label}</label><textarea id="${id}" rows="${rows}" maxlength="3000" placeholder="${esc(ph)}">${esc(val || '')}</textarea>`;
@@ -7017,9 +7086,9 @@ async function viewArtStop(slug) {
     <div class="card"><h3>🖼️ ${T2("L'opera", 'The artwork')}</h3>
       <div id="ophoto" class="preview">${c.media_path ? `<p class="muted small">✓ ${T2('Foto già caricata. Sceglierne un\'altra la sostituisce.', 'Photo uploaded. Choosing another replaces it.')}</p>` : ''}</div>
       <input type="file" id="ofile" accept="image/*">
-      ${f('ot', T2('Titolo', 'Title'), /^Opera \d+$/.test(c.title) ? '' : c.title, 'Es. Abito di Nuoro', 120)}
+      ${f('ot', T2('Titolo', 'Title'), /^(Opera|Stazione) \d+$/.test(c.title) ? '' : c.title, 'Es. Abito di Nuoro', 120)}
       <div class="row3">${f('oy', T2('Anno', 'Year'), x.year, '2024', 10)}${f('otc', T2('Tecnica', 'Technique'), x.technique, 'Olio su tela', 60)}${f('osz', T2('Misure', 'Size'), x.size, '60×60 cm', 30)}</div>
-      ${ta('od', T2('Descrizione e spiegazione dell\'opera', 'Description'), c.text_body === 'Opera in preparazione' ? '' : c.text_body, T2('Cosa rappresenta, la storia, i dettagli da guardare…', 'What it shows…'), 6)}
+      ${ta('od', T2('Descrizione e spiegazione dell\'opera', 'Description'), /in preparazione$/.test(c.text_body || '') ? '' : c.text_body, T2('Cosa rappresenta, la storia, i dettagli da guardare…', 'What it shows…'), 6)}
       ${f('ov', T2('Video che spiega l\'opera', 'Video about the artwork') + ' <span class="muted small">(YouTube, Instagram, TikTok…)</span>', x.video, 'https://…', 300)}</div>
     <div class="card"><h3>🖌️ ${T2('Parole e critica', 'Words and review')}</h3>
       ${ta('oc', T2("Commento dell'artista", "Artist's comment"), x.comment)}
@@ -7033,6 +7102,19 @@ async function viewArtStop(slug) {
       <label>${T2('Si sblocca entro', 'Unlocks within')} <span class="range-out" id="orv">${c.unlock_radius_m} m</span></label><input id="or" type="range" min="5" max="100" step="5" value="${c.unlock_radius_m}"></div>
     <div id="om"></div><button class="full accent" id="osave">💾 ${T2('Salva l\'opera', 'Save')}</button>
     <a class="btn ghost full" href="#/mostra-gestisci/${esc(c.exhibition_id)}" style="margin-top:10px">← ${T2('Torna alla mostra', 'Back')}</a>`;
+  if (tr) {   // Ubi Sport: stesse schede, parole da allenamento
+    const L2 = (sel, t) => { const el = document.querySelector(sel); if (el) el.innerHTML = t; };
+    document.querySelector('h1').innerHTML = `${artBadge(c.exhibition_step)} ${T2('Stazione', 'Station')} ${c.exhibition_step}`;
+    const cards = [...document.querySelectorAll('#app .card')];
+    cards[0].querySelector('h3').innerHTML = `🏋️ ${T2("L'esercizio", 'The exercise')}`;
+    L2('label[for=ot]', T2("Nome dell'esercizio", 'Exercise name')); L2('label[for=oy]', T2('Ripetizioni', 'Reps')); L2('label[for=otc]', T2('Livello', 'Level')); L2('label[for=osz]', T2('Durata', 'Duration'));
+    $('#oy').placeholder = '3×12'; $('#otc').placeholder = T2('Base', 'Beginner'); $('#osz').placeholder = '1 min'; $('#ot').placeholder = 'Es. Squat a corpo libero';
+    L2('label[for=od]', T2("Come si esegue l'esercizio", 'How to do the exercise')); L2('label[for=ov]', T2('Video dimostrativo', 'Demo video') + ' <span class="muted small">(YouTube, Instagram, TikTok…)</span>');
+    cards[1].querySelector('h3').innerHTML = `💬 ${T2('Consiglio del trainer', 'Trainer tip')}`; L2('label[for=oc]', T2('Consiglio, errori da evitare, variante più facile o più difficile', 'Tip, mistakes to avoid, easier or harder variant'));
+    ['ocr', 'ocb'].forEach((id) => { const e2 = document.getElementById(id); const lb = document.querySelector(`label[for=${id}]`); if (e2) e2.style.display = 'none'; if (lb) lb.style.display = 'none'; });
+    cards[2].style.display = 'none';
+    const back = document.querySelector('a.btn.ghost.full'); if (back) back.innerHTML = `← ${T2('Torna al percorso', 'Back to the route')}`;
+  }
   $('#ofile').onchange = async (e) => { const fl = e.target.files[0]; if (!fl) return; st.file = await fitImage(fl, 2000); $('#ophoto').innerHTML = `<img src="${URL.createObjectURL(st.file)}" alt="" style="max-width:100%;border-radius:10px">`; };
   $('#or').oninput = () => { $('#orv').textContent = $('#or').value + ' m'; };
   waitLeaflet().then(() => {
@@ -7754,19 +7836,19 @@ async function adminCreatorTab(box) {
 }
 
 // ---------- Amministrazione: artisti
-async function adminArtTab(box) {
+async function adminArtTab(box, sport = false) {
   let list = [];
-  try { list = await B.adminArtists(); } catch (err) { box.innerHTML = `<div class="msg err">${esc(errText(err))}<br>Hai lanciato il codice SQL di Ubi Arte (20261122100000_arte.sql)?</div>`; return; }
-  box.innerHTML = `<div class="card"><p class="small">🎨 <b>Ubi Arte</b>: pagina dell'artista, mostre a cielo aperto con 20 postazioni, anteprima per l'artista, pannello con i numeri. <b>Spunta «Visibile al pubblico» solo dopo il consenso scritto dell'artista.</b></p>
-      <button class="full" id="anew">＋ Nuovo artista</button></div><div id="aform"></div><div id="areq"></div>
+  try { list = (await B.adminArtists()).filter((a) => isTr(a) === sport); } catch (err) { box.innerHTML = `<div class="msg err">${esc(errText(err))}<br>Hai lanciato il codice SQL di Ubi Arte (20261122100000_arte.sql)?</div>`; return; }
+  box.innerHTML = `<div class="card"><p class="small">${sport ? '🏋️ <b>Ubi Sport</b>: pagina del trainer, percorsi con stazioni (esercizi in video), le prime 5 stazioni gratuite e poi l\'avviso verso il suo shop. <b>Spunta «Visibile al pubblico» solo dopo il consenso del trainer.</b> Dopo averlo creato, collega il suo account Ubi con l\'email e metti il link del suo shop.' : '🎨 <b>Ubi Arte</b>: pagina dell\'artista, mostre a cielo aperto con 20 postazioni, anteprima per l\'artista, pannello con i numeri. <b>Spunta «Visibile al pubblico» solo dopo il consenso scritto dell\'artista.</b>'}</p>
+      <button class="full" id="anew">＋ ${sport ? 'Nuovo trainer' : 'Nuovo artista'}</button></div><div id="aform"></div><div id="areq"></div>
     ${list.map((a) => `<div class="card"><div class="row" style="align-items:center">${artAvatar(a)}<div style="flex:1"><b>${esc(a.name)}</b> <span class="small ${a.active ? 'ok' : 'muted'}">${a.active ? '🟢 pubblico' : '🔒 privato'}</span><div class="small muted">${esc(a.slug)}${a.user_id ? ' · 👤 account collegato' : ''}</div></div></div>
-      <div class="admtabs" style="margin-top:8px"><button class="ghost" data-edit="${esc(a.id)}">✏️ Modifica</button><a class="btn ghost" href="#/artista/${esc(a.slug)}">👁 Pagina</a><a class="btn ghost" href="#/arte-pannello/${esc(a.slug)}">📊 Pannello</a><a class="btn ghost" href="#/mostra-nuova/${esc(a.slug)}">＋ Mostra</a></div></div>`).join('')}`;
+      <div class="admtabs" style="margin-top:8px"><button class="ghost" data-edit="${esc(a.id)}">✏️ Modifica</button><a class="btn ghost" href="#/artista/${esc(a.slug)}">👁 Pagina</a><a class="btn ghost" href="#/arte-pannello/${esc(a.slug)}">📊 Pannello</a><a class="btn ghost" href="#/mostra-nuova/${esc(a.slug)}">＋ ${isTr(a) ? 'Percorso' : 'Mostra'}</a></div></div>`).join('')}`;
   const form = (a = {}) => {
     const s = a.socials || {}; const w = a.works || [];
-    $('#aform').innerHTML = `<div class="card"><h3>${a.id ? 'Modifica' : 'Nuovo artista'}</h3>
+    $('#aform').innerHTML = `<div class="card"><h3>${a.id ? 'Modifica' : (sport ? 'Nuovo trainer' : 'Nuovo artista')}</h3>
       <label>Nome</label><input id="an" value="${esc(a.name || '')}" maxlength="80">
       <label>Indirizzo della pagina</label><input id="as" value="${esc(a.slug || '')}" placeholder="vanni-rocca" maxlength="40">
-      <label>Tipo</label><select id="ak">${Object.entries(ART_KINDS).map(([k, n]) => `<option value="${k}" ${a.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label>Tipo</label><select id="ak">${Object.entries(ART_KINDS).filter(([k]) => (k === 'trainer') === sport).map(([k, n]) => `<option value="${k}" ${a.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <label>Frase breve</label><input id="at" value="${esc(a.tagline || '')}" maxlength="140" placeholder="Es. La Sardegna nei volti e nei costumi">
       <label>Biografia</label><textarea id="ab" rows="5" maxlength="3000">${esc(a.bio || '')}</textarea>
       <label>Foto dell'artista</label>${a.photo_url ? `<img src="${esc(a.photo_url)}" class="artav lg" alt="">` : ''}<input type="file" id="ap" accept="image/*">
@@ -7790,12 +7872,12 @@ async function adminArtTab(box) {
         const id = await B.adminArtistSave({ id: a.id, name: $('#an').value.trim(), slug: $('#as').value.trim(), kind: $('#ak').value, tagline: $('#at').value.trim() || null, bio: $('#ab').value.trim() || null,
           photo_url: (await up('#ap')) || a.photo_url || null, works, socials, shop_url: shop || null, active: $('#aa').checked });
         const em = $('#ae').value.trim(); if (em && !(await B.adminArtistSetUser(id, em))) throw new Error('Nessun account Ubi con questa email: l\'artista deve prima iscriversi.');
-        adminArtTab(box);
+        adminArtTab(box, sport);
       } catch (err) { msg($('#afm'), errText(err)); b.disabled = false; b.textContent = 'Salva'; }
     };
   };
   $('#anew').onclick = () => form();
-  adminArtRequestsBox($('#areq'), () => adminArtTab(box));
+  if (!sport) adminArtRequestsBox($('#areq'), () => adminArtTab(box, sport));
   box.querySelectorAll('[data-edit]').forEach((x) => { x.onclick = () => form(list.find((a) => a.id === x.dataset.edit)); });
 }
 

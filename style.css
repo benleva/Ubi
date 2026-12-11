@@ -639,3 +639,23 @@ body.vp-on { overflow: hidden; }
 .rtn.big { width: 30px; height: 30px; font-size: 15px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 
 .pswl { position: absolute; top: 6px; left: 38px; white-space: nowrap; font-size: 11px; font-weight: 800; background: #fff; color: #1f3a5f; border: 1.5px solid #e8743b; padding: 2px 7px; border-radius: 9px; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+
+/* Ubi Sport: stesso motore delle mostre, colori da allenamento */
+body.artt.sport { --brand: #12372a; --accent: #e8743b; --bg: #f1f6f2; --line: #cfe0d4; --card: #ffffff; }
+body.artt.sport .top { background: #12372a; border-bottom: 3px solid #e8743b; }
+body.artt.sport h1, body.artt.sport h2, body.artt.sport h3 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0; }
+body.artt.sport .msg.info { background: #e3f1e8; color: #12372a; }
+body.artt.sport button.accent, body.artt.sport .btn.accent { background: #e8743b; color: #fff; }
+body.artt.sport .card { border-color: #d4e4d9; }
+body.sport .arthero { background: linear-gradient(160deg, #12372a, #1f6b4e); color: #eaf6ee; }
+body.sport .arthero p { color: #d3ebdb; }
+body.sport .arthero .arttag { font-family: inherit; }
+body.sport .artk { color: #ffb88f !important; }
+body.sport .artav { border-color: #e8743b; background: #e3f1e8; }
+body.sport .artgo, body.sport .artex .edist { color: #e8743b; }
+body.sport .artshop { background: #e8743b !important; }
+body.sport .artq blockquote, body.sport .artt blockquote { border-left-color: #e8743b; font-family: inherit; font-style: normal; }
+body.sport .tico.artb { background: #fff; color: #12372a; border: 3px solid #e8743b; border-radius: 50%; font-family: system-ui, sans-serif; }
+body.sport .tico.artb.done { background: #e8743b; color: #fff; }
+.sportbtn { background: #12372a; color: #fff; }
+.spnotice { border: 2px solid #e8743b; }
