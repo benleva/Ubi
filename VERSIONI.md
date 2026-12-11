@@ -97,6 +97,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.203 | 11/12/2026 | 3f793ee | Il pulsante «Guarda l'esercizio» compare sempre per admin/trainer |
 | v.204 | 11/12/2026 | ddcd792 | Ubi Sport: «Guarda l'esercizio» al posto di capsula/sblocca |
 | v.205 | 11/12/2026 | 074c497 | Ubi Sport: niente più parole capsula/sblocca nei testi |
+| v.206 | 11/12/2026 | (da registrare) | Video tutorial per i trainer nella guida Sport; anteprima e testi Sport senza capsula |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

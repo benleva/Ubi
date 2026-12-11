@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111418';
+import { CONFIG } from './config.js?v=202612111444';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111418';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111444';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.205';
+const APP_VERSION = 'v.206';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2651,7 +2651,7 @@ async function viewContent(slug, user) {
   const opensAt = t.unlock_at ? new Date(t.unlock_at) : null;
   const early = opensAt && Date.now() < opensAt.getTime() && !t.is_owner;
   const anywhereNow = gi ? !!t.open_anywhere : opensAt && t.open_anywhere && Date.now() >= opensAt.getTime();
-  const capLine = opensAt ? `<div class="msg info small">⏳ Capsula del tempo · si apre dal <b>${opensAt.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</b> alle <b>${opensAt.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}</b>${t.open_anywhere ? ', anche da lontano' : ', sul posto'}</div>` : '';
+  const capLine = opensAt && !(art && isTr(art.artist)) ? `<div class="msg info small">⏳ Capsula del tempo · si apre dal <b>${opensAt.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</b> alle <b>${opensAt.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}</b>${t.open_anywhere ? ', anche da lontano' : ', sul posto'}</div>` : '';
   const expiresAt = t.expires_at ? new Date(t.expires_at) : null;
   const expiredAlready = expiresAt && Date.now() >= expiresAt.getTime();
   const expiryLine = expiresAt && t.is_owner ? (expiredAlready
@@ -3857,6 +3857,7 @@ const VIDEOS = {
   a_nfc: { f: 'video/Ubi-admin-nfc.mp4', s: 21 },
   a_caccia: { f: 'video/Ubi-admin-caccia-v2.mp4', s: 20 },
   social: { f: 'video/Ubi-tutorial-social-in-un-pin.mp4', s: 26 },
+  trainer: { f: 'video/Ubi-tutorial-trainer.mp4', s: 53, n: 'Trainer: crea il tuo percorso' },
   creatorsciame: { f: 'video/Ubi-tutorial-creator-sciame.mp4', fe: 'video/Ubi-tutorial-creator-sciame-EN.mp4', s: 42, n: 'Creator e Sciame' },
   dating: { f: 'video/Ubi-tutorial-dating-entra.mp4', s: 30, n: 'Entra e lascia un biglietto' },
   dating2: { f: 'video/Ubi-tutorial-dating-conoscersi.mp4', s: 33, n: 'Rispondi e conoscetevi' },
@@ -6511,7 +6512,7 @@ const GUIDE_ROLES = [
     faq: ['🎨 Ubi Arte'], vid: [], act: [['#/arte/candidati', '📝 Proponi la tua mostra'], ['#/arte', '🎨 Ubi Arte']] },
   { k: 'trainer', e: '🏋️', n: 'Trainer e percorsi sportivi', d: 'Il tuo percorso di allenamento all\'aperto: 5 stazioni gratis, poi il tuo shop.',
     steps: [`Scrivici su <a href="${SP_WA}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a>: attiviamo la tua pagina da trainer e colleghiamo il tuo account Ubi.`, 'Dalla tua pagina tocca <b>Nuovo percorso</b>: scegli il luogo sulla mappa e quante stazioni (da 1 a 40).', 'In ogni <b>stazione</b> scrivi il nome dell\'esercizio, ripetizioni, livello e durata, spiega come si fa e incolla il link del <b>video dimostrativo</b> (YouTube, Instagram, TikTok…).', 'Le <b>prime 5 stazioni sono gratuite</b>. Dalla sesta, chi arriva vede un avviso con il pulsante verso il tuo shop.', '<b>Per vendere un percorso:</b> nel tuo shop crea una pagina dedicata a quel percorso e incolla il suo link in <b>Gestisci il percorso › Shop: link di questo percorso</b>. Così il pulsante porta l\'utente dritto alla pagina di acquisto di quel percorso.', 'Se non hai una pagina per ogni percorso, metti la <b>home del tuo shop</b>: puoi vendere, per esempio, un abbonamento.', 'Se non metti nessun link, <b>tutte le stazioni restano gratuite</b>.', '<b>Sicurezza:</b> ogni stazione ricorda di allenarsi secondo le proprie condizioni e di sentire un medico in caso di dubbi. Scegli luoghi sicuri, lontani dal traffico.'],
-    faq: ['🏋️ Ubi Sport'], vid: [], act: [['#/sport', '🏋️ Ubi Sport']] },
+    faq: ['🏋️ Ubi Sport'], vid: ['trainer'], act: [['#/sport', '🏋️ Ubi Sport']] },
   { k: 'scrittori', e: '📚', n: 'Scrittori e case editrici', d: 'Il libro davanti alla libreria, con il video dell\'autore.',
     steps: ['Scegli i luoghi: le librerie dove vuoi far trovare il libro.', 'Nel pin metti il <b>video dell\'autore</b>, un estratto e il <b>link</b> per acquistare.', 'Con lo <b>sciame</b> lo stesso pin può comparire davanti a molte librerie in un colpo solo.', 'Vedi quante persone aprono il pin e il link, senza nomi né e-mail.'],
     faq: ['📚 Per scrittori', '🐝 Sciame'], vid: [], act: [['#/sciame', '🐝 Sciame']] },
@@ -6607,7 +6608,7 @@ function artHead(art, slug) {
     <div class="msg info small artline">${isTr(a) ? '🏋️ ' + T2('Stazione', 'Station') : '🎨 ' + T2('Opera', 'Artwork')} <b>${art.step || '?'}</b> ${T2('di', 'of')} ${art.steps} · ${isTr(a) ? T2('percorso', 'route') : T2('mostra', 'exhibition')} <a href="#/mostra/${esc(e.id)}">«${esc(e.title || '')}»</a>${e.place_name ? ` · ${esc(e.place_name)}` : ''}</div>
     ${art.step === 1 ? `<a class="btn ghost full" href="#/mostra/${esc(e.id)}">📖 ${isTr(a) ? T2('Leggi la presentazione del percorso', 'Read the route introduction') : T2('Leggi la presentazione della mostra', 'Read the exhibition introduction')}</a>` : ''}
     ${artFacts(art.art || {}) ? `<p class="artfacts">${artFacts(art.art)}</p>` : ''}
-    ${art.can_preview ? `<button class="ghost full artprev" id="artprev" type="button">👁 ${isTr(art.artist) ? T2("Guarda l'esercizio (controllo admin)", 'Watch the exercise (check)') : T2("Anteprima dell'artista: apri da qui", "Artist preview: open from here")}</button>` : ''}`;
+    ${art.can_preview ? `<button class="ghost full artprev" id="artprev" type="button">👁 ${isTr(art.artist) ? T2("Guarda l'esercizio (anteprima)", 'Watch the exercise (preview)') : T2("Anteprima dell'artista: apri da qui", "Artist preview: open from here")}</button>` : ''}`;
 }
 
 // Scheda completa dopo lo sblocco
