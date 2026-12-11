@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111354';
+import { CONFIG } from './config.js?v=202612111400';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111354';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111400';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.201';
+const APP_VERSION = 'v.202';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6607,7 +6607,7 @@ function artHead(art, slug) {
     <div class="msg info small artline">${isTr(a) ? '🏋️ ' + T2('Stazione', 'Station') : '🎨 ' + T2('Opera', 'Artwork')} <b>${art.step || '?'}</b> ${T2('di', 'of')} ${art.steps} · ${isTr(a) ? T2('percorso', 'route') : T2('mostra', 'exhibition')} <a href="#/mostra/${esc(e.id)}">«${esc(e.title || '')}»</a>${e.place_name ? ` · ${esc(e.place_name)}` : ''}</div>
     ${art.step === 1 ? `<a class="btn ghost full" href="#/mostra/${esc(e.id)}">📖 ${isTr(a) ? T2('Leggi la presentazione del percorso', 'Read the route introduction') : T2('Leggi la presentazione della mostra', 'Read the exhibition introduction')}</a>` : ''}
     ${artFacts(art.art || {}) ? `<p class="artfacts">${artFacts(art.art)}</p>` : ''}
-    ${art.can_preview && !art.full ? `<button class="ghost full artprev" id="artprev" type="button">👁 ${T2("Anteprima dell'artista: apri da qui", "Artist preview: open from here")}</button>` : ''}`;
+    ${art.can_preview && !art.full ? `<button class="ghost full artprev" id="artprev" type="button">👁 ${isTr(art.artist) ? T2("Guarda l'esercizio (controllo)", 'Watch the exercise (check)') : T2("Anteprima dell'artista: apri da qui", "Artist preview: open from here")}</button>` : ''}`;
 }
 
 // Scheda completa dopo lo sblocco
