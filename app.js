@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111739';
+import { CONFIG } from './config.js?v=202612111743';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111739';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111743';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.212';
+const APP_VERSION = 'v.213';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3820,6 +3820,7 @@ const PDFS = [
   { k: 'campagne', t: 'Campagne regalo (garden e negozi)', f: 'pdf/Ubi-campagne-regalo.pdf' },
   { k: 'consumazione', t: 'Regala una consumazione (bar e pub)', f: 'pdf/Ubi-regala-una-consumazione.pdf' },
   { k: 'caccia', t: 'Caccia al tesoro', f: 'pdf/Ubi-caccia-al-tesoro.pdf' },
+  { k: 'scuola', t: 'Scuola · caccia al tesoro culturale (guida, istruzioni e cartoncini da stampare)', f: 'pdf/Ubi-scuola-caccia-al-tesoro.pdf' },
   { k: 'capsula', t: 'Capsula del tempo', f: 'pdf/Ubi-capsula-del-tempo.pdf' },
   { k: 'banner', t: 'Banner pubblicitario', f: 'pdf/Ubi-banner-pubblicitario.pdf' },
 ];
@@ -6126,8 +6127,8 @@ const FAQ_GUIDE = [
     <li><b>Il voto</b>: all'ultima tappa compare un codice. Il docente lo controlla in «Verifica un codice premio»: il regalo della caccia può essere un voto, come in una interrogazione.</li>
     <li><b>Cambiare le domande</b>: Modifica sulla tappa, senza spostarla (campo risposta vuoto = resta quella attuale). Va cambiato anche il cartoncino.</li>
     <li><b>Età</b>: da 14 anni; sotto i 18 serve l'accordo di un genitore, che l'app chiede all'iscrizione.</li></ul>
-    <p class="small">La guida per il docente e i cartoncini da stampare si chiedono a segreteria@ubipin.it.</p>
-    ${videoBtn('scuola')}`],
+    ${videoBtn('scuola')}${pdfShort('scuola')}
+    <p class="small">Il PDF contiene la guida per il docente, le istruzioni sui cartoncini e i 132 cartoncini da stampare.</p>`],
   ['Cos’è Ubi?', `<p>Ubi ti permette di <b>lasciare un contenuto in un luogo</b>: una foto, un video (fino a 60 secondi), un audio, un testo o un link. Chi lo riceve lo vede sulla mappa, ma può <b>aprirlo solo quando arriva lì</b> con il telefono.</p>
     ${videoBtn('pin')}`],
   ['🎪 Ubi alla fiera: come funziona', `<p>Una fiera usa Ubi con un <b>Cruscotto</b>: una pagina con i numeri, protetta da un PIN.</p>
