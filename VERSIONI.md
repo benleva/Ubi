@@ -103,6 +103,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.209 | 11/12/2026 | 5c1d42e | FAQ, Guida e idee e guida amministrazione: Ubi Sport (pubblicare, anteprima, controllo admin) |
 | v.210 | 11/12/2026 | 133a9af | Ubi Sport: modulo «Candidati come trainer» e candidature in admin |
 | v.211 | 11/12/2026 | f398a96 | FAQ: pulsante guida Sport e personal trainer e idea per i trainer |
+| v.212 | 11/12/2026 | (da registrare) | FAQ e idee: Scuola, caccia al tesoro culturale con cartoncini; video per il docente |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

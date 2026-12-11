@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111624';
+import { CONFIG } from './config.js?v=202612111739';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111624';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111739';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.211';
+const APP_VERSION = 'v.212';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3859,6 +3859,7 @@ const VIDEOS = {
   a_caccia: { f: 'video/Ubi-admin-caccia-v2.mp4', s: 20 },
   social: { f: 'video/Ubi-tutorial-social-in-un-pin.mp4', s: 26 },
   trainer: { f: 'video/Ubi-tutorial-trainer.mp4', s: 53, n: 'Trainer: crea il tuo percorso' },
+  scuola: { f: 'video/Ubi-tutorial-scuola.mp4', s: 45, n: 'Scuola: crea la caccia al tesoro' },
   creatorsciame: { f: 'video/Ubi-tutorial-creator-sciame.mp4', fe: 'video/Ubi-tutorial-creator-sciame-EN.mp4', s: 42, n: 'Creator e Sciame' },
   dating: { f: 'video/Ubi-tutorial-dating-entra.mp4', s: 30, n: 'Entra e lascia un biglietto' },
   dating2: { f: 'video/Ubi-tutorial-dating-conoscersi.mp4', s: 33, n: 'Rispondi e conoscetevi' },
@@ -6118,6 +6119,15 @@ async function viewThread(other, slug) {
 
 // ======================= GUIDA E IDEE (FAQ) =======================
 const FAQ_GUIDE = [
+  ['🏫 Scuola: caccia al tesoro culturale', `<p>Il docente trasforma la scuola (giardino, cortile, campi sportivi) in una <b>caccia al tesoro di cultura generale</b>. È <b>gratis</b> per scuola, docenti e studenti.</p>
+    <ul><li><b>Quanti pin</b>: 12 consigliati (una partenza e 11 indovinelli), circa 100 minuti. Si può fare da 8 pin (un'ora) fino a 20.</li>
+    <li><b>L'indovinello</b>: una domanda di cultura, per esempio «Quanti furono i re di Roma?». La risposta è un numero da 1 a 12.</li>
+    <li><b>I cartoncini</b>: nel punto indicato il docente appende 12 cartoncini numerati, ognuno con una parola. Lo studente cerca il numero giusto e scrive quella parola nell'app. Internet o un'intelligenza artificiale possono dare il numero, ma non la parola: bisogna essere sul posto. Dopo 5 risposte sbagliate l'app blocca per 15 minuti.</li>
+    <li><b>Il voto</b>: all'ultima tappa compare un codice. Il docente lo controlla in «Verifica un codice premio»: il regalo della caccia può essere un voto, come in una interrogazione.</li>
+    <li><b>Cambiare le domande</b>: Modifica sulla tappa, senza spostarla (campo risposta vuoto = resta quella attuale). Va cambiato anche il cartoncino.</li>
+    <li><b>Età</b>: da 14 anni; sotto i 18 serve l'accordo di un genitore, che l'app chiede all'iscrizione.</li></ul>
+    <p class="small">La guida per il docente e i cartoncini da stampare si chiedono a segreteria@ubipin.it.</p>
+    ${videoBtn('scuola')}`],
   ['Cos’è Ubi?', `<p>Ubi ti permette di <b>lasciare un contenuto in un luogo</b>: una foto, un video (fino a 60 secondi), un audio, un testo o un link. Chi lo riceve lo vede sulla mappa, ma può <b>aprirlo solo quando arriva lì</b> con il telefono.</p>
     ${videoBtn('pin')}`],
   ['🎪 Ubi alla fiera: come funziona', `<p>Una fiera usa Ubi con un <b>Cruscotto</b>: una pagina con i numeri, protetta da un PIN.</p>
@@ -6416,6 +6426,11 @@ const FAQ_GUIDE = [
 
 
 const FAQ_IDEAS = [
+  ['🏫 Scuola', 'scuola, docenti, caccia al tesoro, cultura', `<ul>
+    <li><b>Caccia al tesoro culturale</b>: 12 tappe nel cortile e nei campi, domande di storia, scienze, musica, educazione civica.</li>
+    <li><b>Risposte che si trovano sul posto</b>: cartoncini numerati appesi dal docente, per non poterle cercare su Internet.</li>
+    <li><b>Un voto come in interrogazione</b>: il regalo è il voto, il codice finale si verifica in app.</li>
+    <li><b>Gratis e riutilizzabile</b>: ogni anno si cambiano solo le domande, senza spostare le tappe.</li></ul>`],
   ['🏋️ Sport e personal trainer', 'sport, allenamento, percorso', `<ul>
     <li><b>Il tuo percorso in un parco</b>: 8 stazioni, un esercizio per ognuna, con video e consiglio. Le prime 5 sono gratis, poi il tuo shop.</li>
     <li><b>Una palestra o un dojo</b>: un percorso di prova nel parco vicino fa conoscere la scuola a chi passa.</li>
