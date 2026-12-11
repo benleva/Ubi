@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111412';
+import { CONFIG } from './config.js?v=202612111418';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111412';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111418';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.204';
+const APP_VERSION = 'v.205';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2750,8 +2750,8 @@ async function viewContent(slug, user) {
       <div id="um"></div>
       ${!user ? `<p class="muted small center">${T2('Gratis, ci vuole un minuto: registrati e il pin si apre quando arrivi sul posto.', 'Free, takes a minute: sign up and the pin opens when you get there.')}</p><button class="full accent" id="login">${T2('Registrati gratis e sblocca', 'Sign up free and unlock')}</button>`
         : (t.is_dating && !t.is_owner && !t.i_am_dating) ? '<div class="msg info small">I biglietti dating si aprono solo se sei iscritto a Ubi Dating (riservato ai maggiorenni).</div><a class="btn full accent" href="#/dating">💗 Iscriviti a Ubi Dating</a>'
-        : early ? `<div class="capsule center"><div style="font-size:44px">⏳</div><p>Questa capsula si apre tra</p><div class="countdown" id="countdown">…</div>
-            <p class="muted small">${t.open_anywhere ? 'Quel giorno potrai aprirla da dove vuoi.' : 'Quel giorno dovrai essere sul posto.'}</p></div>`
+        : early ? `<div class="capsule center"><div style="font-size:44px">⏳</div><p>${art && isTr(art.artist) ? 'Questa stazione sarà disponibile tra' : 'Questa capsula si apre tra'}</p><div class="countdown" id="countdown">…</div>
+            <p class="muted small">${t.open_anywhere ? (art && isTr(art.artist) ? 'Da quel giorno potrai guardarla da dove vuoi.' : 'Quel giorno potrai aprirla da dove vuoi.') : 'Quel giorno dovrai essere sul posto.'}</p></div>`
         : `<button class="full accent" id="unlock">${art && isTr(art.artist) ? `▶️ ${T2("Guarda l'esercizio", 'Watch the exercise')}` : (anywhereNow ? '🔓 Apri la capsula' : '🔓 Sblocca qui')}</button>`}
     </div>
     ${t.is_dating ? '' : pinShareCard(t.title, slug, t.hint, t.hunt_id && t.hunt_step === 1 ? { title: t.hunt_title || t.title, prize: '', steps: t.hunt_steps } : null)}`;
@@ -2778,7 +2778,7 @@ async function viewContent(slug, user) {
     const d = distanceM(t.lat, t.lng, p.lat, p.lng);
     const near = d <= t.unlock_radius_m + Math.min(p.acc, 30);
     $('#dist').textContent = fmtDist(d); $('#dist').classList.toggle('near', near);
-    $('#dtxt').textContent = near ? 'Sei arrivato: puoi sbloccare!' : `Avvicinati ancora (si apre entro ${t.unlock_radius_m} m) · GPS ± ${Math.round(p.acc)} m`;
+    $('#dtxt').textContent = near ? (art && isTr(art.artist) ? 'Sei arrivato: puoi guardare l\'esercizio!' : 'Sei arrivato: puoi sbloccare!') : `Avvicinati ancora (si apre entro ${t.unlock_radius_m} m) · GPS ± ${Math.round(p.acc)} m`;
     if (map) {
       if (!meMarker) { meMarker = L.circleMarker([p.lat, p.lng], { radius: 8, color: '#1f3a5f', fillOpacity: 0.9 }).addTo(map); map.fitBounds([[t.lat, t.lng], [p.lat, p.lng]], { padding: [40, 40], maxZoom: 17 }); }
       meMarker.setLatLng([p.lat, p.lng]);
