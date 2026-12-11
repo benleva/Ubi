@@ -659,3 +659,7 @@ body.sport .tico.artb { background: #fff; color: #12372a; border: 3px solid #e87
 body.sport .tico.artb.done { background: #e8743b; color: #fff; }
 .sportbtn { background: #12372a; color: #fff; }
 .spnotice { border: 2px solid #e8743b; }
+body.sport .artjoin { background: #12372a !important; color: #eaf6ee; }
+body.sport .artjoin .btn.ghost, body.sport .artjoin .guidebtn { color: #fff; border-color: #6fb591; }
+.artav.lg, .artav.xl { flex: 0 0 auto; }
+span.artav, span.artav0 { flex: 0 0 auto !important; }

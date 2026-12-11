@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111304';
+import { CONFIG } from './config.js?v=202612111309';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111304';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111309';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.199';
+const APP_VERSION = 'v.200';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2633,7 +2633,7 @@ async function viewContent(slug, user) {
   setPubTheme(biz);
   if (biz && biz.logo_url) t.logo_url = biz.logo_url;
   const art = !t.is_dating && isArt(t) ? await B.artInfo(slug) : null;   // Ubi Arte: opera di una mostra
-  setArtTheme(!!art);
+  setArtTheme(!!art, !!art && isTr(art.artist));
   if (art && !user) store.set('ubi_art_src', JSON.stringify({ slug: art.artist.slug, name: art.artist.name, photo_url: art.artist.photo_url, t: Date.now() }));
   if (t.hunt_locked && !t.is_owner) {
     app.innerHTML = `<h1>🗺️ <span translate="no">${esc(t.title)}</span></h1><div class="card center"><p style="font-size:42px;margin:0">🔒</p>
@@ -7001,6 +7001,9 @@ async function viewExhibitionManage(id) {
       <p class="small muted">${T2(`Le prime ${SP_FREE} stazioni sono gratuite. Dalla sesta chi arriva vede un avviso con il pulsante verso il tuo shop. Incolla qui il link della pagina del TUO shop dedicata a questo percorso. Se non ce l'hai, metti la home del tuo shop (per esempio con un abbonamento). Se lasci vuoto, tutte le stazioni restano gratuite.`, `The first ${SP_FREE} stations are free. From the sixth, visitors see a notice with a button to your shop. Paste the link of YOUR shop page for this route. If you do not have one, use your shop home page (for example with a subscription). If empty, all stations stay free.`)}</p>
       <input id="xshop" type="url" placeholder="https://…" value="${esc(e.shop_url || '')}" maxlength="300"><div id="xshm"></div><button class="full" id="xshs">💾 ${T2('Salva il link', 'Save the link')}</button></div>`);
     document.querySelector('#xpub').innerHTML = e.published ? '🔒 ' + T2('Nascondi', 'Hide') : '🟢 ' + T2('Pubblica il percorso', 'Publish the route');
+    const WORDS = [["opere con la foto", "stazioni con la foto"], ["La mostra è visibile", "Il percorso è visibile"], ["Le postazioni", "Le stazioni"], ["postazione", "stazione"], ["Foto delle opere", "Foto delle stazioni"], ["tutta la mostra", "tutto il percorso"], ["Porta la mostra", "Porta il percorso"], ["Clona la mostra", "Clona il percorso"], ["Copia tutte le opere", "Copia tutte le stazioni"], ["Pubblicala quando le opere sono pronte (e l'artista ha dato il suo consenso)", "Pubblicalo quando le stazioni sono pronte (e il trainer ha dato il suo consenso)"], ["per l'artista, una galleria, uno sponsor", "per il trainer o uno sponsor"], ["artworks with a photo", "stations with a photo"], ["Bring it somewhere else", "Bring the route somewhere else"]];
+    const walker = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) { if (n.parentElement.closest('.exman')) continue; let t = n.nodeValue; WORDS.forEach(([a, b]) => { t = t.split(a).join(b); }); if (t !== n.nodeValue) n.nodeValue = t; }
     $('#xshs').onclick = async () => { const u = $('#xshop').value.trim(); if (u && !/^https:\/\//.test(u)) return msg($('#xshm'), T2('Il link deve iniziare con https://', 'The link must start with https://')); try { await B.exhibitionShop(e.id, u); msg($('#xshm'), '✓ ' + T2('Salvato', 'Saved'), 'ok'); } catch (err) { msg($('#xshm'), errText(err)); } };
   }
   const titleOf = (name) => name.replace(/\.[a-z0-9]+$/i, '').replace(/^\d+[\s._-]*/, '').replace(/[-_]+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase());
