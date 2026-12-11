@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111309';
+import { CONFIG } from './config.js?v=202612111354';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111309';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111354';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.200';
+const APP_VERSION = 'v.201';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2623,7 +2623,9 @@ async function viewContent(slug, user) {
     app.innerHTML = `<div class="card center"><p style="font-size:44px;margin:0">🔒</p><h2>Questo ricordo è riservato</h2>
       <p class="muted">Solo chi l'ha ricevuto può aprirlo, oppure è stato rimosso.</p>
       <p>Con Ubi anche tu puoi lasciare foto, video e messaggi in un luogo: si aprono solo quando qualcuno ci arriva.</p>
-      <a class="btn full accent" href="#/">📍 Scopri Ubi e lascia il tuo</a></div>`;
+      <a class="btn full accent" href="#/">📍 Scopri Ubi e lascia il tuo</a>
+      <button class="ghost full" type="button" id="resback" style="margin-top:8px">← Torna indietro</button></div>`;
+    $('#resback').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/'; };
     return;
   }
   if (!t.is_owner) { try { const k = 'ubi_v_' + slug; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); B.trackVisit(slug); } } catch { /* */ } }   // conta l'apertura del link (una volta per visita)
