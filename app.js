@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111524';
+import { CONFIG } from './config.js?v=202612111624';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111524';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111624';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.210';
+const APP_VERSION = 'v.211';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6416,6 +6416,12 @@ const FAQ_GUIDE = [
 
 
 const FAQ_IDEAS = [
+  ['🏋️ Sport e personal trainer', 'sport, allenamento, percorso', `<ul>
+    <li><b>Il tuo percorso in un parco</b>: 8 stazioni, un esercizio per ognuna, con video e consiglio. Le prime 5 sono gratis, poi il tuo shop.</li>
+    <li><b>Una palestra o un dojo</b>: un percorso di prova nel parco vicino fa conoscere la scuola a chi passa.</li>
+    <li><b>Per un gruppo</b>: lo stesso percorso per il tuo corso, con la scheda in ogni stazione.</li>
+    <li><b>Dalla tua pagina</b>: condividi il link del percorso sui social e metti il link del tuo shop per i corsi completi.</li></ul>
+    <p><a href="#/sport/candidati">📝 Candidati come trainer</a> · <a href="#/guida/trainer">📘 Guida per trainer</a></p>`],
   ['👨‍👩‍👧 Famiglia', 'famiglia, ricordo, anniversario', `<ul>
     <li><b>Auguri sul posto</b>: un video di buon compleanno o di anniversario da aprire al ristorante della festa o nel luogo del "sì".</li>
     <li><b>Ricordi per i figli</b>: un video nel parco dove giocavano da piccoli, da scoprire quando ci torneranno da grandi.</li>
@@ -6522,7 +6528,7 @@ const GUIDE_ROLES = [
   { k: 'pittori', e: '🎨', n: 'Pittori e mostre', d: 'La tua mostra a cielo aperto, in qualsiasi città.',
     steps: ['Vai su <b>Ubi Arte</b> e tocca <b>Proponi la tua mostra</b>: raccontaci chi sei e le tue opere.', 'Prepariamo la tua <b>pagina d\'autore</b> con biografia, social e opere.', 'Le opere diventano <b>cornici numerate</b> sulla mappa, in un percorso che scegli tu: ognuna si apre solo sul posto.', 'La <b>stessa mostra</b> si copia in altre città con un tocco, adattando il percorso allo spazio.', 'Dal <b>pannello</b> vedi sblocchi, commenti e recensioni dei visitatori.', 'Le opere non si possono salvare né riprodurre senza permesso: i diritti restano tuoi.'],
     faq: ['🎨 Ubi Arte'], vid: [], act: [['#/arte/candidati', '📝 Proponi la tua mostra'], ['#/arte', '🎨 Ubi Arte']] },
-  { k: 'trainer', e: '🏋️', n: 'Trainer e percorsi sportivi', d: 'Il tuo percorso di allenamento all\'aperto: 5 stazioni gratis, poi il tuo shop.',
+  { k: 'trainer', e: '🏋️', n: 'Sport e personal trainer', d: 'Il tuo percorso di allenamento all\'aperto: 5 stazioni gratis, poi il tuo shop.',
     steps: [`Iscriviti a Ubi e compila <a href="#/sport/candidati">«Candidati come trainer»</a> (oppure scrivici su <a href="${SP_WA}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a>): attiviamo la tua pagina da trainer e colleghiamo il tuo account Ubi.`, 'Dalla tua pagina tocca <b>Nuovo percorso</b>: scegli il luogo sulla mappa e quante stazioni (da 1 a 40).', 'In ogni <b>stazione</b> scrivi il nome dell\'esercizio, ripetizioni, livello e durata, spiega come si fa e incolla il link del <b>video dimostrativo</b> (YouTube, Instagram, TikTok…).', '<b>Provalo tu</b>: su ogni stazione il pulsante <b>«Guarda l\'esercizio (anteprima)»</b> la apre da casa, senza essere sul posto.', '<b>Pubblica</b>: in <i>Gestisci il percorso</i> tocca <b>Pubblica</b>. Il percorso compare sulla mappa quando anche il tuo profilo trainer è acceso da noi.', 'Le <b>prime 5 stazioni sono gratuite</b>. Dalla sesta, chi arriva vede un avviso con il pulsante verso il tuo shop.', '<b>Per vendere un percorso:</b> nel tuo shop crea una pagina dedicata a quel percorso e incolla il suo link in <b>Gestisci il percorso › Shop: link di questo percorso</b>. Così il pulsante porta l\'utente dritto alla pagina di acquisto di quel percorso.', 'Se non hai una pagina per ogni percorso, metti la <b>home del tuo shop</b>: puoi vendere, per esempio, un abbonamento.', 'Se non metti nessun link, <b>tutte le stazioni restano gratuite</b>.', '<b>Sicurezza:</b> ogni stazione ricorda di allenarsi secondo le proprie condizioni e di sentire un medico in caso di dubbi. Scegli luoghi sicuri, lontani dal traffico.'],
     faq: ['🏋️ Ubi Sport'], vid: ['trainer'], act: [['#/sport', '🏋️ Ubi Sport']] },
   { k: 'scrittori', e: '📚', n: 'Scrittori e case editrici', d: 'Il libro davanti alla libreria, con il video dell\'autore.',
@@ -6567,7 +6573,8 @@ function viewFaq(arg) {
   app.innerHTML = `
     <h1>Guida e idee</h1>
     <p class="muted">Tutto quello che serve per usare Ubi, passo passo, e qualche idea per iniziare.</p>
-    ${guideBtn('', 'Guida per il tuo settore: negozio, creator, museo…')}
+    ${guideBtn('', 'Guida per il tuo settore: negozio, creator, museo, sport…')}
+    ${guideBtn('trainer', 'Guida per Sport e personal trainer')}
     <div class="seg" id="faqtabs"><button class="on" data-t="g">Come si usa</button><button data-t="i">Idee</button></div>
     <div id="faq-g">${FAQ_GUIDE.map((x, i) => det(x, i === 0)).join('')}</div>
     <div id="faq-i" hidden>${FAQ_IDEAS.map(([t, tags, body]) => `<details class="faq"><summary>${t}</summary><div>${body}
