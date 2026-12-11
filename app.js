@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111448';
+import { CONFIG } from './config.js?v=202612111453';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111448';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111453';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.207';
+const APP_VERSION = 'v.208';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -796,7 +796,7 @@ const artEntrance = (p1, p2) => {
 // il cartello sta dalla parte opposta all'opera 1, così non la copre
 const artEntranceIcon = (x, big = true) => { const w = big ? 150 : 120, h = big ? 58 : 46, left = x.s_lng != null && x.lng < x.s_lng;
   return L.divIcon({ className: '', iconSize: [w, h], iconAnchor: [left ? w - 12 : 12, h],
-  html: `<a class="artgate${big ? '' : ' sm'} ${left ? 'gl' : 'gr'}" href="#/mostra/${esc(x.id)}"><span class="ag1">🖼️ ${T2('INGRESSO MOSTRA', 'EXHIBITION ENTRANCE')}${x.published === false ? ' 🔒' : ''}</span><span class="ag2">${esc(x.title)}</span><span class="ag3">${esc(x.artist || '')}${x.steps ? ` · ${x.steps} ${T2('opere', 'artworks')}` : ''}</span></a>` }); };
+  html: `<a class="artgate${big ? '' : ' sm'} ${left ? 'gl' : 'gr'}${x.kind === 'trainer' ? ' sp' : ''}" href="#/mostra/${esc(x.id)}"><span class="ag1">${x.kind === 'trainer' ? '🏋️ ' + T2('PERCORSO SPORTIVO', 'SPORT ROUTE') : '🖼️ ' + T2('INGRESSO MOSTRA', 'EXHIBITION ENTRANCE')}${x.published === false ? ' 🔒' : ''}</span><span class="ag2">${esc(x.title)}</span><span class="ag3">${esc(x.artist || '')}${x.steps ? ` · ${x.steps} ${x.kind === 'trainer' ? T2('stazioni', 'stations') : T2('opere', 'artworks')}` : ''}</span></a>` }); };
 
 // postazione nuova di una mostra: pin nascosto «Opera N», da completare
 const artTag = (a) => String(a.name || '').toLowerCase().replace(/[,;#<>"]/g, '').slice(0, 24).trim() || 'arte';
@@ -1205,7 +1205,7 @@ function demoBackend() {
         if (!st.length) continue;
         const ent = artEntrance(st[0], st[1]);
         if (st[0].lat < b.s - 0.01 || st[0].lat > b.n + 0.01 || st[0].lng < b.w - 0.01 || st[0].lng > b.e + 0.01) continue;
-        out.push({ id: e.id, title: e.title, place_name: e.place_name, artist: a.name, steps: st.length, published: !!(e.published && a.active), ...ent });
+        out.push({ id: e.id, title: e.title, place_name: e.place_name, artist: a.name, steps: st.length, kind: a.kind, published: !!(e.published && a.active), ...ent });
       }
       return out;
     },
@@ -6782,7 +6782,7 @@ async function viewArtPreview(token) {
     const go = (sel) => { const c = $(sel); if (!c) return; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('pvhi'); void c.offsetWidth; c.classList.add('pvhi'); };
     stops.forEach((s) => L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: artBadge(s.step, '') }), title: s.title }).on('click', () => go(`#pv-${s.step}`)).addTo(map));
     const g = artEntrance(stops[0], stops[1]);
-    L.marker([g.lat, g.lng], { icon: artEntranceIcon({ ...g, id: e.id, title: e.title, artist: a.name, steps: stops.length }, false), zIndexOffset: 2000 }).on('click', () => go('#pvintro')).addTo(map);
+    L.marker([g.lat, g.lng], { icon: artEntranceIcon({ ...g, id: e.id, title: e.title, artist: a.name, kind: a.kind, steps: stops.length }, false), zIndexOffset: 2000 }).on('click', () => go('#pvintro')).addTo(map);
     if (stops.length > 1) L.polyline(stops.map((s) => [s.lat, s.lng]), { color: '#b08a3e', weight: 2, dashArray: '4 6' }).addTo(map);
     { const g = artEntrance(stops[0], stops[1]); map.fitBounds([...stops.map((s) => [s.lat, s.lng]), [g.lat, g.lng]], g.lng < g.s_lng ? { paddingTopLeft: [130, 60], paddingBottomRight: [30, 30], maxZoom: 19 } : { paddingTopLeft: [30, 60], paddingBottomRight: [130, 30], maxZoom: 19 }); }
   });
@@ -6831,7 +6831,7 @@ async function viewExhibition(id) {
     ${v.mine ? `<div class="msg info small">${e.published ? '🟢 ' + T2('Pubblicata', 'Published') : '🔒 ' + T2('Bozza: la vedete solo voi', 'Draft: only you can see it')} · <a href="#/mostra-gestisci/${esc(e.id)}"><b>⚙️ ${tr ? T2('Gestisci il percorso', 'Manage the route') : T2('Gestisci la mostra', 'Manage')}</b></a></div>` : ''}
     ${e.intro ? `<div class="card artbio">${linkify(e.intro)}</div>` : ''}
     <div id="emap" class="map tall"></div>
-    <div class="card"><h3>🖼️ ${T2('Il percorso', 'The route')}</h3>${stops.map((s) => `<a class="exstop" href="#/c/${esc(s.slug)}" data-lat="${s.lat}" data-lng="${s.lng}">${artBadge(s.step, 'sm')}<span>${esc(s.title)}</span><small class="edist">${s.unlocked ? '✓' : '🔒'}</small></a>`).join('')}</div>
+    <div class="card"><h3>${tr ? '🏃' : '🖼️'} ${T2('Il percorso', 'The route')}</h3>${stops.map((s) => `<a class="exstop" href="#/c/${esc(s.slug)}" data-lat="${s.lat}" data-lng="${s.lng}">${artBadge(s.step, 'sm')}<span>${esc(s.title)}</span><small class="edist">${s.unlocked ? '✓' : '🔒'}</small></a>`).join('')}</div>
     ${stops.length ? `<a class="btn full accent" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${stops[0].lat},${stops[0].lng}&travelmode=walking">🚶 ${tr ? T2('Vai alla stazione 1', 'Go to station 1') : T2("Vai all'opera 1", 'Go to artwork 1')}</a>` : ''}
     ${tr ? `<div class="card"><p class="small">🏅 ${shopU ? T2(`Le prime ${SP_FREE} stazioni sono gratuite. Per continuare c'è lo shop del trainer.`, `The first ${SP_FREE} stations are free. To continue there is the trainer's shop.`) : T2('Tutte le stazioni sono gratuite.', 'All stations are free.')}</p>${shopU ? `<a class="btn full" href="${esc(shopU)}" target="_blank" rel="noopener" data-artclick="shop" data-artist="${esc(a.id || '')}" data-slug="">🛒 ${T2('Lo shop del trainer', "The trainer's shop")}</a>` : ''}</div>` : ''}
     <div class="card"><h3>📤 ${tr ? T2('Condividi il percorso', 'Share the route') : T2('Condividi la mostra', 'Share the exhibition')}</h3><div class="linkbox">${esc(location.origin + location.pathname)}#/mostra/${esc(e.id)}</div>
@@ -6849,7 +6849,7 @@ async function viewExhibition(id) {
     const el = $('#emap'); if (!el || !document.body.contains(el) || !stops.length) return;
     const map = makeMap(el, stops[0].lat, stops[0].lng, 17); if (!map) return;
     stops.forEach((s) => L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: artBadge(s.step, s.unlocked ? 'done' : '') }), title: s.title }).on('click', () => { location.hash = `#/c/${s.slug}`; }).addTo(map));
-    { const g = artEntrance(stops[0], stops[1]); L.marker([g.lat, g.lng], { icon: artEntranceIcon({ ...g, id: e.id, title: e.title, artist: a.name, steps: stops.length }, false), zIndexOffset: 2000, interactive: false }).addTo(map);
+    { const g = artEntrance(stops[0], stops[1]); L.marker([g.lat, g.lng], { icon: artEntranceIcon({ ...g, id: e.id, title: e.title, artist: a.name, kind: a.kind, steps: stops.length }, false), zIndexOffset: 2000, interactive: false }).addTo(map);
 }
     if (stops.length > 1) L.polyline(stops.map((s) => [s.lat, s.lng]), { color: '#b08a3e', weight: 2, dashArray: '4 6' }).addTo(map);
     { const g = artEntrance(stops[0], stops[1]); map.fitBounds([...stops.map((s) => [s.lat, s.lng]), [g.lat, g.lng]], g.lng < g.s_lng ? { paddingTopLeft: [130, 60], paddingBottomRight: [30, 30], maxZoom: 19 } : { paddingTopLeft: [30, 60], paddingBottomRight: [130, 30], maxZoom: 19 }); }

@@ -1,0 +1,2 @@
+-- L'ingresso sulla mappa dice se il percorso è di un trainer (cartello verde «Percorso sportivo»).
+-- La funzione completa è stata applicata in produzione con la migrazione «exhibitions_in_box_kind»: aggiunge la colonna kind (artists.kind) al risultato di exhibitions_in_box.

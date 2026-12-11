@@ -99,6 +99,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.205 | 11/12/2026 | 074c497 | Ubi Sport: niente più parole capsula/sblocca nei testi |
 | v.206 | 11/12/2026 | d0ed6c6 | Video tutorial per i trainer nella guida Sport; anteprima e testi Sport senza capsula |
 | v.207 | 11/12/2026 | b71ba14 | Pannello del trainer: parole da percorso/stazione e tema verde |
+| v.208 | 11/12/2026 | (da registrare) | Ingresso sulla mappa verde «Percorso sportivo» per i trainer |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
