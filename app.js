@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111410';
+import { CONFIG } from './config.js?v=202612111412';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111410';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111412';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.203';
+const APP_VERSION = 'v.204';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2752,7 +2752,7 @@ async function viewContent(slug, user) {
         : (t.is_dating && !t.is_owner && !t.i_am_dating) ? '<div class="msg info small">I biglietti dating si aprono solo se sei iscritto a Ubi Dating (riservato ai maggiorenni).</div><a class="btn full accent" href="#/dating">💗 Iscriviti a Ubi Dating</a>'
         : early ? `<div class="capsule center"><div style="font-size:44px">⏳</div><p>Questa capsula si apre tra</p><div class="countdown" id="countdown">…</div>
             <p class="muted small">${t.open_anywhere ? 'Quel giorno potrai aprirla da dove vuoi.' : 'Quel giorno dovrai essere sul posto.'}</p></div>`
-        : `<button class="full accent" id="unlock">${anywhereNow ? '🔓 Apri la capsula' : '🔓 Sblocca qui'}</button>`}
+        : `<button class="full accent" id="unlock">${art && isTr(art.artist) ? `▶️ ${T2("Guarda l'esercizio", 'Watch the exercise')}` : (anywhereNow ? '🔓 Apri la capsula' : '🔓 Sblocca qui')}</button>`}
     </div>
     ${t.is_dating ? '' : pinShareCard(t.title, slug, t.hint, t.hunt_id && t.hunt_step === 1 ? { title: t.hunt_title || t.title, prize: '', steps: t.hunt_steps } : null)}`;
   bindPinShare(app);
@@ -6607,7 +6607,7 @@ function artHead(art, slug) {
     <div class="msg info small artline">${isTr(a) ? '🏋️ ' + T2('Stazione', 'Station') : '🎨 ' + T2('Opera', 'Artwork')} <b>${art.step || '?'}</b> ${T2('di', 'of')} ${art.steps} · ${isTr(a) ? T2('percorso', 'route') : T2('mostra', 'exhibition')} <a href="#/mostra/${esc(e.id)}">«${esc(e.title || '')}»</a>${e.place_name ? ` · ${esc(e.place_name)}` : ''}</div>
     ${art.step === 1 ? `<a class="btn ghost full" href="#/mostra/${esc(e.id)}">📖 ${isTr(a) ? T2('Leggi la presentazione del percorso', 'Read the route introduction') : T2('Leggi la presentazione della mostra', 'Read the exhibition introduction')}</a>` : ''}
     ${artFacts(art.art || {}) ? `<p class="artfacts">${artFacts(art.art)}</p>` : ''}
-    ${art.can_preview ? `<button class="ghost full artprev" id="artprev" type="button">👁 ${isTr(art.artist) ? T2("Guarda l'esercizio (controllo)", 'Watch the exercise (check)') : T2("Anteprima dell'artista: apri da qui", "Artist preview: open from here")}</button>` : ''}`;
+    ${art.can_preview ? `<button class="ghost full artprev" id="artprev" type="button">👁 ${isTr(art.artist) ? T2("Guarda l'esercizio (controllo admin)", 'Watch the exercise (check)') : T2("Anteprima dell'artista: apri da qui", "Artist preview: open from here")}</button>` : ''}`;
 }
 
 // Scheda completa dopo lo sblocco

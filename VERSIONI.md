@@ -95,6 +95,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.201 | 11/12/2026 | 96e1b03 | Pulsante Torna indietro nella pagina «ricordo riservato» |
 | v.202 | 11/12/2026 | 5043723 | Pulsante «Guarda l'esercizio» per controllo admin/trainer |
 | v.203 | 11/12/2026 | 3f793ee | Il pulsante «Guarda l'esercizio» compare sempre per admin/trainer |
+| v.204 | 11/12/2026 | (da registrare) | Ubi Sport: «Guarda l'esercizio» al posto di capsula/sblocca |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
