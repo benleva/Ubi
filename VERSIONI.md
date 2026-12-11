@@ -92,7 +92,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.198 | 11/12/2026 | fc151b2 | Tolto il codice HeyCatch dal sito |
 | v.199 | 11/12/2026 | 6fd0ed9 | Ubi Sport: trainer, percorsi con stazioni, 5 gratis e avviso shop, Guida, video esercizi |
 | v.200 | 11/12/2026 | 201a28d | Ubi Sport: tema pin, parole da allenamento nella gestione, avatar |
-| v.201 | 11/12/2026 | (da registrare) | Pulsante Torna indietro nella pagina «ricordo riservato» |
+| v.201 | 11/12/2026 | 96e1b03 | Pulsante Torna indietro nella pagina «ricordo riservato» |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
