@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111500';
+import { CONFIG } from './config.js?v=202612111524';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111500';
+import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111524';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.209';
+const APP_VERSION = 'v.210';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -449,7 +449,7 @@ async function supabaseBackend() {
       return ne;
     },
     // candidature degli artisti
-    async artRequestMine() { try { return (must(await sb.from('artist_requests').select('id,status,created_at,name').eq('user_id', (await B.user()).id).order('created_at', { ascending: false }).limit(1)) || [])[0] || null; } catch { return null; } },
+    async artRequestMine(sport = false) { try { const rows = must(await sb.from('artist_requests').select('id,status,created_at,name,kind').eq('user_id', (await B.user()).id).order('created_at', { ascending: false }).limit(10)) || []; return rows.find((x) => (x.kind === 'trainer') === !!sport) || null; } catch { return null; } },
     async artRequestSend(d) {
       const u = await B.user(); const stamp = Date.now(); const up = [];
       const put = async (blob, n) => { const path = `${u.id}/candidatura/${stamp}-${n}.jpg`; must(await sb.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: false })); up.push(path); return path; };
@@ -1005,7 +1005,7 @@ function demoBackend() {
       save(); return ne;
     },
     // candidature (demo: foto salvate come immagini nel telefono)
-    async artRequestMine() { return (db.requests || []).filter((r) => r.user_id === db.user?.id).slice(-1)[0] || null; },
+    async artRequestMine(sport = false) { return (db.requests || []).filter((r) => r.user_id === db.user?.id && (r.kind === 'trainer') === !!sport).slice(-1)[0] || null; },
     async artRequestSend(d) {
       const toUrl = (b) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
       const { portrait, works, ...rest } = d;
@@ -1349,6 +1349,7 @@ async function routeInner() {
   const user = await B.user();
   if (page === 'artista' && arg) return viewArtist(arg, user);
   if (page === 'arte' && arg === 'candidati') return viewArtApply(user);
+  if (page === 'sport' && arg === 'candidati') return viewTrainerApply(user);
   if (page === 'creator-pannello') return viewCreatorPanel(user);
   if (page === 'sciame') return viewSwarm(user);
   if (page === 'percorso' && arg) return viewRoute(arg, user);
@@ -5161,7 +5162,8 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li><b>Pannello dell'artista</b>: sblocchi per mostra e per opera, commenti, recensioni pubbliche, nuovi iscritti, clic su social e shop, opere dal vivo, «Scarica la tabella per Excel».</li></ol></details>
 <details><summary>5g · Ubi Sport: trainer e percorsi</summary>
 <p class="small">Gemello di Ubi Arte con parole e colori da sport (verde e arancione): il trainer ha una <b>stazione</b> per ogni esercizio, con video, ripetizioni, livello e consiglio. Sulla mappa l'ingresso è il cartello verde <b>«Percorso sportivo»</b>.</p>
-<ol><li><b>Creare il trainer</b>: admin › <b>🏋️ Sport</b> › «Nuovo trainer» (nome, disciplina, foto, bio, social), poi collega il suo account Ubi.</li>
+<ol><li><b>Le richieste</b>: il trainer compila <b>Ubi Sport › Candidati come trainer</b>; la richiesta arriva in <b>admin › 🏋️ Sport › Candidature dei trainer</b> (telefono, WhatsApp, email, social, stato e note).</li>
+<li><b>Creare il trainer</b>: dalla candidatura tocca <b>🏋️ Crea il trainer</b> (oppure «Nuovo trainer» a mano), poi collega il suo account Ubi.</li>
 <li><b>Accenderlo</b>: finché il profilo non è attivo, i suoi percorsi non compaiono a nessuno. Attivandolo lo approvi.</li>
 <li><b>Il percorso</b>: lo crea il trainer da «Nuovo percorso»; in <b>Gestisci il percorso</b> lo pubblica (🟢 Pubblica) e mette il link dello shop.</li>
 <li><b>Prime 5 gratis</b>: dalla sesta stazione, se c'è un link allo shop, compare l'avviso con «Vai allo shop». Senza link tutto è gratuito. Si fida del trainer e dell'utente: non c'è un controllo di pagamento.</li>
@@ -6521,7 +6523,7 @@ const GUIDE_ROLES = [
     steps: ['Vai su <b>Ubi Arte</b> e tocca <b>Proponi la tua mostra</b>: raccontaci chi sei e le tue opere.', 'Prepariamo la tua <b>pagina d\'autore</b> con biografia, social e opere.', 'Le opere diventano <b>cornici numerate</b> sulla mappa, in un percorso che scegli tu: ognuna si apre solo sul posto.', 'La <b>stessa mostra</b> si copia in altre città con un tocco, adattando il percorso allo spazio.', 'Dal <b>pannello</b> vedi sblocchi, commenti e recensioni dei visitatori.', 'Le opere non si possono salvare né riprodurre senza permesso: i diritti restano tuoi.'],
     faq: ['🎨 Ubi Arte'], vid: [], act: [['#/arte/candidati', '📝 Proponi la tua mostra'], ['#/arte', '🎨 Ubi Arte']] },
   { k: 'trainer', e: '🏋️', n: 'Trainer e percorsi sportivi', d: 'Il tuo percorso di allenamento all\'aperto: 5 stazioni gratis, poi il tuo shop.',
-    steps: [`Scrivici su <a href="${SP_WA}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a>: attiviamo la tua pagina da trainer e colleghiamo il tuo account Ubi.`, 'Dalla tua pagina tocca <b>Nuovo percorso</b>: scegli il luogo sulla mappa e quante stazioni (da 1 a 40).', 'In ogni <b>stazione</b> scrivi il nome dell\'esercizio, ripetizioni, livello e durata, spiega come si fa e incolla il link del <b>video dimostrativo</b> (YouTube, Instagram, TikTok…).', '<b>Provalo tu</b>: su ogni stazione il pulsante <b>«Guarda l\'esercizio (anteprima)»</b> la apre da casa, senza essere sul posto.', '<b>Pubblica</b>: in <i>Gestisci il percorso</i> tocca <b>Pubblica</b>. Il percorso compare sulla mappa quando anche il tuo profilo trainer è acceso da noi.', 'Le <b>prime 5 stazioni sono gratuite</b>. Dalla sesta, chi arriva vede un avviso con il pulsante verso il tuo shop.', '<b>Per vendere un percorso:</b> nel tuo shop crea una pagina dedicata a quel percorso e incolla il suo link in <b>Gestisci il percorso › Shop: link di questo percorso</b>. Così il pulsante porta l\'utente dritto alla pagina di acquisto di quel percorso.', 'Se non hai una pagina per ogni percorso, metti la <b>home del tuo shop</b>: puoi vendere, per esempio, un abbonamento.', 'Se non metti nessun link, <b>tutte le stazioni restano gratuite</b>.', '<b>Sicurezza:</b> ogni stazione ricorda di allenarsi secondo le proprie condizioni e di sentire un medico in caso di dubbi. Scegli luoghi sicuri, lontani dal traffico.'],
+    steps: [`Iscriviti a Ubi e compila <a href="#/sport/candidati">«Candidati come trainer»</a> (oppure scrivici su <a href="${SP_WA}" target="_blank" rel="noopener">WhatsApp 351 666 1495</a>): attiviamo la tua pagina da trainer e colleghiamo il tuo account Ubi.`, 'Dalla tua pagina tocca <b>Nuovo percorso</b>: scegli il luogo sulla mappa e quante stazioni (da 1 a 40).', 'In ogni <b>stazione</b> scrivi il nome dell\'esercizio, ripetizioni, livello e durata, spiega come si fa e incolla il link del <b>video dimostrativo</b> (YouTube, Instagram, TikTok…).', '<b>Provalo tu</b>: su ogni stazione il pulsante <b>«Guarda l\'esercizio (anteprima)»</b> la apre da casa, senza essere sul posto.', '<b>Pubblica</b>: in <i>Gestisci il percorso</i> tocca <b>Pubblica</b>. Il percorso compare sulla mappa quando anche il tuo profilo trainer è acceso da noi.', 'Le <b>prime 5 stazioni sono gratuite</b>. Dalla sesta, chi arriva vede un avviso con il pulsante verso il tuo shop.', '<b>Per vendere un percorso:</b> nel tuo shop crea una pagina dedicata a quel percorso e incolla il suo link in <b>Gestisci il percorso › Shop: link di questo percorso</b>. Così il pulsante porta l\'utente dritto alla pagina di acquisto di quel percorso.', 'Se non hai una pagina per ogni percorso, metti la <b>home del tuo shop</b>: puoi vendere, per esempio, un abbonamento.', 'Se non metti nessun link, <b>tutte le stazioni restano gratuite</b>.', '<b>Sicurezza:</b> ogni stazione ricorda di allenarsi secondo le proprie condizioni e di sentire un medico in caso di dubbi. Scegli luoghi sicuri, lontani dal traffico.'],
     faq: ['🏋️ Ubi Sport'], vid: ['trainer'], act: [['#/sport', '🏋️ Ubi Sport']] },
   { k: 'scrittori', e: '📚', n: 'Scrittori e case editrici', d: 'Il libro davanti alla libreria, con il video dell\'autore.',
     steps: ['Scegli i luoghi: le librerie dove vuoi far trovare il libro.', 'Nel pin metti il <b>video dell\'autore</b>, un estratto e il <b>link</b> per acquistare.', 'Con lo <b>sciame</b> lo stesso pin può comparire davanti a molte librerie in un colpo solo.', 'Vedi quante persone aprono il pin e il link, senza nomi né e-mail.'],
@@ -6699,7 +6701,8 @@ async function viewSport() {
       <small class="muted">${a.exhibitions} ${a.exhibitions === 1 ? T2('percorso', 'route') : T2('percorsi', 'routes')}</small></span><span class="artgo">›</span></a>`).join('')
       : `<div class="card muted center">${T2('I primi percorsi stanno arrivando.', 'The first routes are coming.')}</div>`}
     <div class="card artjoin"><h3>${T2('Sei un trainer?', 'Are you a trainer?')}</h3><p class="small">${T2('Crea il tuo percorso di allenamento in un parco o in una piazza: esercizi spiegati in video, le prime 5 stazioni gratis e poi il tuo shop. Ti aiutiamo noi a cominciare.', 'Create your training route in a park or a square: exercises explained in video, the first 5 stations free and then your shop. We help you get started.')}</p>
-      <a class="btn full accent" href="${SP_WA}" target="_blank" rel="noopener">💬 ${T2('Scrivici su WhatsApp', 'Message us on WhatsApp')}</a>
+      <a class="btn full accent" href="#/sport/candidati">📝 ${T2('Candidati come trainer', 'Apply as a trainer')}</a>
+      <a class="btn full ghost" href="${SP_WA}" target="_blank" rel="noopener">💬 ${T2('Oppure scrivici su WhatsApp', 'Or message us on WhatsApp')}</a>
       ${guideBtn('trainer', T2('Guida per trainer', 'Guide for trainers'))}</div>
     <a class="btn ghost full" href="#/">${T2('Torna a Ubi', 'Back to Ubi')}</a>`;
 }
@@ -7300,12 +7303,68 @@ async function viewArtApply(user) {
     } catch (err) { msg($('#rm'), errText(err)); b.disabled = false; b.textContent = T2('Invia la candidatura', 'Send application'); }
   };
 }
-async function adminArtRequestsBox(box, reloadAll) {
-  let list = []; try { list = await B.adminArtRequests(); } catch { box.innerHTML = '<div class="msg info small">Candidature: esegui il SQL 20261122110000_arte_candidature.sql.</div>'; return; }
+// ---------- Candidatura: trainer che vogliono i loro percorsi su Ubi Sport
+async function viewTrainerApply(user) {
+  setArtTheme(true, true);
+  const intro = `<section class="arthero"><p class="artk">UBI SPORT · PER I TRAINER</p><h1>${T2('Il tuo percorso di allenamento, in un parco vero', 'Your training route, in a real park')}</h1>
+    <p>${T2('Esercizi spiegati in video, stazione dopo stazione: le prime 5 sono gratuite, poi chi vuole continuare passa dal tuo shop. Tutto gratis per te. Raccontaci chi sei: lo costruiamo insieme.', 'Exercises explained in video, station by station. Free for you. Tell us about you.')}</p></section>`;
+  if (!user) {
+    app.innerHTML = `${intro}<div class="card"><ul class="small"><li>${T2('La tua pagina da trainer, con social e shop', 'Your trainer page with socials and shop')}</li><li>${T2('Percorsi con video, ripetizioni e consigli', 'Routes with videos and tips')}</li><li>${T2('Il link al tuo shop dalla sesta stazione', 'Your shop link from station 6')}</li></ul>
+      <button class="full accent" id="alog">${T2('Registrati e invia la candidatura', 'Sign up and apply')}</button><p class="muted small center">${T2('Ubi è gratis.', 'Ubi is free.')}</p></div>`;
+    $('#alog').onclick = () => { setPending('#/sport/candidati'); viewLogin('', 'signup'); };
+    return;
+  }
+  if (!(await ensureProfile())) { setPending('#/sport/candidati'); return viewConsent(); }
+  const mine = await B.artRequestMine(true);
+  if (mine) {
+    const st = REQ_STATUS[mine.status] || REQ_STATUS.nuova;
+    app.innerHTML = `${intro}<div class="card center"><p style="font-size:40px;margin:0">${st[0]}</p><h2>${T2('Candidatura inviata', 'Application sent')}</h2>
+      <p>${T2("L'hai inviata il", 'Sent on')} ${new Date(mine.created_at).toLocaleDateString(LOC)} · ${T2('stato', 'status')}: <b>${st[1]}</b></p>
+      <p class="muted small">${T2('Ti contattiamo noi per telefono o WhatsApp. Per qualsiasi cosa: 351 666 1495.', 'We will contact you.')}</p>
+      <a class="btn full accent" href="${SP_WA}" target="_blank" rel="noopener">💬 WhatsApp</a></div><a class="btn ghost full" href="#/sport">← Ubi Sport</a>`;
+    return;
+  }
+  const prof = await B.profile().catch(() => null);
+  const f = (id, label, ph = '', type = 'text', val = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" maxlength="200" placeholder="${esc(ph)}" value="${esc(val)}">`;
+  app.innerHTML = `${intro}
+    <div class="card"><h3>👤 ${T2('Chi sei', 'About you')}</h3>
+      ${f('tn', T2('Nome e cognome', 'Full name') + ' *', 'Es. Maria Rossi', 'text', prof?.display_name || '')}${f('tsn', T2('Nome da trainer', 'Trainer name') + ` <span class="muted small">(${T2('se diverso', 'if different')})</span>`)}
+      ${f('td', T2('Disciplina', 'Discipline') + ' *', 'Es. arti marziali, functional, yoga')}${f('tc', T2('Città', 'City'), 'Es. Bergamo')}</div>
+    <div class="card"><h3>📞 ${T2('Contatti', 'Contacts')}</h3>
+      ${f('tph', T2('Telefono o WhatsApp', 'Phone or WhatsApp') + ' *', '+39 …', 'tel')}${f('te', 'Email', '', 'email', user.email || '')}
+      ${f('tw', T2('Sito web', 'Website'), 'https://…', 'url')}${f('tig', 'Instagram', 'https://instagram.com/…', 'url')}${f('tyt', T2('YouTube o TikTok', 'YouTube or TikTok'), 'https://…', 'url')}${f('tsh', T2('Il tuo shop online', 'Your online shop'), 'https://…', 'url')}</div>
+    <div class="card"><h3>🏋️ ${T2('Il tuo allenamento', 'Your training')}</h3>
+      <label for="tb">${T2('Breve presentazione', 'Short introduction')} *</label><textarea id="tb" rows="5" maxlength="1500" placeholder="${T2('Chi sei, da quanti anni alleni, che percorso vorresti creare. Bastano poche righe.', 'Who you are, experience, the route you have in mind.')}"></textarea>
+      <label>${T2('La tua foto', 'Your photo')} <span class="muted small">(${T2('facoltativa', 'optional')})</span></label><input type="file" id="tp" accept="image/*"><div id="tpp" class="artworks n1" style="max-width:140px"></div></div>
+    <div class="card"><label class="inline"><input type="checkbox" id="tauth"> ${T2('Dichiaro che i video e i contenuti che userò sono miei o ne ho i diritti', 'The videos and contents I use are mine or I have the rights')}</label>
+      <label class="inline"><input type="checkbox" id="tcons"> ${T2('Acconsento al trattamento dei miei dati per essere ricontattato', 'I agree to be contacted')} (<a href="privacy.html" target="_blank">${T2('informativa', 'privacy')}</a>)</label>
+      <p class="muted small">${T2('Nulla viene pubblicato senza il tuo accordo.', 'Nothing is published without your agreement.')}</p>
+      <div id="tm"></div><button class="full accent" id="tsend">📨 ${T2('Invia la candidatura', 'Send application')}</button></div>
+    <a class="btn ghost full" href="#/sport">← Ubi Sport</a>`;
+  const st = { portrait: null };
+  $('#tp').onchange = async (e) => { const fl = e.target.files[0]; if (!fl) return; st.portrait = await fitImage(fl, 1200); $('#tpp').innerHTML = `<figure><img src="${URL.createObjectURL(st.portrait)}" alt=""></figure>`; };
+  $('#tsend').onclick = async () => {
+    const v = (id) => $(id).value.trim();
+    if (v('#tn').length < 2) return msg($('#tm'), T2('Scrivi nome e cognome.', 'Write your name.'));
+    if (v('#td').length < 2) return msg($('#tm'), T2('Scrivi la tua disciplina.', 'Write your discipline.'));
+    if (v('#tph').replace(/\D/g, '').length < 6) return msg($('#tm'), T2('Scrivi un telefono: ti contattiamo lì.', 'Write a phone number.'));
+    if (v('#tb').length < 20) return msg($('#tm'), T2('Scrivi qualche riga su di te.', 'Write a few lines about you.'));
+    if (!$('#tauth').checked || !$('#tcons').checked) return msg($('#tm'), T2('Spunta le due caselle per inviare.', 'Tick both boxes.'));
+    const socials = {}; [['instagram', '#tig'], ['youtube', '#tyt']].forEach(([k, id]) => { if (v(id)) socials[k] = v(id); });
+    const b = $('#tsend'); b.disabled = true; b.textContent = T2('Invio…', 'Sending…');
+    try {
+      await B.artRequestSend({ name: v('#tn'), stage_name: v('#tsn') || null, kind: 'trainer', city: v('#tc') || null, email: v('#te') || null, phone: v('#tph'),
+        website: v('#tw') || null, socials, shop_url: v('#tsh') || null, bio: `Disciplina: ${v('#td')}\n${v('#tb')}`, consent: true, portrait: st.portrait, works: [] });
+      viewTrainerApply(user);
+    } catch (err) { msg($('#tm'), errText(err)); b.disabled = false; b.textContent = T2('Invia la candidatura', 'Send application'); }
+  };
+}
+async function adminArtRequestsBox(box, reloadAll, sport = false) {
+  let list = []; try { list = (await B.adminArtRequests()).filter((x) => (x.kind === 'trainer') === !!sport); } catch { box.innerHTML = '<div class="msg info small">Candidature: esegui il SQL 20261122110000_arte_candidature.sql.</div>'; return; }
   const nuove = list.filter((r) => r.status === 'nuova' || r.city_request).length;
   const wa = (ph) => 'https://wa.me/' + ph.replace(/\D/g, '').replace(/^(?!39)(\d{9,10})$/, '39$1');
-  box.innerHTML = `<div class="card"><h3>📝 Candidature degli artisti ${nuove ? `<span class="msg info small" style="display:inline;padding:2px 8px">${nuove} nuove</span>` : ''}</h3>
-    <p class="small muted">Arrivano dalla pagina <a href="#/arte/candidati">Ubi Arte → Proponi la tua mostra</a>.</p>
+  box.innerHTML = `<div class="card"><h3>📝 ${sport ? 'Candidature dei trainer' : 'Candidature degli artisti'} ${nuove ? `<span class="msg info small" style="display:inline;padding:2px 8px">${nuove} nuove</span>` : ''}</h3>
+    <p class="small muted">${sport ? 'Arrivano dalla pagina <a href="#/sport/candidati">Ubi Sport → Candidati come trainer</a>.' : 'Arrivano dalla pagina <a href="#/arte/candidati">Ubi Arte → Proponi la tua mostra</a>.'}</p>
     ${list.length ? list.map((r) => `<div class="card" style="margin:8px 0" data-id="${esc(r.id)}"><div class="row" style="align-items:center">${r.portrait_url ? `<img class="artav lg" src="${esc(r.portrait_url)}" alt="">` : '<span class="artav lg artav0">🎨</span>'}
         <div style="flex:1"><b>${esc(r.name)}</b>${r.stage_name ? ` · <i>${esc(r.stage_name)}</i>` : ''}<div class="small muted">${esc(ART_KINDS[r.kind] || '')}${r.city ? ' · ' + esc(r.city) : ''} · ${new Date(r.created_at).toLocaleDateString(LOC)}</div></div></div>
       <p class="small">${esc(r.bio)}</p>
@@ -7314,7 +7373,7 @@ async function adminArtRequestsBox(box, reloadAll) {
         ${[['sito', r.website], ...Object.entries(r.socials || {}), ['shop', r.shop_url]].filter(([, u]) => u).map(([k, u]) => `<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)} ↗</a>`).join('')}</div>
       <label>Stato</label><select data-a="st">${Object.entries(REQ_STATUS).map(([k, [e, n]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>
       <label>Note (solo per te)</label><textarea data-a="nt" rows="2">${esc(r.notes || '')}</textarea>
-      <div class="row"><button class="ghost" data-a="save">Salva</button><button data-a="mk">🎨 Crea l'artista</button></div><div class="rqm"></div></div>`).join('') : '<p class="muted small">Ancora nessuna candidatura.</p>'}</div>`;
+      <div class="row"><button class="ghost" data-a="save">Salva</button><button data-a="mk">${r.kind === 'trainer' ? '🏋️ Crea il trainer' : "🎨 Crea l'artista"}</button></div><div class="rqm"></div></div>`).join('') : '<p class="muted small">Ancora nessuna candidatura.</p>'}</div>`;
   box.querySelectorAll('[data-id]').forEach((c) => {
     const r = list.find((x) => x.id === c.dataset.id); const out = c.querySelector('.rqm');
     c.querySelector('[data-a="save"]').onclick = async () => { try { await B.adminArtRequestSet(r.id, { status: c.querySelector('[data-a="st"]').value, notes: c.querySelector('[data-a="nt"]').value.trim() || null }); msg(out, 'Salvato ✓', 'ok'); } catch (err) { msg(out, errText(err)); } };
@@ -7328,8 +7387,8 @@ async function adminArtRequestsBox(box, reloadAll) {
         const socials = { ...(r.socials || {}) }; if (r.website) socials.sito = r.website;
         await B.adminArtistSave({ name, slug, kind: r.kind, bio: r.bio, photo_url: await copy(r.portrait_url), works, socials, shop_url: /^https:\/\//.test(r.shop_url || '') ? r.shop_url : null, active: false });
         await B.adminArtRequestSet(r.id, { status: 'accettata', notes: r.notes });
-        msg(out, `✓ Artista creato (privato). Prima di renderlo pubblico serve l'autorizzazione firmata.`, 'ok'); setTimeout(reloadAll, 1200);
-      } catch (err) { msg(out, errText(err)); b.disabled = false; b.textContent = "🎨 Crea l'artista"; }
+        msg(out, r.kind === 'trainer' ? '✓ Trainer creato (spento). Collega il suo account e accendilo quando i video sono a posto.' : `✓ Artista creato (privato). Prima di renderlo pubblico serve l'autorizzazione firmata.`, 'ok'); setTimeout(reloadAll, 1200);
+      } catch (err) { msg(out, errText(err)); b.disabled = false; b.textContent = r.kind === 'trainer' ? '🏋️ Crea il trainer' : "🎨 Crea l'artista"; }
     };
   });
 }
@@ -7901,7 +7960,7 @@ async function adminArtTab(box, sport = false) {
     };
   };
   $('#anew').onclick = () => form();
-  if (!sport) adminArtRequestsBox($('#areq'), () => adminArtTab(box, sport));
+  adminArtRequestsBox($('#areq'), () => adminArtTab(box, sport), sport);
   box.querySelectorAll('[data-edit]').forEach((x) => { x.onclick = () => form(list.find((a) => a.id === x.dataset.edit)); });
 }
 
