@@ -106,7 +106,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.212 | 11/12/2026 | b56bfa9 | FAQ e idee: Scuola, caccia al tesoro culturale con cartoncini; video per il docente |
 | v.213 | 11/12/2026 | f90c6ed | Scuola: PDF unico scaricabile (guida, istruzioni, cartoncini) nelle FAQ |
 | v.214 | 12/12/2026 | b8561ee | Lingue: spagnolo, tedesco e francese in tutta l'app |
-| v.215 | 12/12/2026 | (da registrare) | Foto per i pin curiosità delle città europee: pulsante in Amministrazione › Curiosità |
+| v.215 | 12/12/2026 | dce4dcc | Foto per i pin curiosità delle città europee: pulsante in Amministrazione › Curiosità |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
