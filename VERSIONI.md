@@ -110,7 +110,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.216 | 12/12/2026 | cb0c625 | Lingue: pulsante 🌐 sempre in alto, spiegazione in 5 lingue nelle FAQ, corretto il cambio lingua che non ricaricava la pagina |
 | v.217 | 12/12/2026 | 04b2b5e | Foto per le curiosità dell'Europa dell'Est |
 | v.218 | 12/12/2026 | 4265116 | Foto per i nuovi pin di Valencia |
-| v.219 | 12/12/2026 | (da registrare) | FAQ tradotte in inglese e spagnolo |
+| v.219 | 12/12/2026 | 46e2fb2 | FAQ tradotte in inglese e spagnolo |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
