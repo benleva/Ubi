@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612111743';
+import { CONFIG } from './config.js?v=202612121829';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, setLang, startI18n } from './i18n.js?v=202612111743';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612121829';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.213';
+const APP_VERSION = 'v.214';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -99,7 +99,6 @@ const store = {
 // Risposte delle cacce: maiuscole, accenti, apostrofi e spazi non contano («la Chiesa» = «LA CHIESA» = «chiesa»? no: le parole devono esserci tutte)
 const normAnswer = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 // ---------- Caccia al tesoro: schermate «Esatto!/Sbagliato» e modalità caccia sulla mappa ----------
-const T2 = (it, en) => (LANG === 'en' ? en : it);   // testi con numeri dentro: li scrivo già nelle due lingue
 const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* niente vibrazione */ } };
 // Tappe fatte da me, per caccia (solo su questo telefono): servono a colorarle di verde sulla mappa
 const huntTrail = (id) => { try { return JSON.parse(store.get(`ubi_hunt_${id}`)) || { done: {} }; } catch { return { done: {} }; } };
@@ -265,7 +264,7 @@ async function supabaseBackend() {
     async friendMailGet() { return !!must(await sb.rpc('friend_mail_get')); },
     async friendMailSet(on) { must(await sb.rpc('friend_mail_set', { p_on: !!on })); },
     async notifyRecipients(slug, friends) {
-      const { data, error } = await sb.functions.invoke(CONFIG.NOTIFY_FUNCTION || 'notify-recipients', { body: { slug, lang: LANG, friends: !!friends } });
+      const { data, error } = await sb.functions.invoke(CONFIG.NOTIFY_FUNCTION || 'notify-recipients', { body: { slug, lang: LANG === 'it' ? 'it' : 'en', friends: !!friends } });
       if (error) {   // leggo il motivo vero restituito dalla funzione
         let detail = error.message;
         try { const b = await error.context.json(); detail = b.error || JSON.stringify(b); } catch { try { detail = await error.context.text() || detail; } catch { /* resta il messaggio */ } }
@@ -723,7 +722,7 @@ async function supabaseBackend() {
       const res = await sb.rpc('add_reply', { p_id: id, p_slug: slug, p_media_type: d.media_type, p_media_path: path, p_text: d.text || null, p_duration: d.duration ?? null });
       if (res.error) { if (path) await sb.storage.from('media').remove([path]); throw res.error; }
       let mailed = false;
-      try { const r = await sb.functions.invoke(CONFIG.REPLY_FUNCTION || 'notify-reply', { body: { reply_id: id, lang: LANG } }); mailed = !r.error && r.data?.sent === 1; } catch { /* l'email è un extra */ }
+      try { const r = await sb.functions.invoke(CONFIG.REPLY_FUNCTION || 'notify-reply', { body: { reply_id: id, lang: LANG === 'it' ? 'it' : 'en' } }); mailed = !r.error && r.data?.sent === 1; } catch { /* l'email è un extra */ }
       return { id, mailed };
     },
     async repliesFor(slug) {
@@ -1896,11 +1895,11 @@ async function homeMap(opts = {}) {
 }
 
 function topTools() {
-  const l = LANG === 'en' ? '🇮🇹 Italiano' : '🇬🇧 English';
+  const l = LANG_LABEL[LANG];
   return `<p class="center small toptools" style="margin:2px 0 10px"><span translate="no">🌐 Lingua / Language: <a href="#" data-langsw>${l}</a></span> · <a href="#" data-logout>Esci</a></p>`;
 }
 function bindTopTools(root) {
-  root.querySelector('[data-langsw]')?.addEventListener('click', (e) => { e.preventDefault(); setLang(LANG === 'en' ? 'it' : 'en'); });
+  root.querySelector('[data-langsw]')?.addEventListener('click', (e) => { e.preventDefault(); openLangMenu(); });
   root.querySelector('[data-logout]')?.addEventListener('click', async (e) => { e.preventDefault(); await B.signOut(); location.hash = '#/'; route(); });
 }
 
@@ -2017,13 +2016,19 @@ async function viewHome(user, prof) {
 const alertIn = (el, text) => el.insertAdjacentHTML('beforeend', `<div class="msg err">${text}</div>`);
 
 // Testo pronto per condividere un pin (nella lingua dell'app)
-const pinShareText = (title) => LANG === 'en'
-  ? `📍 «${title}» — a memory left in this place with Ubi: it only opens when you get there. #Ubi #ubipin #memories`
-  : `📍 «${title}» — un ricordo lasciato in questo luogo con Ubi: si apre solo quando ci arrivi. #Ubi #ubipin #ricordi`;
+const pinShareText = (title) => L5(
+  `📍 «${title}» — un ricordo lasciato in questo luogo con Ubi: si apre solo quando ci arrivi. #Ubi #ubipin #ricordi`,
+  `📍 «${title}» — a memory left in this place with Ubi: it only opens when you get there. #Ubi #ubipin #memories`,
+  `📍 «${title}» — un recuerdo dejado en este lugar con Ubi: solo se abre cuando llegas. #Ubi #ubipin #recuerdos`,
+  `📍 „${title}“ — eine Erinnerung, an diesem Ort mit Ubi hinterlassen: Sie öffnet sich nur, wenn du ankommst. #Ubi #ubipin #Erinnerungen`,
+  `📍 « ${title} » — un souvenir laissé dans ce lieu avec Ubi : il ne s'ouvre que quand tu arrives. #Ubi #ubipin #souvenirs`);
 // Caccia al tesoro: si condivide il link della tappa 1, con un messaggio che parla del gioco e del premio
-const huntShareText = (title, prize) => LANG === 'en'
-  ? `🗺️ Treasure hunt «${title}» on Ubi!${prize ? ` Prize: ${prize}.` : ''} Start from stage 1 — you'll discover the rest by playing. #treasurehunt #Ubi #ubipin`
-  : `🗺️ Caccia al tesoro «${title}» con Ubi!${prize ? ` In regalo a chi completa: ${prize}.` : ''} Parti dalla tappa 1: il resto lo scopri giocando. #cacciaaltesoro #caccialtesoro #Ubi #ubipin`;
+const huntShareText = (title, prize) => L5(
+  `🗺️ Caccia al tesoro «${title}» con Ubi!${prize ? ` In regalo a chi completa: ${prize}.` : ''} Parti dalla tappa 1: il resto lo scopri giocando. #cacciaaltesoro #caccialtesoro #Ubi #ubipin`,
+  `🗺️ Treasure hunt «${title}» on Ubi!${prize ? ` Prize: ${prize}.` : ''} Start from stage 1 — you'll discover the rest by playing. #treasurehunt #Ubi #ubipin`,
+  `🗺️ ¡Búsqueda del tesoro «${title}» con Ubi!${prize ? ` Premio: ${prize}.` : ''} Empieza por la etapa 1: el resto lo descubres jugando. #búsquedadeltesoro #Ubi #ubipin`,
+  `🗺️ Schatzsuche „${title}“ mit Ubi!${prize ? ` Preis: ${prize}.` : ''} Beginne bei Etappe 1: Den Rest entdeckst du beim Spielen. #Schatzsuche #Ubi #ubipin`,
+  `🗺️ Chasse au trésor « ${title} » avec Ubi !${prize ? ` Prix : ${prize}.` : ''} Commence par l'étape 1 : le reste, tu le découvres en jouant. #chasseautrésor #Ubi #ubipin`);
 function shareSheet(title, slug, container, hint = '', hunt = null) {
   const url = shareUrl(slug);
   const old = container.querySelector('.share'); if (old) { old.remove(); return; }
@@ -2547,9 +2552,9 @@ function mailtoHref({ recipients, title, hint, slug, author }) {
     'It only opens when you get there. Open the link below to see where it is:', url, '',
     'To open it, log in to Ubi with this email address (the first time: "Sign up").',
   ];
-  const [a, b] = LANG === 'en' ? [en, it] : [it, en];
+  const [a, b] = LANG !== 'it' ? [en, it] : [it, en];
   const body = [...a, '', '———', '', ...b].filter((x) => x !== null).join('\n');
-  const subject = LANG === 'en' ? `📍 ${author || 'Someone'} left something for you on Ubi` : `📍 ${author || 'Qualcuno'} ha lasciato qualcosa per te su Ubi`;
+  const subject = LANG !== 'it' ? `📍 ${author || 'Someone'} left something for you on Ubi` : `📍 ${author || 'Qualcuno'} ha lasciato qualcosa per te su Ubi`;
   return `mailto:?bcc=${encodeURIComponent(recipients.join(','))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 function emailCard(info) {
@@ -3651,22 +3656,50 @@ async function viewGifts() {
 }
 
 // Tracce per scrivere il pensiero
-const GIFT_STARTERS = () => (LANG === 'en'
-  ? ['I am giving you this because…', 'I remember that time when…', 'When you open it, think about…']
-  : ['Ti regalo questo perché…', 'Mi ricordo quella volta che…', 'Quando lo apri, pensa a…']);
-const GIFT_IDEAS = () => (LANG === 'en' ? {
-  natale: ['A small gift for a great year together. When you open it, raise a glass for me too 🎄', 'Merry Christmas! This is to remind you how special you are ✨'],
-  piante: ['This plant grows with you: every time you water it, think of me 🌱', 'A flower to say thank you, since I never manage to say it out loud', 'For your new home: may it bring roots and lots of light 🏡'],
-  amici: ['This beer is waiting for you. Sorry we don’t see each other enough: next round is on you 🍺', 'The first coffee of the day is on me ☕'],
-  amore: ['For you, simply because I love you ❤️', 'Open it thinking of us 💝'],
-  grazie: ['For all the times you were there. Thank you, really.'],
-} : {
-  natale: ['Un piccolo regalo per un grande anno insieme. Quando lo apri, brinda anche per me 🎄', 'Buon Natale! Questo è per ricordarti quanto sei speciale ✨'],
-  piante: ['Questa pianta cresce con te: ogni volta che la annaffi, pensa a me 🌱', 'Un fiore per dirti grazie, che a voce non riesco mai', 'Per la tua nuova casa: che porti radici e tanta luce 🏡', 'Ti regalo una pianta perché i fiori appassiscono, noi no'],
-  amici: ['Questa birra ti aspetta. Scusa se non ci vediamo abbastanza: la prossima la offri tu 🍺', 'Il primo caffè di oggi lo bevi pensando a me ☕'],
-  amore: ['Per te, semplicemente perché ti amo ❤️', 'Aprilo pensando a noi 💝'],
-  grazie: ['Per tutte le volte che ci sei stato. Grazie, davvero.', 'Per la mamma, che fa fiorire tutto quello che tocca 💐'],
-});
+const GIFT_STARTERS = () => ({
+  it: ['Ti regalo questo perché…', 'Mi ricordo quella volta che…', 'Quando lo apri, pensa a…'],
+  en: ['I am giving you this because…', 'I remember that time when…', 'When you open it, think about…'],
+  es: ['Te regalo esto porque…', 'Me acuerdo de aquella vez que…', 'Cuando lo abras, piensa en…'],
+  de: ['Ich schenke dir das, weil …', 'Ich erinnere mich an das eine Mal, als …', 'Wenn du es öffnest, denk daran, dass …'],
+  fr: ['Je t\'offre ça parce que…', 'Je me souviens de la fois où…', 'Quand tu l\'ouvres, pense à…'],
+})[LANG];
+const GIFT_IDEAS = () => ({
+  it: {
+    natale: ['Un piccolo regalo per un grande anno insieme. Quando lo apri, brinda anche per me 🎄', 'Buon Natale! Questo è per ricordarti quanto sei speciale ✨'],
+    piante: ['Questa pianta cresce con te: ogni volta che la annaffi, pensa a me 🌱', 'Un fiore per dirti grazie, che a voce non riesco mai', 'Per la tua nuova casa: che porti radici e tanta luce 🏡', 'Ti regalo una pianta perché i fiori appassiscono, noi no'],
+    amici: ['Questa birra ti aspetta. Scusa se non ci vediamo abbastanza: la prossima la offri tu 🍺', 'Il primo caffè di oggi lo bevi pensando a me ☕'],
+    amore: ['Per te, semplicemente perché ti amo ❤️', 'Aprilo pensando a noi 💝'],
+    grazie: ['Per tutte le volte che ci sei stato. Grazie, davvero.', 'Per la mamma, che fa fiorire tutto quello che tocca 💐'],
+  },
+  en: {
+    natale: ['A small gift for a great year together. When you open it, raise a glass for me too 🎄', 'Merry Christmas! This is to remind you how special you are ✨'],
+    piante: ['This plant grows with you: every time you water it, think of me 🌱', 'A flower to say thank you, since I never manage to say it out loud', 'For your new home: may it bring roots and lots of light 🏡'],
+    amici: ['This beer is waiting for you. Sorry we don’t see each other enough: next round is on you 🍺', 'The first coffee of the day is on me ☕'],
+    amore: ['For you, simply because I love you ❤️', 'Open it thinking of us 💝'],
+    grazie: ['For all the times you were there. Thank you, really.'],
+  },
+  es: {
+    natale: ['Un pequeño regalo para un gran año juntos. Cuando lo abras, brinda también por mí 🎄', '¡Feliz Navidad! Esto es para recordarte lo especial que eres ✨'],
+    piante: ['Esta planta crece contigo: cada vez que la riegues, piensa en mí 🌱', 'Una flor para darte las gracias, porque en persona nunca me sale', 'Para tu nueva casa: que traiga raíces y mucha luz 🏡', 'Te regalo una planta porque las flores se marchitan, nosotros no'],
+    amici: ['Esta cerveza te está esperando. Perdona que no nos veamos lo suficiente: la próxima la invitas tú 🍺', 'El primer café de hoy te lo tomas pensando en mí ☕'],
+    amore: ['Para ti, simplemente porque te quiero ❤️', 'Ábrelo pensando en nosotros 💝'],
+    grazie: ['Por todas las veces que has estado ahí. Gracias, de verdad.', 'Para mamá, que hace florecer todo lo que toca 💐'],
+  },
+  de: {
+    natale: ['Ein kleines Geschenk für ein großartiges gemeinsames Jahr. Wenn du es öffnest, stoß auch für mich an 🎄', 'Frohe Weihnachten! Das soll dich daran erinnern, wie besonders du bist ✨'],
+    piante: ['Diese Pflanze wächst mit dir: Jedes Mal, wenn du sie gießt, denk an mich 🌱', 'Eine Blume, um Danke zu sagen, weil ich es mündlich nie schaffe', 'Für dein neues Zuhause: Möge es Wurzeln und viel Licht bringen 🏡', 'Ich schenke dir eine Pflanze, weil Blumen verwelken, wir nicht'],
+    amici: ['Dieses Bier wartet auf dich. Tut mir leid, dass wir uns zu selten sehen: Die nächste Runde gibst du aus 🍺', 'Den ersten Kaffee heute trinkst du mit einem Gedanken an mich ☕'],
+    amore: ['Für dich, einfach weil ich dich liebe ❤️', 'Öffne es und denk an uns 💝'],
+    grazie: ['Für all die Male, in denen du für mich da warst. Danke, wirklich.', 'Für Mama, bei der alles erblüht, was sie berührt 💐'],
+  },
+  fr: {
+    natale: ['Un petit cadeau pour une belle année ensemble. Quand tu l\'ouvres, trinque aussi pour moi 🎄', 'Joyeux Noël ! C\'est pour te rappeler à quel point tu es spécial(e) ✨'],
+    piante: ['Cette plante grandit avec toi : chaque fois que tu l\'arroses, pense à moi 🌱', 'Une fleur pour te dire merci, parce que de vive voix je n\'y arrive jamais', 'Pour ta nouvelle maison : qu\'elle apporte des racines et beaucoup de lumière 🏡', 'Je t\'offre une plante parce que les fleurs se fanent, pas nous'],
+    amici: ['Cette bière t\'attend. Excuse-moi si on ne se voit pas assez : la prochaine, c\'est toi qui l\'offres 🍺', 'Le premier café d\'aujourd\'hui, tu le bois en pensant à moi ☕'],
+    amore: ['Pour toi, simplement parce que je t\'aime ❤️', 'Ouvre-le en pensant à nous 💝'],
+    grazie: ['Pour toutes les fois où tu as été là. Merci, vraiment.', 'Pour maman, qui fait fleurir tout ce qu\'elle touche 💐'],
+  },
+})[LANG];
 
 // ---------- La pagina del mio regalo ----------
 async function viewGift(id, { fresh = false } = {}) {
@@ -5245,7 +5278,11 @@ const ADMIN_GUIDE = `<div class="aguide">
 // ======================= INVITA UN AMICO (card con QR) =======================
 const INVITE_URL = 'https://ubipin.it';
 const INVITE_IMG = 'invito-ubi.png';
-const INVITE_TEXT = LANG === 'en' ? 'Meet Ubi: leave photos, videos and messages in a place, they only open when you get there. Try it:' : 'Ti presento Ubi: lascia foto, video e messaggi in un luogo, si aprono solo quando ci arrivi. Provala:';
+const INVITE_TEXT = L5('Ti presento Ubi: lascia foto, video e messaggi in un luogo, si aprono solo quando ci arrivi. Provala:',
+  'Meet Ubi: leave photos, videos and messages in a place, they only open when you get there. Try it:',
+  'Te presento Ubi: deja fotos, vídeos y mensajes en un lugar, se abren solo cuando llegas. Pruébala:',
+  'Ich stelle dir Ubi vor: Hinterlasse Fotos, Videos und Nachrichten an einem Ort, sie öffnen sich nur, wenn du ankommst. Probier es aus:',
+  'Je te présente Ubi : laisse des photos, des vidéos et des messages dans un lieu, ils ne s\'ouvrent que quand tu y arrives. Essaie :');
 // ---------- Pulsanti social con icona: WhatsApp, Facebook, TikTok, Telegram, Instagram (+ menu del telefono)
 const SOCIAL_SVG = {
   tt: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M13.2 5.5h2.1c.2 1.6 1.2 2.7 2.8 2.9v2.1c-1.1 0-2-.3-2.8-.8v4.6a3.9 3.9 0 1 1-3.9-3.9h.3v2.2a1.8 1.8 0 1 0 1.5 1.7z" fill="#25F4EE" transform="translate(-.5 -.4)"/><path d="M13.2 5.5h2.1c.2 1.6 1.2 2.7 2.8 2.9v2.1c-1.1 0-2-.3-2.8-.8v4.6a3.9 3.9 0 1 1-3.9-3.9h.3v2.2a1.8 1.8 0 1 0 1.5 1.7z" fill="#FE2C55" transform="translate(.5 .4)"/><path d="M13.2 5.5h2.1c.2 1.6 1.2 2.7 2.8 2.9v2.1c-1.1 0-2-.3-2.8-.8v4.6a3.9 3.9 0 1 1-3.9-3.9h.3v2.2a1.8 1.8 0 1 0 1.5 1.7z" fill="#fff"/></svg>',
@@ -5339,7 +5376,7 @@ async function cardFile(card, url) {
     g.beginPath(); g.arc(W / 2, 300, 70, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#1f3a5f'; g.beginPath(); g.arc(W / 2, 300, 26, 0, Math.PI * 2); g.fill();
     g.textAlign = 'center'; g.fillStyle = '#f0a27a'; g.font = `700 40px ${F}`;
-    g.fillText(LANG === 'en' ? 'A MEMORY LEFT HERE' : 'UN RICORDO LASCIATO QUI', W / 2, 540);
+    g.fillText(L5('UN RICORDO LASCIATO QUI', 'A MEMORY LEFT HERE', 'UN RECUERDO DEJADO AQUÍ', 'EINE ERINNERUNG, HIER HINTERLASSEN', 'UN SOUVENIR LAISSÉ ICI'), W / 2, 540);
     const wrap = (txt, font, maxW, maxLines) => {
       g.font = font; const words = String(txt).split(/\s+/); const lines = []; let cur = '';
       for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -5355,7 +5392,7 @@ async function cardFile(card, url) {
     g.fillStyle = '#1f3a5f'; const ox = bx + (box - qs) / 2, oy = by + (box - qs) / 2;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) g.fillRect(ox + c * cell, oy + r * cell, cell, cell);
     g.fillStyle = '#ffffff'; g.font = `700 46px ${F}`;
-    g.fillText(LANG === 'en' ? 'It only opens when you get there' : 'Si apre solo quando ci arrivi', W / 2, 1700);
+    g.fillText(L5('Si apre solo quando ci arrivi', 'It only opens when you get there', 'Solo se abre cuando llegas', 'Sie öffnet sich nur, wenn du ankommst', 'Il ne s\'ouvre que quand tu arrives'), W / 2, 1700);
     g.fillStyle = '#f0a27a'; g.font = `800 56px ${F}`; g.fillText('ubipin.it', W / 2, 1790);
     const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
     return blob ? new File([blob], 'Ubi-pin.png', { type: 'image/png' }) : null;
@@ -5378,7 +5415,7 @@ async function huntCardFile(card, url) {
   g.fillStyle = '#ffd96a'; g.fillRect(cx - 78, top + 64, 16, 196); g.fillRect(cx + 62, top + 64, 16, 196);
   g.fillRect(cx - 22, top + 140, 44, 56); g.fillStyle = '#5e3209'; g.fillRect(cx - 5, top + 160, 10, 20);
   g.textAlign = 'center'; g.fillStyle = '#ffd96a'; g.font = `800 50px ${F}`;
-  g.fillText(LANG === 'en' ? 'TREASURE HUNT' : 'CACCIA AL TESORO', W / 2, 610);
+  g.fillText(L5('CACCIA AL TESORO', 'TREASURE HUNT', 'BÚSQUEDA DEL TESORO', 'SCHATZSUCHE', 'CHASSE AU TRÉSOR'), W / 2, 610);
   const wrap = (txt, font, maxW, maxLines) => {
     g.font = font; const words = String(txt || '').split(/\s+/); const lines = []; let cur = '';
     for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -5387,7 +5424,7 @@ async function huntCardFile(card, url) {
   let y = 720; g.fillStyle = '#ffffff';
   for (const l of wrap(card.title, `800 86px ${F}`, 940, 2)) { g.font = `800 86px ${F}`; g.fillText(l, W / 2, y); y += 100; }
   if (card.prize) {
-    y += 10; g.fillStyle = '#ffe58a'; g.font = `700 44px ${F}`; g.fillText(LANG === 'en' ? '🎁 GIFT FOR FINISHERS' : '🎁 IN REGALO A CHI COMPLETA', W / 2, y); y += 62;
+    y += 10; g.fillStyle = '#ffe58a'; g.font = `700 44px ${F}`; g.fillText(L5('🎁 IN REGALO A CHI COMPLETA', '🎁 GIFT FOR FINISHERS', '🎁 DE REGALO PARA QUIEN LA COMPLETE', '🎁 GESCHENK FÜR ALLE, DIE ES SCHAFFEN', '🎁 OFFERT À CEUX QUI TERMINENT'), W / 2, y); y += 62;
     g.fillStyle = '#ffffff'; for (const l of wrap(card.prize, `600 50px ${F}`, 900, 2)) { g.font = `600 50px ${F}`; g.fillText(l, W / 2, y); y += 62; }
   }
   const m = qrMatrix(url), n = m.length, box = 480, cell = Math.floor((box - 56) / n), qs = cell * n, bx = (W - box) / 2, by = y + 90;
@@ -5395,7 +5432,7 @@ async function huntCardFile(card, url) {
   g.fillStyle = '#2a1a05'; const ox = bx + (box - qs) / 2, oy = by + (box - qs) / 2;
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) g.fillRect(ox + c * cell, oy + r * cell, cell, cell);
   g.fillStyle = '#ffffff'; g.font = `700 46px ${F}`;
-  g.fillText(card.steps > 1 ? (LANG === 'en' ? `${card.steps} stages · start from stage 1` : `${card.steps} tappe · parti dalla tappa 1`) : (LANG === 'en' ? 'It opens when you get there' : 'Si apre quando ci arrivi'), W / 2, by + box + 90);
+  g.fillText(card.steps > 1 ? L5(`${card.steps} tappe · parti dalla tappa 1`, `${card.steps} stages · start from stage 1`, `${card.steps} etapas · empieza por la etapa 1`, `${card.steps} Etappen · starte bei Etappe 1`, `${card.steps} étapes · commence par l'étape 1`) : L5('Si apre quando ci arrivi', 'It opens when you get there', 'Se abre cuando llegas', 'Es öffnet sich, wenn du ankommst', 'Il s\'ouvre quand tu arrives'), W / 2, by + box + 90);
   g.fillStyle = '#ffd96a'; g.font = `800 56px ${F}`; g.fillText('ubipin.it', W / 2, Math.min(H - 60, by + box + 180));
   const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
   return blob ? new File([blob], 'Ubi-caccia.png', { type: 'image/png' }) : null;
@@ -5464,9 +5501,12 @@ function viewInvite() {
 
 // ======================= AMICI (con link di invito) =======================
 const friendUrl = (code) => `${location.origin}${location.pathname}#/amico/${code}`;
-const friendText = (name) => LANG === 'en'
-  ? `${name ? name + ': ' : ''}join me on Ubi! You leave a video, a photo or a message in a real place and it only opens when someone gets there. It is free. Open my link and we become friends:`
-  : `${name ? name + ': ' : ''}vieni su Ubi con me! Lasci un video, una foto o un messaggio in un luogo vero e si apre solo a chi ci arriva. È gratis. Apri il mio link e diventiamo amici:`;
+const friendText = (name) => L5(
+  `${name ? name + ': ' : ''}vieni su Ubi con me! Lasci un video, una foto o un messaggio in un luogo vero e si apre solo a chi ci arriva. È gratis. Apri il mio link e diventiamo amici:`,
+  `${name ? name + ': ' : ''}join me on Ubi! You leave a video, a photo or a message in a real place and it only opens when someone gets there. It is free. Open my link and we become friends:`,
+  `${name ? name + ': ' : ''}¡ven a Ubi conmigo! Dejas un vídeo, una foto o un mensaje en un lugar real y solo se abre para quien llega allí. Es gratis. Abre mi enlace y seremos amigos:`,
+  `${name ? name + ': ' : ''}komm mit mir zu Ubi! Du hinterlässt ein Video, ein Foto oder eine Nachricht an einem echten Ort, und sie öffnet sich nur für den, der dort ankommt. Es ist kostenlos. Öffne meinen Link, und wir werden Freunde:`,
+  `${name ? name + ' ' : ''}: viens sur Ubi avec moi ! Tu laisses une vidéo, une photo ou un message dans un vrai lieu et il ne s'ouvre que pour celui qui y arrive. C'est gratuit. Ouvre mon lien et nous devenons amis :`);
 
 // Pagina che si apre dal link di invito di un amico: se non sei iscritto ti invita a farlo, poi l'amicizia nasce da sola
 async function viewFriendInvite(code, user) {
@@ -7680,14 +7720,14 @@ const swTag = (name) => 'sciame-' + String(name).toLowerCase().normalize('NFD').
 const swName = (tag) => tag.slice(7).replace(/-/g, ' ');
 async function geoPoint(line) {
   const c = parseCoords(line); if (c) return { lat: c.lat, lng: c.lng, label: `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}` };
-  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=${LANG === 'en' ? 'en' : 'it'}&q=${encodeURIComponent(line)}`, { headers: { accept: 'application/json' } }), 15000);
+  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=${LANG}&q=${encodeURIComponent(line)}`, { headers: { accept: 'application/json' } }), 15000);
   const l = r.ok ? await r.json() : []; if (!l.length) return null;
   return { lat: +l[0].lat, lng: +l[0].lon, label: l[0].display_name };
 }
 async function swZone(lat, lng) {   // città/provincia del punto, con memoria locale (Nominatim: una richiesta al secondo)
   const k = `${lat.toFixed(3)},${lng.toFixed(3)}`; let cache = {}; try { cache = JSON.parse(localStorage.getItem('ubi_swzone') || '{}'); } catch { /* */ }
   if (cache[k]) return cache[k];
-  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${LANG === 'en' ? 'en' : 'it'}&lat=${lat}&lon=${lng}`, { headers: { accept: 'application/json' } }), 15000);
+  const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${LANG}&lat=${lat}&lon=${lng}`, { headers: { accept: 'application/json' } }), 15000);
   const j = r.ok ? await r.json() : {}; const ad = j.address || {};
   const z = ad.city || ad.town || ad.village || ad.municipality || ad.county || ad.state || 'Zona sconosciuta';
   cache[k] = z; try { localStorage.setItem('ubi_swzone', JSON.stringify(cache)); } catch { /* */ } await new Promise((res) => setTimeout(res, 1100)); return z;

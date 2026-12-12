@@ -5,7 +5,7 @@ set -e
 R=$(cd "$(dirname "$0")/.." && pwd)
 S=/tmp/seedtest/site
 mkdir -p "$S"
-cp "$R"/index.html "$R"/app.js "$R"/style.css "$R"/i18n.js "$R"/qr.js "$R"/icon.svg "$S"/
+cp "$R"/index.html "$R"/app.js "$R"/style.css "$R"/i18n.js "$R"/i18n-*.js "$R"/qr.js "$R"/icon.svg "$S"/
 cp "$R"/video/sorgenti/minileaflet.js /tmp/seedtest/
 [ -d "$R/video" ] && ln -sfn "$R/video" "$S/video"
 sed -E "s#SUPABASE_URL: '[^']*'#SUPABASE_URL: ''#; s#SUPABASE_ANON_KEY: '[^']*'#SUPABASE_ANON_KEY: ''#" "$R/config.js" > "$S/config.js"

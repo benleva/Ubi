@@ -8,15 +8,24 @@
 
 const KEY = 'ubi_lang', CHOSEN = 'ubi_lang_set';
 // ?lang=en vale per la visita (sessione); per sempre solo con il pulsante 🌐 Lingua / Language.
-try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'it') sessionStorage.setItem(KEY, q); } catch { /* */ }
+try { const q = new URLSearchParams(location.search).get('lang'); if (['it', 'en', 'es', 'de', 'fr'].includes(q)) sessionStorage.setItem(KEY, q); } catch { /* */ }
 const get = (st, k) => { try { return st.getItem(k); } catch { return null; } };
 const visit = get(sessionStorage, KEY), saved = get(localStorage, CHOSEN) ? get(localStorage, KEY) : null;
 // Italiano di base: inglese solo se scelto, o se il dispositivo non parla italiano e non è in Italia
 // (le app che aprono i link dentro di sé, come Claude o Instagram, a volte dichiarano l'inglese).
 const itDevice = (() => { try { return (navigator.languages || [navigator.language]).some((l) => /^it\b/i.test(l || '')) || /^Europe\/(Rome|San_Marino|Vatican)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch { return true; } })();
-const pick = (l) => (l === 'it' || l === 'en' ? l : null);
-export const LANG = pick(visit) || pick(saved) || (itDevice ? 'it' : 'en');
-export const LOC = LANG === 'en' ? 'en-GB' : 'it-IT';
+const LANGS = ['it', 'en', 'es', 'de', 'fr'];
+const pick = (l) => (LANGS.includes(l) ? l : null);
+// Lingua del dispositivo (spagnolo, tedesco, francese o inglese) quando non è italiano.
+const devLang = (() => { try { for (const l of (navigator.languages || [navigator.language])) { const m = /^(es|de|fr|en)\b/i.exec(l || ''); if (m) return m[1].toLowerCase(); } } catch { /* */ } return null; })();
+export const LANG = pick(visit) || pick(saved) || (itDevice ? 'it' : (devLang || 'en'));
+export const LOC = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[LANG];
+export const LANG_LABEL = { it: '🇮🇹 Italiano', en: '🇬🇧 English', es: '🇪🇸 Español', de: '🇩🇪 Deutsch', fr: '🇫🇷 Français' };
+// Spagnolo, tedesco e francese: dizionario in un file a parte, caricato solo se serve (i18n-es.js ecc.).
+let XL = null;
+if (LANG === 'es' || LANG === 'de' || LANG === 'fr') {
+  try { XL = (await import('./i18n-' + LANG + '.js' + new URL(import.meta.url).search)).default; } catch { XL = null; }
+}
 export function setLang(l) { try { localStorage.setItem(KEY, l); localStorage.setItem(CHOSEN, '1'); sessionStorage.removeItem(KEY); } catch { /* */ } location.replace(location.pathname + location.hash); }
 
 const D = [
@@ -683,23 +692,25 @@ const R = [
 
 // ——— motore
 const WHOLE = new Map(), START = [], END = [], LONG = new Map();
-for (const [k, v] of D) {
+for (const [k, v0] of D) {
+  const v = XL ? (XL.D[k] ?? v0) : v0;   // senza traduzione resta l'inglese
   if (k.startsWith('^')) START.push([k.slice(1), v]);
   else if (k.endsWith('$') && k.length > 1) END.push([k.slice(0, -1), v]);
   else { WHOLE.set(k, v); if (k.length >= 10 && /\s/.test(k)) LONG.set(k, v); }
 }
+if (XL) { const have = new Set(D.map((r) => r[0])); for (const [k, v] of Object.entries(XL.D)) if (!have.has(k)) WHOLE.set(k, v); }   // frasi dei testi con T2
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const LONG_RE = LONG.size ? new RegExp([...LONG.keys()].sort((a, b) => b.length - a.length).map(reEsc).join('|'), 'g') : null;
 START.sort((a, b) => b[0].length - a[0].length);
 
 export function tr(s) {
-  if (LANG !== 'en' || s == null) return s;
+  if (LANG === 'it' || s == null) return s;
   const str = String(s).replace(/\s+/g, ' ');
   const t = str.trim();
   if (!t || !/[A-Za-zÀ-ù]/.test(t)) return str;
   if (WHOLE.has(t)) return str.replace(t, () => WHOLE.get(t));
   let out = str;
-  for (const [re, rep] of R) out = out.replace(re, rep);
+  for (let i = 0; i < R.length; i++) out = out.replace(R[i][0], XL?.R?.[i] ?? R[i][1]);
   for (const [k, v] of START) {
     const lead = out.match(/^\s*/)[0];
     if (out.startsWith(k, lead.length) && !/[A-Za-zÀ-ù]/.test(out.charAt(lead.length + k.length) || ' ')) { out = lead + v + out.slice(lead.length + k.length); break; }
@@ -708,6 +719,16 @@ export function tr(s) {
   if (LONG_RE) out = out.replace(LONG_RE, (m) => LONG.get(m));
   return out;
 }
+
+// Per i testi che app.js scrive già in italiano e inglese: con spagnolo, tedesco e francese si traduce l'italiano, altrimenti resta l'inglese.
+export const T2 = (it, en) => {
+  if (LANG === 'it') return it;
+  if (LANG === 'en') return en;
+  const o = tr(it);
+  return o !== String(it).replace(/\s+/g, ' ') ? o : en;
+};
+// Come T2 ma per tutte e cinque le lingue (testi corti scritti a mano).
+export const L5 = (it, en, es, de, fr) => ({ it, en, es, de, fr })[LANG] ?? en;
 
 // Contenuti degli utenti e curiosità: non si traducono.
 const SKIP = '[translate="no"], .textbody, .hint, .bio, .bubble, .chip.static, .adtxt, .item .t, .reply .t, script, style, textarea, .leaflet-control-attribution';
@@ -744,13 +765,37 @@ function walk(root) {
   while ((x = it.nextNode())) { if (x.nodeType === 3) fixText(x); else fixEl(x); }
 }
 
+// Menu per scegliere la lingua (italiano, inglese, spagnolo, tedesco, francese).
+export function openLangMenu() {
+  if (document.getElementById('langmenu')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'langmenu'; wrap.setAttribute('translate', 'no');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#fff;color:#1f3a5f;border-radius:16px;padding:18px;width:min(320px,100%);box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px system-ui,sans-serif';
+  const h = document.createElement('div');
+  h.textContent = '🌐 Lingua · Language · Idioma · Sprache · Langue';
+  h.style.cssText = 'font-weight:700;margin-bottom:12px;text-align:center;font-size:14px';
+  box.appendChild(h);
+  for (const l of LANGS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = LANG_LABEL[l] + (l === LANG ? '  ✓' : '');
+    b.style.cssText = 'display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:2px solid ' + (l === LANG ? '#e8743b' : '#d5dbe6') + ';background:#fff;color:#1f3a5f;font-size:17px;cursor:pointer';
+    b.addEventListener('click', () => { wrap.remove(); if (l !== LANG) setLang(l); });
+    box.appendChild(b);
+  }
+  wrap.appendChild(box);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+}
+
 function langLink() {
   const f = document.querySelector('footer.foot');
   if (!f || f.querySelector('#langsw')) return;
   const a = document.createElement('a');
   a.href = '#'; a.id = 'langsw'; a.setAttribute('translate', 'no');
-  a.textContent = LANG === 'en' ? '🇮🇹 Italiano' : '🇬🇧 English';
-  a.addEventListener('click', (e) => { e.preventDefault(); setLang(LANG === 'en' ? 'it' : 'en'); });
+  a.textContent = LANG_LABEL[LANG];
+  a.addEventListener('click', (e) => { e.preventDefault(); openLangMenu(); });
   f.insertBefore(document.createTextNode(' · '), f.querySelector('br'));
   f.insertBefore(a, f.querySelector('br'));
 }
@@ -758,10 +803,10 @@ function langLink() {
 export function startI18n() {
   document.documentElement.lang = LANG;
   langLink();
-  if (LANG !== 'en') return;
-  document.title = 'Ubi — leave a memory where it was born';
+  if (LANG === 'it') return;
+  document.title = XL?.meta?.title || 'Ubi — leave a memory where it was born';
   const md = document.querySelector('meta[name="description"]');
-  if (md) md.content = 'Pin photos, videos and audio to a place: they unlock only when you get there.';
+  if (md) md.content = XL?.meta?.desc || 'Pin photos, videos and audio to a place: they unlock only when you get there.';
   for (const f of ['alert', 'confirm', 'prompt']) {
     const orig = window[f].bind(window);
     window[f] = (m, ...r) => orig(tr(m), ...r);
