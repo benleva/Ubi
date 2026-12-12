@@ -107,6 +107,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.213 | 11/12/2026 | f90c6ed | Scuola: PDF unico scaricabile (guida, istruzioni, cartoncini) nelle FAQ |
 | v.214 | 12/12/2026 | b8561ee | Lingue: spagnolo, tedesco e francese in tutta l'app |
 | v.215 | 12/12/2026 | dce4dcc | Foto per i pin curiosità delle città europee: pulsante in Amministrazione › Curiosità |
+| v.216 | 12/12/2026 | (da registrare) | Lingue: pulsante 🌐 sempre in alto, spiegazione in 5 lingue nelle FAQ, corretto il cambio lingua che non ricaricava la pagina |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

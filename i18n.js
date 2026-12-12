@@ -26,7 +26,7 @@ let XL = null;
 if (LANG === 'es' || LANG === 'de' || LANG === 'fr') {
   try { XL = (await import('./i18n-' + LANG + '.js' + new URL(import.meta.url).search)).default; } catch { XL = null; }
 }
-export function setLang(l) { try { localStorage.setItem(KEY, l); localStorage.setItem(CHOSEN, '1'); sessionStorage.removeItem(KEY); } catch { /* */ } location.replace(location.pathname + location.hash); }
+export function setLang(l) { try { localStorage.setItem(KEY, l); localStorage.setItem(CHOSEN, '1'); sessionStorage.removeItem(KEY); } catch { /* */ } history.replaceState(null, '', location.pathname + location.hash); location.reload(); }
 
 const D = [
   ['👥 Gruppi · associazioni, squadre e amici', '👥 Groups · clubs, teams and friends'], ['🆘 Emergenza · numeri utili e pin SOS', '🆘 Emergency · useful numbers and SOS pins'],
@@ -803,6 +803,8 @@ function langLink() {
 export function startI18n() {
   document.documentElement.lang = LANG;
   langLink();
+  const hb = document.getElementById('langbtn');
+  if (hb) { hb.textContent = '🌐 ' + LANG.toUpperCase(); hb.onclick = openLangMenu; }
   if (LANG === 'it') return;
   document.title = XL?.meta?.title || 'Ubi — leave a memory where it was born';
   const md = document.querySelector('meta[name="description"]');

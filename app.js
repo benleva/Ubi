@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612121937';
+import { CONFIG } from './config.js?v=202612121950';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612121937';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612121950';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.215';
+const APP_VERSION = 'v.216';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6473,7 +6473,7 @@ const FAQ_GUIDE = [
     ${videoBtn('wedding')}`],
   ['7 · Account e accesso', `<ul>
     <li>Resti collegato finché non tocchi <b>Esci</b>: lo trovi in alto nella home, accanto alla lingua, e nella pagina del profilo.</li>
-    <li><b>Lingua</b>: in alto nella home tocca <b>🌐 Lingua / Language</b> per passare dall'italiano all'inglese. Per mandare Ubi a chi parla inglese usa il link <b>ubipin.it/?lang=en</b>.</li>
+    <li><b>Lingua</b>: tocca <b>🌐</b> in alto a destra (c'è in ogni pagina) e scegli italiano, inglese, spagnolo, tedesco o francese. La scelta resta salvata. Per mandare Ubi a chi parla un'altra lingua usa <b>ubipin.it/?lang=en</b> (oppure es, de, fr).</li>
     <li><b>Password dimenticata?</b> In <i>Accedi</i> scrivi l'email e tocca il pulsante: ti arriva un link per sceglierne una nuova. Aprilo con lo <b>stesso browser</b> in cui usi Ubi.</li>
     <li>Se usi Ubi dalla schermata Home su iPhone, la prima volta dovrai accedere anche lì.</li></ul>`],
   ['8 · Privacy e sicurezza', `<ul>
@@ -6663,6 +6663,9 @@ function viewFaq(arg) {
   app.innerHTML = `
     <h1>Guida e idee</h1>
     <p class="muted">Tutto quello che serve per usare Ubi, passo passo, e qualche idea per iniziare.</p>
+    <div class="card small" id="faqlang" translate="no"><p><b>🌐 Lingua · Language · Idioma · Sprache · Langue</b></p>
+      <p>🇮🇹 Per cambiare lingua tocca <b>🌐</b> in alto.<br>🇬🇧 To change language, tap <b>🌐</b> at the top.<br>🇪🇸 Para cambiar de idioma, toca <b>🌐</b> arriba.<br>🇩🇪 Um die Sprache zu ändern, tippe oben auf <b>🌐</b>.<br>🇫🇷 Pour changer de langue, touchez <b>🌐</b> en haut.</p>
+      <button type="button" class="ghost full" id="faqlangbtn">🌐 Language</button></div>
     ${guideBtn('', 'Guida per il tuo settore: negozio, creator, museo, sport…')}
     ${guideBtn('trainer', 'Guida per Sport e personal trainer')}
     <div class="seg" id="faqtabs"><button class="on" data-t="g">Come si usa</button><button data-t="i">Idee</button></div>
@@ -6676,6 +6679,7 @@ function viewFaq(arg) {
       <p class="small muted" style="margin:10px 0 0">WhatsApp 351 666 1495 · info@ubipin.it</p></div>
     <a class="btn full" href="${backHref}" id="faq-back" style="margin-top:16px">← Torna indietro</a>`;
   $('#faq-back').onclick = () => store.set('ubi_faq_back', null);
+  $('#faqlangbtn').onclick = openLangMenu;
   $('#faqtabs').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     [...$('#faqtabs').children].forEach((x) => x.classList.toggle('on', x === b));
