@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612121829';
+import { CONFIG } from './config.js?v=202612121937';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612121829';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612121937';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.214';
+const APP_VERSION = 'v.215';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,6 +253,7 @@ async function supabaseBackend() {
       return res.data.share_slug;
     },
     // aggiunge una foto a un pin di solo testo (curiosità già create)
+    async textOf(id) { return must(await sb.from('contents').select('text_body').eq('id', id).single()).text_body || ''; },
     async addPhoto(c, file, text_body) {
       const u = await B.user();
       const media_path = `${u.id}/${c.id}/media-${Date.now()}.jpg`;
@@ -867,6 +868,7 @@ function demoBackend() {
       });
       save(); return slug;
     },
+    async textOf(id) { return db.contents.find((c) => c.id === id)?.text_body || ''; },
     async addPhoto(c, file, text_body) {
       const x = db.contents.find((y) => y.id === c.id); if (!x) throw new Error('Pin non trovato');
       await putBlob(x.id, file); Object.assign(x, { media_type: 'photo', media_path: x.id, text_body }); save();
@@ -4741,6 +4743,36 @@ async function seedSave(r) {
   });
   return !!file;
 }
+// Foto per i pin curiosità delle città europee (12/12/2026): elenco già scelto in seed/foto-europa.json
+async function euroPhotos(mineList) {
+  const files = await (await fetch('./seed/foto-europa.json?v=' + Date.now())).json().catch(() => ({}));
+  const todo = mineList.filter((c) => c.media_type === 'text' && (c.tags || []).includes('curiosità') && files[c.title]);
+  const box = $('#eurobox');
+  if (!box || !todo.length) return;
+  box.innerHTML = `<p class="small">🌍 <b>${todo.length}</b> curiosità delle città europee sono senza foto.</p>
+    <button class="accent full" id="eurogo">📷 Metti le foto ai pin europei</button><div id="euromsg"></div>`;
+  $('#eurogo').onclick = async () => {
+    const btn = $('#eurogo'); btn.disabled = true;
+    let ok = 0, n = 0; const bad = [];
+    for (const c of todo.filter((x) => x.media_type === 'text')) {
+      msg($('#euromsg'), `${++n} di ${todo.length}: «${esc(c.title)}»… Lascia la pagina aperta.`, 'info');
+      try {
+        const photo = await commonsPhoto(files[c.title]);
+        if (!photo) throw new Error('foto non disponibile');
+        const res = await fetch(photo.url);
+        if (!res.ok) throw new Error('foto non scaricata');
+        const file = new File([await fitImage(await res.blob(), 1600)], 'foto.jpg', { type: 'image/jpeg' });
+        const credit = `${photo.credit} – ${photo.page}`;
+        const old = await B.textOf(c.id);
+        await B.addPhoto(c, file, `${old.slice(0, 1998 - credit.length)}\n\n${credit}`);
+        c.media_type = 'photo'; ok++;
+      } catch (e) { bad.push(`${c.title}: ${errText(e)}`); }
+      await new Promise((r) => setTimeout(r, 1200));   // Wikimedia limita le richieste troppo fitte
+    }
+    btn.disabled = false;
+    msg($('#euromsg'), `Finito: ${ok} foto messe.${bad.length ? `<br>${bad.length} non riuscite, tocca di nuovo il pulsante: ${bad.map(esc).join(' · ')}` : ''}`, bad.length ? 'err' : 'ok');
+  };
+}
 async function adminSeedTab(box) {
   box.innerHTML = '<div class="card"><p class="muted">Carico le curiosità…</p></div>';
   const items = await (await fetch('./seed/curiosita.json?v=' + Date.now())).json();
@@ -4763,6 +4795,7 @@ async function adminSeedTab(box) {
     ${dupList.length ? `<p class="small">⚠️ Ci sono <b>${dupList.length}</b> pin doppi (stesso titolo creato più volte): ${dupNames}.</p>
     <button class="ghost full" id="seeddup">🧹 Elimina i doppioni (tengo il più vecchio)</button><div id="dupmsg"></div>` : ''}
     ${noPhoto ? `<p class="small">📷 Hai <b>${noPhoto}</b> curiosità già create senza foto: apri il loro comune, scegli una foto e premi «Aggiungi foto».</p>` : ''}
+    <div id="eurobox"></div>
     <button class="accent full" id="seedauto">⚡ Fai tutto in automatico</button>
     <p class="muted small">Crea tutte le curiosità mancanti e aggiunge una foto a quelle già create senza, scegliendo da solo la foto più adatta. Lascia la pagina aperta: puoi interrompere e riprendere quando vuoi, riparte da dove era rimasto.</p><div id="automsg"></div>
     <p class="small" style="margin-top:14px">Oppure scegli tu le foto, comune per comune:</p>
@@ -4775,6 +4808,7 @@ async function adminSeedTab(box) {
     msg($('#dupmsg'), `Eliminati ${ok} doppioni.${bad.length ? `<br>Non riusciti: ${bad.map(esc).join(' · ')}` : ''}`, bad.length ? 'err' : 'ok');
     setTimeout(() => adminSeedTab(box), 1500);
   };
+  euroPhotos(mineList);
   $('#seedtown').onchange = () => { const t = $('#seedtown').value; if (t) seedTown(t); };
   let stop = false;
   $('#seedauto').onclick = async () => {
