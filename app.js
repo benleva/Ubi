@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612151303';
+import { CONFIG } from './config.js?v=202612151310';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612151303';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612151310';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.221';
+const APP_VERSION = 'v.222';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1340,6 +1340,7 @@ async function routeInner() {
   if (page === 'cassa' && arg) return viewCashier(arg);
   if (page === 'nfc' && arg) return viewNfc(arg);
   if (page === 'business') return viewBusiness();
+  if (page === 'contatti' || page === 'stampa') return viewContatti();
   setArtTheme(false);
   if (page === 'arte' && !arg) return viewArte();
   if (page === 'sport' && !arg) return viewSport();
@@ -3914,6 +3915,40 @@ const PARTNER_CATS = {
   garden: { e: '🌿', n: 'Garden' }, fiorista: { e: '💐', n: 'Fiorista' }, bar: { e: '☕', n: 'Bar' }, pub: { e: '🍺', n: 'Pub' },
   ristorante: { e: '🍽️', n: 'Ristorante' }, pasticceria: { e: '🧁', n: 'Pasticceria' }, negozio: { e: '🛍️', n: 'Negozio' }, altro: { e: '⭐', n: 'Attività' },
 };
+// ======================= CONTATTI E STAMPA (#/contatti) =======================
+// Pagina pubblica per giornalisti e partner: contatti diretti e documenti da scaricare.
+function viewContatti() {
+  const doc = (f, t, d) => `<a class="btn ghost full pdfbtn" href="pdf/${f}" target="_blank" rel="noopener" download>${PDF_ICON}<span><b>${t}</b><br><span class="muted small">${d}</span></span></a>`;
+  app.innerHTML = `<div class="card center"><h1>${T2('Contatti e stampa', 'Contacts and press')}</h1>
+    <p class="muted">${T2('Ubi è un\'app italiana, gratuita. Scrivici: rispondiamo noi, di persona.', 'Ubi is a free Italian app. Write to us: we answer in person.')}</p></div>
+  <div class="card"><h2>${T2('Scrivici', 'Get in touch')}</h2>
+    <a class="btn full" style="background:#25d366;color:#fff" href="${BIZ_WA}?text=${encodeURIComponent(T2('Ciao Andrea, vorrei informazioni su Ubi.', 'Hi Andrea, I would like information about Ubi.'))}" target="_blank" rel="noopener">💬 WhatsApp ${BIZ_PHONE}</a>
+    <div style="height:8px"></div>
+    <a class="btn full ghost" href="tel:+39${BIZ_PHONE.replace(/ /g, '')}">📞 ${BIZ_PHONE}</a>
+    <div style="height:8px"></div>
+    <a class="btn full ghost" href="mailto:info@ubipin.it">✉️ info@ubipin.it<br><span class="muted small">${T2('Informazioni', 'Information')}</span></a>
+    <div style="height:8px"></div>
+    <a class="btn full ghost" href="mailto:segreteria@ubipin.it">✉️ segreteria@ubipin.it<br><span class="muted small">${T2('Scuole, stampa, partner', 'Schools, press, partners')}</span></a>
+    <div style="height:8px"></div>
+    <a class="btn full ghost" href="https://ubipin.it">🌐 ubipin.it</a></div>
+  <div class="card"><h2>📰 ${T2('Per la stampa', 'For the press')}</h2>
+    <p class="muted small">${T2('Documenti da scaricare, pronti da stampare o da inoltrare.', 'Documents to download, ready to print or forward.')}</p>
+    <div class="pdfs">
+    ${doc('Ubi-Kit-stampa-completo.pdf', T2('Kit stampa completo', 'Complete press kit'), T2('Tutto in un solo PDF (9 pagine)', 'Everything in one PDF (9 pages)'))}
+    ${doc('Ubi-Company-Profile.pdf', 'Company profile', T2('Presentazione aziendale, 32 pagine', 'Company presentation, 32 pages'))}
+    ${doc('Ubi-Presentazione.pdf', T2('Presentazione di Ubi', 'Ubi presentation'), T2('Cos\'è e come funziona, 1 pagina', 'What it is and how it works, 1 page'))}
+    ${doc('Ubi-Team.pdf', T2('Il team', 'The team'), T2('Chi c\'è dietro Ubi', 'Who is behind Ubi'))}
+    ${doc('Ubi-Locandina-generale.pdf', T2('Locandina A4', 'A4 poster'), T2('Con QR code', 'With QR code'))}
+    ${doc('Ubi-Volantino-A5.pdf', T2('Volantino A5', 'A5 flyer'), T2('Fronte e retro', 'Front and back'))}
+    ${doc('Ubi-Cartello-vetrina.pdf', T2('Cartello da vetrina', 'Shop window sign'), T2('«Siamo anche su Ubi»', '«We are also on Ubi»'))}
+    ${doc('Ubi-Cartoncini-QR.pdf', T2('Cartoncini con QR', 'QR cards'), T2('8 per foglio', '8 per sheet'))}
+    ${doc('Ubi-Biglietti-da-visita.pdf', T2('Biglietti da visita', 'Business cards'), T2('10 per foglio, con segni di taglio', '10 per sheet, with crop marks'))}
+    </div></div>
+  <div class="card"><h2>${T2('Chi siamo', 'Who we are')}</h2>
+    <p>${T2('Ubi è stata ideata da Andrea Pernarcic, con Cristian Pernarcic e Daniele Moisei. È un progetto italiano, in crescita.', 'Ubi was created by Andrea Pernarcic, with Cristian Pernarcic and Daniele Moisei. It is a growing Italian project.')}</p></div>
+  <p class="center"><a href="#/">${T2('Torna alla mappa', 'Back to the map')}</a></p>`;
+}
+
 async function viewBusiness() {
   const mail = 'mailto:info@ubipin.it?subject=Voglio%20diventare%20partner%20di%20Ubi';
   app.innerHTML = `<div class="biz" translate="no">

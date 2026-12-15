@@ -624,7 +624,7 @@ const D = [
   ['Condividi', 'Share'], ['Apri', 'Open'], ['Modifica', 'Edit'], ['Elimina', 'Delete'], ['Salva', 'Save'], ['Annulla', 'Cancel'],
   ['Conferma', 'Confirm'], ['Invia', 'Send'], ['Aggiungi', 'Add'], ['Verifica', 'Check'], ['Ritira', 'Withdraw'], ['Carico…', 'Loading…'],
   ['Caricamento…', 'Loading…'], ['Messaggi', 'Messages'], ['Profilo', 'Profile'], ['Guida e idee', 'Guide and ideas'],
-  ['Invita un amico', 'Invite a friend'], ['Tutti i diritti riservati.', 'All rights reserved.'],
+  ['Invita un amico', 'Invite a friend'], ['Contatti e stampa', 'Contacts and press'], ['Tutti i diritti riservati.', 'All rights reserved.'],
   ['— aprilo quando arrivi sul posto:', '— open it when you get there:'],
   ['Copiato ✓', 'Copied ✓'], ['Copia a mano il link', 'Copy the link manually'],
   ['Aprilo quando arrivi sul posto', 'Open it when you get there'],
