@@ -113,7 +113,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.219 | 12/12/2026 | 46e2fb2 | FAQ tradotte in inglese e spagnolo |
 | v.220 | 12/12/2026 | 8b3504f | FAQ tradotte in tedesco e francese |
 | v.221 | 15/12/2026 | cb59028 | Company profile e kit stampa tra i PDF |
-| v.222 | 15/12/2026 | (da registrare) | Pagina Contatti e stampa: email, WhatsApp e documenti da scaricare |
+| v.222 | 15/12/2026 | 4b37827 | Pagina Contatti e stampa: email, WhatsApp e documenti da scaricare |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
