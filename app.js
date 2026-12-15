@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612122211';
+import { CONFIG } from './config.js?v=202612151303';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612122211';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612151303';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.220';
+const APP_VERSION = 'v.221';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3858,6 +3858,8 @@ const PDFS = [
   { k: 'scuola', t: 'Scuola · caccia al tesoro culturale (guida, istruzioni e cartoncini da stampare)', f: 'pdf/Ubi-scuola-caccia-al-tesoro.pdf' },
   { k: 'capsula', t: 'Capsula del tempo', f: 'pdf/Ubi-capsula-del-tempo.pdf' },
   { k: 'banner', t: 'Banner pubblicitario', f: 'pdf/Ubi-banner-pubblicitario.pdf' },
+  { k: 'profilo', t: 'Ubi · Company profile (presentazione aziendale, 32 pagine)', f: 'pdf/Ubi-Company-Profile.pdf' },
+  { k: 'kit', t: 'Ubi · Kit stampa (presentazione, team, locandina, volantino, cartello vetrina, cartoncini QR, biglietti da visita)', f: 'pdf/Ubi-Kit-stampa-completo.pdf' },
 ];
 // Contatti per le attività (numero di lavoro di Andrea, pubblico per sua scelta)
 const BIZ_PHONE = '351 666 1495', BIZ_WA = 'https://wa.me/393516661495';
@@ -5304,6 +5306,8 @@ const ADMIN_GUIDE = `<div class="aguide">
 <li>Regala una consumazione: <a href="pdf/Ubi-regala-una-consumazione.pdf" target="_blank" rel="noopener">PDF</a> · <a href="video/Ubi-tutorial-regala-una-consumazione.mp4" target="_blank" rel="noopener">video</a></li>
 <li>Caccia al tesoro: <a href="pdf/Ubi-caccia-al-tesoro.pdf" target="_blank" rel="noopener">PDF</a> · <a href="video/Ubi-tutorial-caccia-al-tesoro.mp4" target="_blank" rel="noopener">video</a></li>
 <li>Capsula del tempo: <a href="pdf/Ubi-capsula-del-tempo.pdf" target="_blank" rel="noopener">PDF</a> · <a href="video/Ubi-tutorial-capsula-del-tempo.mp4" target="_blank" rel="noopener">video</a></li>
+<li><a href="pdf/Ubi-Company-Profile.pdf" target="_blank" rel="noopener"><b>PDF Company profile</b></a> (32 pagine: presentazione aziendale)</li>
+<li><a href="pdf/Ubi-Kit-stampa-completo.pdf" target="_blank" rel="noopener"><b>PDF Kit stampa</b></a> (presentazione, team, locandina, volantino A5, cartello vetrina, cartoncini QR, biglietti da visita)</li>
 <li>Banner: <a href="pdf/Ubi-banner-pubblicitario.pdf" target="_blank" rel="noopener">PDF</a> · Come si apre un pin: <a href="video/Ubi-tutorial-come-si-apre-un-pin.mp4" target="_blank" rel="noopener">video</a></li>
 <li><a href="#/faq/negozi">FAQ per i negozi</a> · App in inglese: ubipin.it/?lang=en</li></ul>
 <p><b>Incontro tipo:</b> video della campagna adatta, PDF stampato, crei il negozio davanti al cliente e gli mandi il link della Cassa; il PIN a voce.</p></details>

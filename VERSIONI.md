@@ -112,6 +112,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.218 | 12/12/2026 | 4265116 | Foto per i nuovi pin di Valencia |
 | v.219 | 12/12/2026 | 46e2fb2 | FAQ tradotte in inglese e spagnolo |
 | v.220 | 12/12/2026 | 8b3504f | FAQ tradotte in tedesco e francese |
+| v.221 | 15/12/2026 | (da registrare) | Company profile e kit stampa tra i PDF |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
