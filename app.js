@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612151310';
+import { CONFIG } from './config.js?v=202612161727';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612151310';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612161727';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.222';
+const APP_VERSION = 'v.223';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -575,6 +575,10 @@ async function supabaseBackend() {
       return sb.storage.from('ads').getPublicUrl(path).data.publicUrl;
     },
     async adminUsers() { return must(await sb.rpc('admin_users')) || []; },
+    async refClick(code) { try { await sb.rpc('ref_click', { p_code: code }); } catch { /* conteggio facoltativo */ } },
+    async refClaim(code) { try { const { data } = await sb.rpc('ref_claim', { p_code: code }); return !!data; } catch { return false; } },
+    async adminRefList() { return must(await sb.rpc('admin_ref_list')) || []; },
+    async adminRefSave(r) { must(await sb.rpc('admin_ref_save', { p_code: r.code, p_label: r.label, p_kind: r.kind, p_note: r.note || '', p_cost: +r.cost_eur || 0, p_active: r.active !== false })); },
     async adminBanUser(id) { must(await sb.rpc('admin_ban_user', { p_user: id })); },
     async adminUnbanUser(id) { must(await sb.rpc('admin_unban_user', { p_user: id })); },
     async adminDeleteUserContent(id) { return must(await sb.rpc('admin_delete_user_content', { p_user: id })); },
@@ -1094,6 +1098,10 @@ function demoBackend() {
     async uploadAdImage(blob) { return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); }); },
     async uploadAdMedia(blob) { return B.uploadAdImage(blob); },
     async adminUsers() { return []; },
+    async refClick(code) { db.refs = db.refs || {}; const r = db.refs[code]; if (r && r.active !== false) { r.clicks = (r.clicks || 0) + 1; save(); } },
+    async refClaim(code) { const r = (db.refs || {})[code]; if (!r || r.active === false || db.refClaimed) return false; db.refClaimed = code; r.iscritti = (r.iscritti || 0) + 1; save(); return true; },
+    async adminRefList() { return Object.values(db.refs || {}).map((r) => ({ clicks: 0, iscritti: 0, verificati: 0, attivi14: 0, cost_eur: 0, active: true, created_at: new Date().toISOString(), ...r })); },
+    async adminRefSave(r) { db.refs = db.refs || {}; db.refs[r.code] = { ...(db.refs[r.code] || {}), ...r, active: r.active !== false }; save(); },
     async adminBanUser() {}, async adminUnbanUser() {}, async adminDeleteUserContent() { return 0; },
     async adminPinStats() { return []; },
     async trackVisit() {},
@@ -1445,6 +1453,7 @@ async function ensureProfile() {
   let c = null; try { c = JSON.parse(store.get('ubi_consent')); } catch { /* niente */ }
   if (c && c.v === CONFIG.PRIVACY_VERSION && c.name) {
     await B.saveProfile(c.name); store.set('ubi_consent', null);
+    await claimRefSource();
     return B.profile();
   }
   return null;
@@ -3871,7 +3880,7 @@ const PDF_ICON = '<svg class="pdfi" viewBox="0 0 24 24" aria-hidden="true"><path
 // Video tutorial (cartella /video): un pulsante «▶️ Guarda come funziona» per servizio
 const ADMIN_LINKS = `<div class="card adminbox"><b>🛠️ Area amministratore</b> <span class="muted small">(la vedi solo tu)</span>
   <div style="margin-top:8px"><a class="btn ghost full" href="#/sciame">🐝 Sciame · lo stesso pin su molti luoghi</a></div>
-  <div class="admtabs" style="margin-top:8px"><a class="btn ghost" href="#/admin/guida">📘 Guida</a><a class="btn ghost" href="#/admin/negozi">🏪 Negozi</a><a class="btn ghost" href="#/admin/nfc">🏷️ NFC</a><a class="btn ghost" href="#/admin/arte">🎨 Arte</a><a class="btn ghost" href="#/admin/sport">🏋️ Sport</a><a class="btn ghost" href="#/admin/creator">⭐ Creator</a><a class="btn ghost" href="#/admin/banner">📣 Banner</a><a class="btn ghost" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ghost" href="#/admin/pin">📊 Pin</a><a class="btn ghost" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ghost" href="#/admin/segnalazioni">🚩 Segnalazioni</a></div></div>`;
+  <div class="admtabs" style="margin-top:8px"><a class="btn ghost" href="#/admin/guida">📘 Guida</a><a class="btn ghost" href="#/admin/negozi">🏪 Negozi</a><a class="btn ghost" href="#/admin/nfc">🏷️ NFC</a><a class="btn ghost" href="#/admin/arte">🎨 Arte</a><a class="btn ghost" href="#/admin/sport">🏋️ Sport</a><a class="btn ghost" href="#/admin/creator">⭐ Creator</a><a class="btn ghost" href="#/admin/fonti">🔗 Fonti</a><a class="btn ghost" href="#/admin/banner">📣 Banner</a><a class="btn ghost" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ghost" href="#/admin/pin">📊 Pin</a><a class="btn ghost" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ghost" href="#/admin/segnalazioni">🚩 Segnalazioni</a></div></div>`;
 const VIDEOS = {
   pin: { f: 'video/Ubi-tutorial-come-si-apre-un-pin.mp4', s: 20 },
   campagne: { f: 'video/Ubi-tutorial-campagne-regalo.mp4', s: 42 },
@@ -4589,9 +4598,9 @@ async function viewAdmin(tab) {
   if (!(await B.isAdmin())) { app.innerHTML = '<div class="card center">Pagina riservata all\'amministratore. <a href="#/">Torna a Ubi</a></div>'; return; }
   if (tab === 'biglietti') return adminCardsPrint(location.hash.split('/')[3]);
   if (tab === 'segnalazioni') return adminReportsPage();
-  const t = ['iscritti', 'curiosita', 'pin', 'negozi', 'guida', 'nfc', 'arte', 'sport', 'creator'].includes(tab) ? tab : 'banner';
+  const t = ['iscritti', 'curiosita', 'pin', 'negozi', 'guida', 'nfc', 'arte', 'sport', 'creator', 'fonti'].includes(tab) ? tab : 'banner';
   app.innerHTML = `<h1>⚙️ Amministrazione</h1>
-    <div class="admtabs"><a class="btn ${t === 'banner' ? 'on' : 'ghost'}" href="#/admin/banner">📣 Banner</a><a class="btn ${t === 'iscritti' ? 'on' : 'ghost'}" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ${t === 'pin' ? 'on' : 'ghost'}" href="#/admin/pin">📊 Pin</a><a class="btn ${t === 'curiosita' ? 'on' : 'ghost'}" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ${t === 'negozi' ? 'on' : 'ghost'}" href="#/admin/negozi">🏪 Negozi</a><a class="btn ${t === 'guida' ? 'on' : 'ghost'}" href="#/admin/guida">📘 Guida</a><a class="btn ${t === 'nfc' ? 'on' : 'ghost'}" href="#/admin/nfc">🏷️ NFC</a><a class="btn ${t === 'arte' ? 'on' : 'ghost'}" href="#/admin/arte">🎨 Arte</a><a class="btn ${t === 'sport' ? 'on' : 'ghost'}" href="#/admin/sport">🏋️ Sport</a><a class="btn ${t === 'creator' ? 'on' : 'ghost'}" href="#/admin/creator">⭐ Creator</a></div>
+    <div class="admtabs"><a class="btn ${t === 'banner' ? 'on' : 'ghost'}" href="#/admin/banner">📣 Banner</a><a class="btn ${t === 'iscritti' ? 'on' : 'ghost'}" href="#/admin/iscritti">👥 Iscritti</a><a class="btn ${t === 'pin' ? 'on' : 'ghost'}" href="#/admin/pin">📊 Pin</a><a class="btn ${t === 'curiosita' ? 'on' : 'ghost'}" href="#/admin/curiosita">🗺️ Curiosità</a><a class="btn ${t === 'negozi' ? 'on' : 'ghost'}" href="#/admin/negozi">🏪 Negozi</a><a class="btn ${t === 'guida' ? 'on' : 'ghost'}" href="#/admin/guida">📘 Guida</a><a class="btn ${t === 'nfc' ? 'on' : 'ghost'}" href="#/admin/nfc">🏷️ NFC</a><a class="btn ${t === 'arte' ? 'on' : 'ghost'}" href="#/admin/arte">🎨 Arte</a><a class="btn ${t === 'sport' ? 'on' : 'ghost'}" href="#/admin/sport">🏋️ Sport</a><a class="btn ${t === 'creator' ? 'on' : 'ghost'}" href="#/admin/creator">⭐ Creator</a><a class="btn ${t === 'fonti' ? 'on' : 'ghost'}" href="#/admin/fonti">🔗 Fonti</a></div>
     <div id="adm" style="margin-top:12px"><p class="muted center">Carico…</p></div>
     <p class="center"><a href="#/">Torna a Ubi</a></p>`;
   if (t === 'iscritti') return adminUsersTab($('#adm'));
@@ -4603,6 +4612,7 @@ async function viewAdmin(tab) {
   if (t === 'arte') return adminArtTab($('#adm'));
   if (t === 'sport') return adminArtTab($('#adm'), true);
   if (t === 'creator') return adminCreatorTab($('#adm'));
+  if (t === 'fonti') return adminFontiTab($('#adm'));
   return adminAdsTab($('#adm'));
 }
 // ---------- NFC: adesivi (P..) e card (C..) con destinazione modificabile e tocchi contati ----------
@@ -5370,6 +5380,25 @@ const SOCIAL_SVG = {
 const SHARE_CH = { wa: 'WhatsApp', fb: 'Facebook', tt: 'TikTok', tg: 'Telegram', ig: 'Instagram', more: 'Altro' };
 const withSrc = (url, ch) => { try { const u = new URL(url); u.searchParams.set('f', ch); return u.toString(); } catch { return url; } };
 const shareRef = (url) => { try { const h = new URL(url).hash; const m = /^#\/(c|creator|percorso)\/([A-Za-z0-9_-]{1,50})/.exec(h); return m ? (m[1] === 'c' ? 'c:' : m[1] === 'creator' ? 'k:' : 'r:') + m[2] : 'o:'; } catch { return 'o:'; } };
+// Link tracciati: ubipin.it/?s=codice. Si conta solo l'apertura (anonima); il codice resta nel telefono
+// finché la persona si iscrive, poi viene collegato all'iscrizione (vedi ensureProfile).
+function captureRefSource() {
+  try {
+    const c = (new URLSearchParams(location.search).get('s') || '').toLowerCase();
+    if (!/^[a-z0-9-]{3,40}$/.test(c)) return;
+    if (!store.get('ubi_src')) store.set('ubi_src', JSON.stringify({ c, t: Date.now() }));
+    if (sessionStorage.getItem('ubi_srcc_' + c)) return; sessionStorage.setItem('ubi_srcc_' + c, '1');
+    B.refClick(c);
+  } catch { /* */ }
+}
+async function claimRefSource() {
+  try {
+    const raw = store.get('ubi_src'); if (!raw) return;
+    const o = JSON.parse(raw);
+    if (!o || !o.c || Date.now() - o.t > 7 * 864e5) { store.set('ubi_src', null); return; }
+    await B.refClaim(o.c); store.set('ubi_src', null);
+  } catch { /* */ }
+}
 function captureShareSource() {
   try {
     const f = new URLSearchParams(location.search).get('f'); if (!f || !SHARE_CH[f]) return;
@@ -7994,6 +8023,42 @@ async function viewCreatorPage(slug, user) {
   };
 }
 
+// ---------- Fonti: link tracciati per creator, scuole, locali, campagne ----------
+async function adminFontiTab(box) {
+  let list = []; try { list = await B.adminRefList(); } catch { box.innerHTML = '<div class="msg err small">Fonti: impossibile leggere i dati.</div>'; return; }
+  const KINDS = { creator: 'Creator', scuola: 'Scuola', locale: 'Locale', campagna: 'Campagna', consulente: 'Consulente', altro: 'Altro' };
+  const base = (location.origin && location.origin.startsWith('http') ? location.origin : 'https://ubipin.it') + '/';
+  const link = (c) => base + '?s=' + c;
+  const slugOf = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const tot = list.reduce((a, r) => ({ c: a.c + (+r.clicks || 0), i: a.i + (+r.iscritti || 0) }), { c: 0, i: 0 });
+  const pct = (a, b) => (+b ? Math.round((100 * a) / b) + '%' : '–');
+  box.innerHTML = `<div class="card"><h3>🔗 Fonti: da dove arrivano gli iscritti</h3>
+    <p class="small muted">Ogni persona o iniziativa ha un suo link (e QR). Si contano le aperture e gli iscritti che arrivano da lì. Non si usano cookie né indirizzi IP: le aperture sono solo un numero al giorno. Le email degli iscritti restano sempre solo tue; chi collabora vede solo i totali.</p>
+    <p class="small"><b>Totale:</b> ${tot.c} aperture · ${tot.i} iscritti da link${tot.c ? ' · ' + pct(tot.i, tot.c) + ' di conversione' : ''}</p>
+    <div class="card" style="margin:8px 0"><b>＋ Nuovo link</b>
+      <div class="row" style="margin-top:6px"><input id="fnome" maxlength="60" placeholder="Nome (es. Anna Viaggi, Liceo Mameli)" style="flex:2"><select id="fkind" style="flex:1">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div class="row" style="margin-top:6px"><input id="fcode" maxlength="40" placeholder="Codice nel link (si compila da solo)" style="flex:2"><input id="fcost" type="number" min="0" step="0.01" placeholder="Costo € (facoltativo)" style="flex:1"></div>
+      <input id="fnote" maxlength="200" placeholder="Nota (facoltativa)" style="margin-top:6px"><button id="fadd" style="margin-top:8px">Crea il link</button><div id="fmsg"></div></div>
+    ${list.length ? list.map((r) => `<div class="card" style="margin:8px 0;${r.active ? '' : 'opacity:.6'}" data-code="${esc(r.code)}">
+      <b>${esc(r.label)}</b> <span class="small muted">· ${esc(KINDS[r.kind] || r.kind)}${r.active ? '' : ' · SPENTO'}${+r.cost_eur ? ' · costo ' + (+r.cost_eur).toFixed(2) + ' €' : ''}</span>
+      <div class="small" style="margin:4px 0;word-break:break-all"><a href="${esc(link(r.code))}" target="_blank" rel="noopener">${esc(link(r.code))}</a></div>
+      <div class="small"><b>${+r.clicks}</b> aperture · <b>${+r.iscritti}</b> iscritti (${pct(r.iscritti, r.clicks)}) · <b>${+r.verificati}</b> con email confermata · <b>${+r.attivi14}</b> attivi entro 14 giorni${+r.cost_eur && +r.iscritti ? ' · <b>' + ((+r.cost_eur) / +r.iscritti).toFixed(2) + ' €</b> per iscritto' : ''}</div>
+      ${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}
+      <div class="row" style="margin-top:6px"><button class="ghost" data-copy="${esc(r.code)}">📋 Copia link</button><button class="ghost" data-qr="${esc(r.code)}">▦ QR</button><button class="ghost" data-tg="${esc(r.code)}">${r.active ? 'Spegni' : 'Riaccendi'}</button></div>
+      <div class="qrbox" style="display:none;margin-top:8px;text-align:center"></div></div>`).join('') : '<p class="muted small">Ancora nessun link. Creane uno qui sopra.</p>'}</div>`;
+  const msg = (t, ok) => { $('#fmsg').innerHTML = `<div class="msg ${ok ? 'info' : 'err'} small">${esc(t)}</div>`; };
+  $('#fnome').oninput = () => { if (!$('#fcode').dataset.m) $('#fcode').value = slugOf($('#fnome').value); };
+  $('#fcode').oninput = () => { $('#fcode').dataset.m = '1'; };
+  $('#fadd').onclick = async () => {
+    const label = $('#fnome').value.trim(), code = slugOf($('#fcode').value || label);
+    if (!label || code.length < 3) return msg('Scrivi un nome (almeno 3 lettere).');
+    if (list.some((r) => r.code === code)) return msg('Questo codice esiste già: cambialo.');
+    try { await B.adminRefSave({ code, label, kind: $('#fkind').value, note: $('#fnote').value, cost_eur: $('#fcost').value, active: true }); adminFontiTab(box); } catch (e) { msg('Non riesco a salvare: ' + authErr(e)); }
+  };
+  box.querySelectorAll('[data-copy]').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(link(b.dataset.copy)); b.textContent = 'Copiato ✓'; } catch { b.textContent = 'Copia a mano'; } }; });
+  box.querySelectorAll('[data-qr]').forEach((b) => { b.onclick = () => { const q = b.closest('.card').querySelector('.qrbox'); q.style.display = q.style.display === 'none' ? 'block' : 'none'; if (!q.innerHTML) q.innerHTML = qrSvg(link(b.dataset.qr), 200); }; });
+  box.querySelectorAll('[data-tg]').forEach((b) => { b.onclick = async () => { const r = list.find((x) => x.code === b.dataset.tg); try { await B.adminRefSave({ ...r, active: !r.active }); adminFontiTab(box); } catch (e) { msg('Non riesco a salvare: ' + authErr(e)); } }; });
+}
 async function adminCreatorTab(box) {
   let list = []; try { list = await B.adminCreators(); } catch { box.innerHTML = '<div class="msg info small">Creator: esegui il SQL 20261205120000_creator.sql.</div>'; return; }
   const nuove = list.filter((r) => r.status === 'nuova').length;
@@ -8493,6 +8558,7 @@ function demoGroups(getDb, save) {
     if ($('#ver')) $('#ver').textContent = APP_VERSION;
     window.addEventListener('hashchange', route);
     captureShareSource();
+    captureRefSource();
     appReady = true;
     await route();
     setTimeout(checkUpdate, 4000);
