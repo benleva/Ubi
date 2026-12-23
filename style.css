@@ -733,3 +733,5 @@ body .artgate.sp .ag2 { font-family: inherit; }
 .ua-send{background:#e8743b;font-weight:700}
 .ua-send:disabled{opacity:.5}
 .ua-foot{margin:0;padding:0 14px 8px;text-align:center;font-size:11px;color:#687385}
+
+.ua-vs{min-height:16px;font-size:11px;color:#687385;margin-top:2px}

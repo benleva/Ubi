@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612231953';
+import { CONFIG } from './config.js?v=202612232021';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612231953';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612232021';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.229';
+const APP_VERSION = 'v.230';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -577,7 +577,7 @@ async function supabaseBackend() {
     async adminUsers() { return must(await sb.rpc('admin_users')) || []; },
     async refClick(code) { try { await sb.rpc('ref_click', { p_code: code }); } catch { /* conteggio facoltativo */ } },
     async refClaim(code) { try { const { data } = await sb.rpc('ref_claim', { p_code: code }); return !!data; } catch { return false; } },
-    async assistantVoice(p) { try { const { data, error } = await sb.functions.invoke('ubi-voice', { body: p }); if (error || !data || !data.ok) return null; return data.audio_url; } catch { return null; } },
+    async assistantVoice(p) { try { const { data, error } = await sb.functions.invoke('ubi-voice', { body: p }); if (error) return { ok: false, error: 'rete: ' + (error.message || error) }; return data || null; } catch (e) { return { ok: false, error: 'rete: ' + (e && e.message || e) }; } },
     async assistantAsk(p) { try { const { data, error } = await sb.functions.invoke('ubi-assistant', { body: p }); if (error || !data || data.mode === 'off') return null; return data; } catch { return null; } },
     async reminderOptin(email) { try { let c = ''; try { c = (JSON.parse(store.get('ubi_src') || 'null') || {}).c || ''; } catch { /* */ } await sb.rpc('reminder_optin', { p_email: email, p_src: c }); } catch { /* facoltativo */ } },
     async reminderCancel(email) { try { await sb.rpc('reminder_cancel', { p_email: email }); } catch { /* */ } },
@@ -8589,7 +8589,7 @@ function demoGroups(getDb, save) {
     captureRefSource();
     appReady = true;
     await route();
-    import('./assistente.js?v=202612231953').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
+    import('./assistente.js?v=202612232021').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
     setTimeout(checkUpdate, 4000);
   } catch (err) {
     app.innerHTML = `<div class="msg err">Errore di avvio: ${errText(err)}</div>`;

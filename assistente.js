@@ -77,12 +77,19 @@ function say(who, text, extra) {
 }
 const player = new Audio();
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+const vstat = (m) => { const e = panel && panel.querySelector('.ua-vs'); if (e) e.textContent = m; };
 async function speak(text) {
   if (!voiceOn) return;
   try { player.pause(); speechSynthesis.cancel(); } catch { /* */ }
   // prima la voce di HeyGen (se attiva), altrimenti la voce del telefono
-  let url = null; try { url = await ctx.B.assistantVoice({ text, lang: ctx.LANG }); } catch { /* */ }
-  if (url && voiceOn) { try { player.src = url; await player.play(); return; } catch { /* provo la voce del telefono */ } }
+  vstat(L('Preparo la voce…', 'Preparing the voice…'));
+  let r = null; try { r = await ctx.B.assistantVoice({ text, lang: ctx.LANG }); } catch { /* */ }
+  if (r && r.ok && r.audio_url && voiceOn) {
+    try { player.src = r.audio_url; await player.play(); vstat(L('Voce HeyGen', 'HeyGen voice')); return; } catch (e) { vstat(L('Audio bloccato dal telefono: uso la voce del telefono.', 'Audio blocked by the phone: using the phone voice.')); }
+  } else {
+    const why = !r ? L('non attiva', 'not active') : (r.mode === 'off' ? L('non attiva per questo account', 'not active for this account') : (r.error || 'errore') + (r.status ? ' ' + r.status : ''));
+    vstat(L('Voce HeyGen: ', 'HeyGen voice: ') + why + L(' · uso la voce del telefono.', ' · using the phone voice.'));
+  }
   if (!voiceOn || !('speechSynthesis' in window)) return;
   try { const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1; speechSynthesis.speak(u); } catch { /* */ }
 }
@@ -129,14 +136,19 @@ export async function start(c) {
   document.addEventListener('pointermove', (e) => { if (fab.hidden) return; const r = fab.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2), d = Math.hypot(x, y) || 1, m = Math.min(2.5, d / 40); fab.querySelectorAll('.uf-p').forEach((p) => p.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); });
   fab.onclick = open;
   panel = el('section', 'ua-panel'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', L('Assistente Ubi', 'Ubi assistant'));
-  panel.innerHTML = `<div class="ua-head"><div class="ua-mascot"></div><div class="ua-tt"><b>${L('Ubi · assistente virtuale', 'Ubi · virtual assistant')}</b><span>${L('Intelligenza artificiale. Le chat non vengono salvate.', 'Artificial intelligence. Chats are not saved.')}</span><div class="ua-tools"><button type="button" class="ua-tool" data-t="voice" aria-pressed="false">🔊 ${L('Voce', 'Voice')}</button><button type="button" class="ua-tool" data-t="spin">🔄</button></div></div><button type="button" class="ua-x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>
+  panel.innerHTML = `<div class="ua-head"><div class="ua-mascot"></div><div class="ua-tt"><b>${L('Ubi · assistente virtuale', 'Ubi · virtual assistant')}</b><span>${L('Intelligenza artificiale. Le chat non vengono salvate.', 'Artificial intelligence. Chats are not saved.')}</span><div class="ua-vs" aria-live="polite"></div><div class="ua-tools"><button type="button" class="ua-tool" data-t="voice" aria-pressed="false">🔊 ${L('Voce', 'Voice')}</button><button type="button" class="ua-tool" data-t="spin">🔄</button></div></div><button type="button" class="ua-x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>
     <div class="ua-log" aria-live="polite"></div><div class="ua-chips"></div>
     <form class="ua-form"><input class="ua-in" maxlength="400" autocomplete="off" placeholder="${L('Scrivi la tua domanda…', 'Type your question…')}"><button type="button" class="ua-mic" aria-label="${L('Parla', 'Speak')}">🎤</button><button class="ua-send" type="submit">${L('Invia', 'Send')}</button></form>
     <p class="ua-foot">${L('Non scrivere dati personali. In emergenza chiama il 112.', 'Do not write personal data. In an emergency call 112.')}</p>`;
   panel.querySelector('.ua-x').onclick = close;
   panel.querySelector('.ua-form').onsubmit = (e) => { e.preventDefault(); ask(panel.querySelector('.ua-in').value); };
   const mb = panel.querySelector('.ua-mic'); if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) mb.hidden = true; else mb.onclick = mic;
-  panel.querySelector('[data-t=voice]').onclick = (e) => { voiceOn = !voiceOn; if (voiceOn) { try { player.src = SILENCE; player.play().catch(() => {}); } catch { /* */ } } else { try { player.pause(); } catch { /* */ } } e.currentTarget.setAttribute('aria-pressed', voiceOn); e.currentTarget.classList.toggle('on', voiceOn); if (!voiceOn) { try { speechSynthesis.cancel(); } catch { /* */ } } };
+  panel.querySelector('[data-t=voice]').onclick = (e) => {
+    voiceOn = !voiceOn;
+    if (voiceOn) { try { player.src = SILENCE; player.play().catch(() => {}); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* */ } vstat(L('Voce accesa: fai una domanda.', 'Voice on: ask a question.')); }
+    else { try { player.pause(); speechSynthesis.cancel(); } catch { /* */ } vstat(''); }
+    e.currentTarget.setAttribute('aria-pressed', voiceOn); e.currentTarget.classList.toggle('on', voiceOn);
+  };
   panel.querySelector('[data-t=spin]').onclick = () => mascot && mascot.spin();
   document.body.append(fab, panel);
 }
