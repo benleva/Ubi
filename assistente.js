@@ -148,7 +148,7 @@ async function ask(q) {
   }
   let go = null; const gm = GO_RX.exec(ans); if (gm && GO[gm[1].toLowerCase()]) { go = gm[1].toLowerCase(); ans = ans.replace(GO_RX, '').trim(); }
   if (!go && !ai) go = guessGo(q);
-  wait.textContent = ans;
+  ans = ans.replace(/\*\*/g, '').replace(/^#+\s*/gm, ''); wait.textContent = ans;
   if (go) { const g = el('button', 'ua-go', L('👉 Portami lì', '👉 Take me there')); g.type = 'button'; g.onclick = () => goTo(go); wait.appendChild(g); }
   if (!ai) { const n = el('div', 'ua-note', L('Risposta dalla guida dell’app (assistente IA non ancora attivo).', 'Answer from the in-app guide (AI assistant not active yet).')); wait.appendChild(n); const a = el('a', 'ua-link', L('Apri la guida', 'Open the guide')); a.href = '#/faq'; a.onclick = () => close(); wait.appendChild(a); }
   history.push({ role: 'user', content: q }, { role: 'assistant', content: ans });
