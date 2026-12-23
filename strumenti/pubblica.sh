@@ -13,6 +13,7 @@ OLD=$(sed -n "s/.*APP_VERSION = 'v\.\([0-9]*\)'.*/\1/p" app.js | head -1)
 [ -n "$OLD" ] || { echo "Non trovo il numero di versione in app.js"; exit 1; }
 NEW=$((OLD + 1)); V="v.$NEW"
 sed -i "s/APP_VERSION = 'v\.$OLD'/APP_VERSION = '$V'/" app.js
+node strumenti/conoscenza.js >/dev/null
 ./aggiorna-versione.sh >/dev/null
 node --input-type=module --check < app.js || { echo "ERRORE di sintassi in app.js"; git checkout app.js index.html; exit 1; }
 if [ "$SALTA_COLLAUDO" != "1" ]; then

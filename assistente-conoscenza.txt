@@ -1,0 +1,578 @@
+## 🏫 Scuola: caccia al tesoro culturale
+Il docente trasforma la scuola (giardino, cortile, campi sportivi) in una caccia al tesoro di cultura generale. È gratis per scuola, docenti e studenti.
+
+    
+- Quanti pin: 12 consigliati (una partenza e 11 indovinelli), circa 100 minuti. Si può fare da 8 pin (un'ora) fino a 20.
+    
+- L'indovinello: una domanda di cultura, per esempio «Quanti furono i re di Roma?». La risposta è un numero da 1 a 12.
+    
+- I cartoncini: nel punto indicato il docente appende 12 cartoncini numerati, ognuno con una parola. Lo studente cerca il numero giusto e scrive quella parola nell'app. Internet o un'intelligenza artificiale possono dare il numero, ma non la parola: bisogna essere sul posto. Dopo 5 risposte sbagliate l'app blocca per 15 minuti.
+    
+- Il voto: all'ultima tappa compare un codice. Il docente lo controlla in «Verifica un codice premio»: il regalo della caccia può essere un voto, come in una interrogazione.
+    
+- Cambiare le domande: Modifica sulla tappa, senza spostarla (campo risposta vuoto = resta quella attuale). Va cambiato anche il cartoncino.
+    
+- Età: da 14 anni; sotto i 18 serve l'accordo di un genitore, che l'app chiede all'iscrizione.
+
+    
+    Il PDF contiene la guida per il docente, le istruzioni sui cartoncini e i 132 cartoncini da stampare.
+
+## Cos’è Ubi?
+Ubi ti permette di lasciare un contenuto in un luogo: una foto, un video (fino a 60 secondi), un audio, un testo o un link. Chi lo riceve lo vede sulla mappa, ma può aprirlo solo quando arriva lì con il telefono.
+
+## 🎪 Ubi alla fiera: come funziona
+Una fiera usa Ubi con un Cruscotto: una pagina con i numeri, protetta da un PIN.
+
+    
+- Ente fiera: riceve il link e il PIN, vede i numeri di tutta la fiera e la tabella «Per stand e sale».
+    
+- Espositori: ognuno ha il suo link e il suo PIN e vede solo i numeri del proprio stand.
+    
+- I numeri: sblocchi dei pin, aperture dei link, andamento a 30 giorni e Report mensile in PDF.
+
+    Il Cruscotto lo attiviamo noi: scrivici su WhatsApp al 351 666 1495.
+
+## 🏛️ Ubi in un museo: come usarlo
+Un museo può usare Ubi per far vivere il percorso sala dopo sala: ogni opera ha un pin che si apre solo davanti a lei.
+
+    
+- Un pin per sala o per opera: la voce del curatore o dell'artista, il video del restauro, una curiosità, dove vedere altre opere.
+    
+- Il percorso: i pin sono in ordine, il visitatore passa da una sala all'altra e li apre uno dopo l'altro.
+    
+- Dentro e fuori: un pin può portare dal museo a un luogo vicino (la piazza, il quartiere), con il collegamento a Google Maps.
+    
+- Scuole e famiglie: una caccia al tesoro a tappe tra le sale.
+    
+- I numeri: quante persone aprono i pin e quali opere interessano di più.
+
+    Dentro un edificio il GPS può essere meno preciso: conviene tenere i pin delle sale a una certa distanza uno dall'altro (almeno 15 m) e impostare un raggio adeguato.
+
+## 📍 La posizione non funziona? Come attivarla
+Se Ubi dice che non riesce a trovare la tua posizione, di solito è perché il telefono non ha ancora dato il permesso a Safari (o a Chrome). Si sistema una volta sola.
+
+    iPhone e iPad (Safari)
+
+    
+      
+- Apri Impostazioni (l'icona grigia con l'ingranaggio ⚙️).
+      
+- Tocca Privacy e sicurezza → Localizzazione e controlla che l'interruttore in alto sia attivo.
+      
+- Nella stessa pagina scorri l'elenco fino a Siti web di Safari: scegli Mentre usi l'app e attiva Posizione esatta (senza, la posizione è troppo approssimativa per sbloccare i pin).
+      
+- Torna a Impostazioni e scendi fino a Safari (sui modelli più recenti: Impostazioni → App → Safari).
+      
+- Scorri fino in fondo, alla sezione Impostazioni per i siti web, tocca Posizione e scegli Chiedi oppure Consenti.
+      
+- Torna su Safari, ricarica ubipin.it e, quando compare la richiesta, tocca Consenti.
+    
+
+    Scorciatoia: con ubipin.it aperto in Safari, tocca l'icona a sinistra dell'indirizzo (aA o ☰) → Impostazioni sito web → Posizione → Consenti. Se usi Ubi dall'icona nella schermata Home valgono le stesse impostazioni di Safari: dopo averle cambiate chiudi Ubi e riaprila.
+
+    Android (Chrome)
+
+    
+      
+- Scorri dall'alto dello schermo e attiva Posizione (o da Impostazioni → Posizione, con Precisione della posizione attiva).
+      
+- Con ubipin.it aperto in Chrome, tocca l'icona a sinistra dell'indirizzo → Autorizzazioni (o Impostazioni sito) → Posizione → Consenti.
+      
+- Ricarica la pagina.
+    
+
+    Il permesso c'è ma la posizione è imprecisa? Esci all'aperto, lontano da palazzi alti, tieni acceso il Wi-Fi (aiuta anche se non sei connesso) e aspetta qualche secondo: per sbloccare serve una precisione di almeno 100 metri.
+
+## 1 · Registrati e installa l’app
+- Apri Ubi, tocca Registrati: nome, email, password (almeno 8 caratteri) e i due consensi.
+    
+- Resti collegato: non dovrai rifare l'accesso su quel telefono.
+    
+- Mettila nella schermata Home, così si apre come un'app:
+      iPhone (Safari): tasto Condividi ⬆ → Aggiungi alla schermata Home.
+      Android (Chrome): menu ⋮ → Installa app o Aggiungi a schermata Home.
+    
+- Quando il telefono chiede l'accesso alla posizione, rispondi Consenti: serve per fissare e sbloccare i contenuti.
+
+## 2 · La mappa
+- Dopo l'accesso vedi la mappa con i tuoi contenuti, quelli pubblici e quelli che qualcuno ha lasciato per te.
+    
+- Ogni cerchio indica il tipo: I immagine, V video, T testo, L link, A audio. I tuoi hanno il bordo scuro.
+    
+- Tocca un cerchio per aprire la scheda del contenuto.
+    
+- Il pulsante 📍 in alto riporta la mappa dove sei tu.
+    
+- Andare in un altro posto: sotto la mappa scrivi in Vai a… una città (es. Quito, Ecuador), un indirizzo, le coordinate (-0.1807, -78.4678) o incolla un link di Google Maps, e tocca 🔎: la mappa si sposta lì.
+    
+- Filtri: sotto la mappa tocca un tipo (es. Video) e/o uno o più #tag (es. #tramonto) per vedere solo quei contenuti. Si combinano: Video + #tramonto mostra solo i video di tramonti. Tutti i tag azzera.
+
+## 3 · Lascia un contenuto
+- Tocca ＋ Lascia un contenuto in un luogo.
+    
+- Cosa: Galleria (foto, video max 60 s, audio), Testo (fino a 2000 caratteri) o Link (qualsiasi indirizzo: video su YouTube o altri siti, percorsi Wikiloc/Komoot, pagine web, mappe; puoi incollare anche il messaggio di condivisione).
+    
+- Tanti pin nello stesso posto: dopo aver creato un pin tocca 📌 Crea un altro pin nello stesso punto, oppure in 2 · Dove tocca 📌 Stesso punto dell'ultimo pin: posizione e raggio sono già pronti, al massimo sposti lo spillo di qualche metro.
+    
+- Dove, in quattro modi: Usa la mia posizione se sei sul posto; cerca un indirizzo (es. Alghero, via Sant'Antioco) e poi trascina lo spillo nel punto esatto; scrivi le coordinate (es. 41.8902, 12.4922); oppure tocca la mappa e trascina lo spillo.
+    
+- Raggio: da quanti metri si sblocca (consigliato 30–50 m; in città il GPS può sbagliare di qualche decina di metri).
+    
+- Titolo e indizio: l'indizio si vede prima dello sblocco e aiuta a trovare il punto.
+    
+- Tag: tocca quelli adatti o scrivine di tuoi (max 8). Servono a ritrovare i contenuti con i filtri.
+    
+- Chi può aprirlo: Persone scelte (tocca i nomi della tua rubrica o scrivi le email), Tutti o Solo io. Puoi aggiungere una password.
+    
+- Tocca Fissa nel luogo.
+
+## 4 · Condividi
+- Dopo il salvataggio trovi in cima il pulsante 📤 Condividi questo pin. Lo stesso pulsante c'è nella pagina di ogni pin e nella lista I miei contenuti.
+    
+- Sul telefono si apre il menu Condividi con il messaggio già scritto, il link e un'immagine del pin con titolo, indizio e QR: perfetta per una storia su Instagram o TikTok.
+    
+- Il messaggio con il link viene anche copiato: puoi incollarlo dove vuoi. Oppure usa le icone WhatsApp, Facebook, TikTok, Telegram, Instagram.
+    
+- Anche chi riceve o trova un pin può condividerlo: così più persone scoprono il luogo e Ubi.
+    
+- Se il pin è riservato, chi non è tra i destinatari non vede nulla del contenuto: trova solo un invito a scoprire Ubi.
+    
+- Se hai scelto Persone scelte, chi riceve il link deve accedere a Ubi con la stessa email che hai indicato.
+    
+- Se c'è una password, comunicala a parte (o lasciala come indovinello!).
+
+## 🔗 Ogni pin ha il suo link diretto
+Ogni pin ha un indirizzo suo e permanente, che non cambia: ubipin.it/#/c/ seguito da un codice. È il link che si copia con 📤 Condividi questo pin, ed è anche quello nascosto nel QR dell'immagine del pin.
+
+    Cosa succede quando qualcuno lo apre
+
+    
+      
+- Arriva direttamente a quel pin, senza cercarlo sulla mappa: vede il titolo e l'indizio.
+      
+- Aprire il link non sblocca il contenuto. Per vederlo bisogna essere sul posto, entro la distanza indicata nella pagina. Da lontano Ubi mostra quanto manca. Fanno eccezione le capsule del tempo e i pin che l'autore ha scelto di aprire da ovunque.
+      
+- Chi non è ancora iscritto vede la pagina di iscrizione e, dopo averla completata, torna a quel pin.
+      
+- Se il pin è riservato (Persone scelte o Solo io), chi non è tra i destinatari non vede il contenuto. Se il pin è stato rimosso, compare un avviso.
+      
+- Nelle cacce al tesoro le tappe dal secondo in poi restano bloccate finché non si sblocca la precedente.
+    
+
+    A cosa serve: il link e il QR si possono stampare su un cartello, un volantino o una brochure, oppure scrivere su una card NFC: chi li usa arriva proprio a quel pin. Ubi conta quanti si iscrivono arrivando da un link (lo vede l'amministrazione).
+
+## ⭐ Sei un creator? Come presentarti
+- In home tocca ⭐ Creator e compila la presentazione: chi sei, di cosa ti occupi, i tuoi social e cosa vorresti fare con Ubi.
+    
+- Spunta le condizioni per i creator: i contenuti sono tuoi, le collaborazioni pagate o in cambio di omaggi si segnalano con l'icona ADV (la scegli in Icona sulla mappa quando crei il pin), non si usano i dati degli utenti.
+    
+- La tua candidatura arriva all'amministrazione di Ubi, che ti contatta e attiva il tuo spazio. Finché non è attivato non è pubblico nulla.
+    
+- Nella stessa pagina vedi in che stato è la tua candidatura.
+    
+- Quando sei attivo puoi creare percorsi gastronomici: dall'Area creator tocca ＋ Nuovo percorso, scegli tra i tuoi pin pubblici le tappe, mettile in ordine e scrivi una riga per ognuna. Pubblicato, il percorso ha la sua pagina con mappa e tappe, il link da condividere e compare sulla tua pagina.
+    
+- Quando il tuo spazio è attivo hai una pagina pubblica con foto, presentazione, social, i tuoi pin e il pulsante Segui (con i follower). L'amministrazione ti manda il link: lo metti nella bio dei tuoi social.
+
+## 🐝 Sciame: lo stesso pin su molti luoghi
+Lo sciame copia uno dei tuoi pin in tanti luoghi con un solo comando. Lo usano i creator con lo spazio attivo e l'amministrazione.
+
+- Apri Area creator e tocca 🐝 Sciame.
+- Scegli il pin modello: video, testo, link e raggio vengono copiati.
+- Dai un nome allo sciame e incolla i luoghi, uno per riga (indirizzo o coordinate, fino a 50).
+- Tocca Controlla i luoghi, poi Crea i pin.
+Dopo averlo creato, per ogni sciame puoi:
+
+- 🏷️ Etichetta: un testo breve accanto a ogni pin sulla mappa, valido tra due date (per esempio «In evidenza»).
+- 🔄 Cambia contenuto: sostituisce video, testo, link e raggio su tutti i pin con quelli di un altro tuo pin. Posizioni e QR restano uguali.
+- 📊 Numeri: visualizzazioni e sblocchi per punto e per zona, senza nomi né e-mail.
+- Ritira: cancella tutti i pin dello sciame insieme.
+Valgono i limiti del tuo piano.
+
+## ⭐ Cosa sono i creator su Ubi
+I creator sono persone che raccontano luoghi, cibo, viaggi, musica o sport e hanno su Ubi una pagina pubblica con foto, presentazione, social e i loro pin.
+
+    
+- Tocca ➕ Segui per vedere le loro novità (serve essere iscritti, è gratis).
+    
+- I contenuti di una collaborazione sponsorizzata hanno l'icona ADV sulla mappa.
+    
+- Segui un creator e i suoi pin compaiono in Novità.
+
+## 5 · Sblocca un contenuto
+- Apri il link (o tocca il cerchio sulla mappa).
+    
+- Vedi il titolo, l'indizio, la mappa e quanti metri mancano. Indicazioni per arrivarci apre il navigatore.
+    
+- Quando la distanza diventa verde (Sei arrivato), tocca 🔓 Sblocca qui e inserisci la password se richiesta.
+    
+- Una volta sbloccato, puoi rivederlo ovunque, anche da casa.
+    
+- Se dice GPS impreciso: spostati all'aperto, lontano da edifici alti, e riprova.
+
+## 6 · Gestisci i tuoi contenuti
+- Sotto la mappa trovi I miei contenuti, raggruppati per tipo: un pulsante per Immagine, Video, Testo, Link, Audio (e Monumenti, Scrittori, Dating se ne hai), con il numero di pin.
+    
+- Tocca un pulsante per aprire quei contenuti, toccalo di nuovo per chiuderli. Con la ricerca trovi un pin in tutte le categorie.
+    
+- Per ogni pin: Condividi, Apri (tu li vedi sempre), Modifica o Elimina (tocca due volte per confermare: il file viene cancellato).
+
+## 6b · Il tuo profilo e i messaggi
+- Tocca 👤 Profilo in alto (o la tua foto in home): aggiungi una foto, una breve presentazione e, se vuoi, i contatti pubblici (sito, Instagram, WhatsApp, email). Sono tutti facoltativi.
+    
+- Chi apre un tuo pin vede la tua foto e il tuo nome: toccandoli apre il tuo profilo, con i contatti e l'elenco dei tuoi pin pubblici.
+    
+- Nella scheda di un pin tocca ✉️ Scrivi per mandare un messaggio privato all'autore. La tua email non viene mostrata.
+    
+- 📒 Rubrica (dalla home o dal profilo): salva nome ed email delle persone a cui mandi i pin; nella creazione li scegli con un tocco. Puoi anche aggiungere un contatto al volo dal modulo del pin. La rubrica la vedi solo tu.
+    
+- I messaggi arrivano nella busta ✉️ in alto: il numero arancione indica quelli da leggere.
+    
+- Puoi scrivere a chi ha pin che puoi vedere, e rispondere a chi ti ha scritto.
+
+## 6c · Rispondere a un pin
+- Dopo aver sbloccato un pin sul posto, sotto il contenuto trovi Lascia una risposta: un testo, una foto, un audio o un videomessaggio registrato lì, in quel momento.
+    
+- Chi ha creato il pin riceve un'email e trova la risposta aprendo il pin.
+    
+- Quando crei un pin puoi disattivare le risposte (casella in fondo, sezione 4).
+    
+- Puoi ritirare la tua risposta quando vuoi; il creatore può eliminarla.
+
+## 🤝 Amici, Segui e Novità
+Su Ubi puoi avere amici e puoi seguire chi lascia pin interessanti. In ogni caso gli altri vedono solo il tuo soprannome, mai email, telefono o posizione.
+
+    Amici
+
+    
+      
+- Dalla home tocca 👥 Amici e manda il tuo link (WhatsApp, copia o condividi). Chi lo apre e si iscrive diventa tuo amico.
+      
+- Dopo aver sbloccato un pin puoi toccare 🤝 Chiedi l'amicizia all'autore. L'altro vede la richiesta in Amici, con un numero rosso sul pulsante, e tocca Accetta o Rifiuta.
+      
+- Per togliere un amico: Amici › Togli.
+    
+
+    Pin «Solo amici»: quando crei un pin, in Chi può aprirlo scegli 👥 Solo amici. Lo aprono solo i tuoi amici, anche quelli che lo diventano dopo.
+
+    Avvisare gli amici: dopo aver creato un pin tocca 👥 Avvisa i miei amici via email (lo trovi anche sulla pagina del pin). Parte un'email per amico, al massimo 100 al giorno e mai due volte per lo stesso pin. Chi non vuole le email le spegne in Amici › Ricevi un'email quando un amico lascia un pin. Non vale per pin dating, di gruppo o «Solo io».
+
+    Segui: sul profilo di un autore tocca ➕ Segui. Si vede il numero dei follower, mai chi sono. L'elenco di chi segui è in Amici.
+
+    ⭐ Novità: in home, i pin pubblici degli ultimi 30 giorni di amici (👥) e di chi segui (⭐). Con Vicino a me li ordini per distanza. Non arrivano notifiche sul telefono: le novità si vedono aprendo la pagina.
+
+## 🚩 Segnalare un pin o un profilo
+Se un contenuto o un profilo non va bene (offensivo, falso, pericoloso), dopo aver sbloccato il pin tocca 🚩 Segnala questo pin; sul profilo di un autore tocca 🚩 Segnala questo profilo. Scrivi due parole sul motivo e invia.
+
+    La segnalazione la legge solo chi gestisce Ubi. Chi è segnalato non sa chi l'ha fatta.
+
+    Età minima: Ubi è per chi ha almeno 14 anni; se hai meno di 18 anni, un genitore deve sapere che lo usi ed essere d'accordo. Ubi Dating è solo per maggiorenni.
+
+## 👥 Gruppi della rubrica: mandare un pin a più persone insieme
+- Apri 📒 La mia rubrica e, in ogni contatto, scrivi uno o più gruppi separati da virgola (es. famiglia, calcetto).
+    
+- Quando crei un pin con Persone scelte, sopra i contatti trovi i pulsanti 👥 famiglia (5): un tocco seleziona tutti i membri, un secondo tocco li toglie.
+    
+- Tutti ricevono l'email con il link e solo loro potranno sbloccarlo.
+
+## 👥 Gruppi di Ubi: una comunità con i suoi pin
+- Dalla home tocca 👥 Gruppi → Crea un gruppo: scegli nome, tag, categoria, e se è pubblico (entra chiunque) o privato (si entra su richiesta o con invito).
+    
+- Compila la pagina manifesto: obiettivo, chi siete, contatti e regole. Per l'icona dei pin carica il tuo logo (diventa rotondo) o scegli una delle 5 icone.
+    
+- Gli iscritti lasciano pin nel gruppo: ogni pin può essere pubblico (lo vedono tutti, con l'icona del gruppo) oppure riservato agli iscritti. Puoi permettere l'apertura sul posto o anche da lontano.
+    
+- Il proprietario e i moderatori accettano le richieste, tolgono o bannano chi non rispetta le regole e condividono il link di invito. Se trovi un gruppo scorretto, usa Segnala questo gruppo.
+
+## ⏳ Capsula del tempo
+- Da home tocca ⏳ Capsula del tempo → Crea una capsula (oppure, in qualsiasi nuovo pin, spunta Capsula del tempo).
+    
+- Scegli data e ora di apertura: fino ad allora si vedono solo titolo, indizio e conto alla rovescia.
+    
+- Decidi se, arrivata la data, bisogna essere sul posto oppure si apre anche da lontano.
+    
+- Idee: una lettera per i 18 anni di tuo figlio, un video per il decimo anniversario, un messaggio da riaprire tra un anno nello stesso posto.
+
+## 🗺️ Caccia al tesoro (anche per locali e pub)
+- Da home tocca 🗺️ Caccia al tesoro, dai un nome, scrivi il regalo per chi completa (es. «una merenda» o «un caffè») e quanti regali hai a disposizione.
+    
+- Aggiungi le tappe (es. 3). In ognuna: nel campo Indizio cosa si vede prima, nel contenuto l'indizio per la tappa successiva.
+    
+- La tappa 2 compare sulla mappa solo dopo aver trovato la 1, la 3 dopo la 2.
+    
+- Chi sblocca l'ultima vede «Caccia completata!» e riceve un codice unico. Il gestore lo scrive in Verifica un codice premio: se è valido viene segnato come ritirato e non si può riusare.
+    
+- Per i locali: il regalo va a tutti quelli che completano entro una data, non «ai primi»; nei testi scrivi «ricevi in regalo», non «vinci». Il perché è nella voce ⚖️ qui sotto.
+    
+- Pubblicizza il link della tappa 1 sui social o con un QR nel locale.
+
+## 📤 Condividere su WhatsApp, Facebook, TikTok, Telegram e Instagram
+- Sotto ogni pin e nel riquadro Invita un amico trovi le icone dei social.
+    
+- WhatsApp, Facebook e Telegram si aprono con il messaggio e il link già pronti.
+    
+- TikTok e Instagram non permettono di precompilare un post: sul telefono si apre il menu Condividi con il messaggio, il link e l'immagine (la card di Ubi o l'immagine del pin con il QR). Scegli TikTok o Instagram e pubblicala.
+    
+- In ogni caso il messaggio intero con il link viene copiato: incollalo nella descrizione, in un messaggio o nella bio. Su Instagram puoi anche usare lo sticker Link nelle storie.
+    
+- Altro apre il menu di condivisione del telefono (Messaggi, email, Signal…).
+
+## 🎁 Regali dei negozi: alberi di Natale, buoni e consumazioni
+- Alcuni negozi e locali regalano o vendono regali da sbloccare: ricevi un biglietto con un QR oppure un link su WhatsApp.
+    
+- Inquadra il QR con la fotocamera (o scrivi il codice in 🎁 I miei regali): il regalo diventa tuo. Sulla mappa cadono gli alberi e il tuo si illumina.
+    
+- Tra le date scritte sul biglietto vai nel negozio, entra nell'area segnata e tocca 🔓 Sblocca qui: scopri il premio, l'eventuale messaggio e un codice da mostrare in cassa.
+    
+- Vuoi farne un dono? Tocca 🎁 Regalalo a chi vuoi tu, scrivi un pensiero (ci sono tracce e idee) e manda il link: vale una volta sola e quando la persona lo accetta il regalo passa a lei.
+    
+- Dopo la data di scadenza il regalo sparisce dalla mappa e il codice non vale più.
+
+## 🏪 Per negozi, garden, bar e ristoranti: campagne regalo
+- Ubi crea per la tua attività una campagna regalo: per esempio a Natale tanti alberi sulla mappa del tuo negozio, uno per ogni cliente, con premi a sorpresa (una pianta, uno sconto, un caffè).
+    
+- Ricevi i biglietti da stampare con il QR da dare in cassa. Il cliente torna da te per aprirlo, nell'area che scegli tu (es. il reparto decorazioni).
+    
+- I clienti possono regalarlo ad amici e parenti con un pensiero: così ti portano clienti nuovi.
+    
+- Un pub o un bar può anche vendere consumazioni da regalare («regala una birra»): il cliente paga al banco e manda il regalo a chi vuole.
+    
+- Hai una pagina Cassa riservata, protetta da PIN, per controllare i codici e vedere i numeri: biglietti attivati, regalati, ritirati. Se hai un account Ubi la colleghi una volta e la ritrovi nella tua home, senza PIN.
+    
+- Per informazioni scrivi a info@ubipin.it.
+
+    
+    
+    ⭐ Scopri la pagina per le attività e i nostri partner
+    ✉️ Voglio una campagna regalo
+
+## ⚖️ Regali, cacce al tesoro e concorsi a premio: cosa dice la legge
+In Italia i premi promessi al pubblico da un'attività per farsi pubblicità sono regolati dal DPR 430/2001 («manifestazioni a premio»). Ecco come si collocano i servizi di Ubi. È un orientamento, non un parere legale.
+
+    
+    
+- Stesso regalo per tutti (ogni biglietto dà la stessa birretta o lo stesso fiore), senza sorteggio e senza obbligo d'acquisto: è un omaggio, non un concorso.
+    
+- Sconti o una quantità in più dello stesso prodotto («il secondo caffè è offerto», come nella 🏪 Vetrina) e piccoli oggetti di minimo valore: esclusi dalla norma (art. 6).
+    
+- Regala una consumazione: il cliente la paga, quindi è una vendita, non un premio.
+    
+- Premi diversi assegnati a caso, oppure un premio solo ai primi che completano una caccia al tesoro: è un concorso a premio (art. 2). Lo può fare solo un'impresa, con regolamento, cauzione pari al valore dei premi, comunicazione al Ministero almeno 15 giorni prima e notaio o funzionario della Camera di Commercio.
+    
+- Regalo legato a un acquisto («compra e ricevi»): è un'operazione a premio (art. 3), con regole più leggere.
+    
+- Cacce al tesoro tra amici, in famiglia o per una festa, senza scopo commerciale: la norma non si applica.
+
+    Come lavoriamo noi: nelle campagne Ubi usiamo lo stesso regalo per tutti; nei testi scriviamo «ricevi in regalo» e non «vinci»; il promotore è sempre il negozio, Ubi fornisce lo strumento. Se un'attività vuole un concorso vero, con sorteggio o classifica, la aiutiamo a impostarlo ma la procedura spetta a lei.
+
+    Fonti: DPR 430/2001 su Normattiva · Ministero (MIMIT): concorsi a premio · casi esclusi. Per casi particolari chiedi alla Camera di Commercio della tua provincia o al tuo consulente.
+
+## 📣 Pubblicità su Ubi: fai conoscere la tua attività
+- Hai un'attività, un negozio, un ristorante, un evento o un prodotto da far conoscere? Su Ubi puoi comparire con un banner nella pagina principale, quella che tutti vedono quando aprono l'app.
+    
+- Il banner mostra il tuo logo o una foto, un titolo, una breve descrizione e porta al tuo sito, alla tua pagina social o al tuo negozio online. È segnato come Sponsor.
+    
+- I banner girano uno alla volta e si alternano tra i diversi inserzionisti, così ognuno ha il suo spazio.
+    
+- Tre pacchetti: Base (compare una volta per giro, 9 secondi), Plus (2 volte per giro, 15 secondi) e Top (3 volte per giro, 20 secondi, con immagine grande o video animato). Più copie e più tempo = più visibilità anche quando i banner aumentano.
+    
+- Con la 📍 Vetrina il banner porta i clienti direttamente nel negozio (vedi la voce qui sotto).
+    
+- Puoi anche usare Ubi per portare gente da te: un pin pubblico davanti al locale, una caccia al tesoro con premio ritirabile in negozio, una capsula del tempo per un evento.
+    
+- Per informazioni e condizioni scrivi a info@ubipin.it: indica il nome dell'attività, la città, cosa vuoi promuovere e per quanto tempo. Ti risponderemo con le proposte.
+
+    
+    
+    ✉️ Contattaci per la pubblicità
+
+## 🎨 Scegliere l'icona del pin (Stella di Natale, albero, birra…)
+Ogni pin può avere la sua icona sulla mappa: si vede da lontano cosa c'è dentro.
+
+    
+- Crea un pin, oppure apri un tuo pin e tocca «Modifica».
+    
+- Sotto i tag trovi «Icona sulla mappa»: tocca quella che vuoi. Ci sono la Stella di Natale, l'albero 🎄, il regalo 🎁, il fiore 🌸, la pianta 🪴, il negozio 🏪, la birra 🍺, il calice di vino 🍷, la tazzina di caffè ☕, la fetta di torta 🍰, le patatine 🍟, l'hamburger 🍔, la pizza 🍕, il libro 📖, il cuore ❤️, la stella ⭐, la musica 🎵, lo sport ⚽, la montagna ⛰️, le informazioni ℹ️. E per messaggi di sicurezza e allerta: pericolo ⚠️, SOS 🆘, pronto soccorso 🏥, vietato 🚫, radio 📻, antenna 📡, telefono 📞, animali 🐾, fuoco 🔥, acqua 💧.
+    
+- Tocca «Fissa nel luogo» o «Salva le modifiche».
+
+    Con «Automatica» il pin torna all'icona del suo tipo (foto, video, testo…). L'icona usa uno degli 8 tag del pin, ma non si vede tra i tag.
+
+    Esempio per un garden: pin di testo o foto con i consigli per la Stella di Natale, icona Stella di Natale, raggio 15 m, risposte attive.
+
+    Se stai seguendo una caccia al tesoro, gli altri pin sulla mappa si vedono sbiaditi: è voluto, così risalta la prossima tappa. Tocca «Esci dalla caccia» per rivederli a colori.
+
+    Pin uno sopra l'altro? Toccandoli, Ubi ti chiede quale aprire.
+
+## 🌈 Perché i pin di alcuni negozi hanno colori diversi?
+Quando apri un pin che appartiene a un'attività partner di Ubi, in alto compare «Un pin di…» con il logo, e i colori cambiano a seconda dell'attività:
+
+    
+- Giallo e nero: bar, pub e ristoranti.
+    
+- Verde: garden e fioristi.
+    
+- Arancione: negozi.
+
+    Tornando alla mappa, Ubi riprende i suoi colori.
+
+## 🙋 «Sei già cliente?»: la domanda dei negozi
+Quando sblocchi per la prima volta un pin di un negozio, o ti iscrivi partendo da un suo pin, Ubi ti chiede una cosa sola: «Sei già cliente?». Puoi rispondere «Sì, vengo spesso», «Ogni tanto», «No, è la prima volta» oppure «Preferisco non dirlo».
+
+    
+- È facoltativa e te la chiediamo una volta sola per negozio.
+    
+- Il negozio vede solo i totali (per esempio «20 clienti nuovi»), mai il tuo nome o la tua email.
+    
+- Serve al negozio per capire se Ubi gli porta clienti nuovi: è il modo con cui sostieni i locali che ti piacciono.
+
+## 📱 «Avvicina il telefono qui»: gli NFC nei locali
+Su alcuni banconi trovi un cartoncino Ubi con un cerchio: dentro c'è un piccolo chip NFC.
+
+    
+- Sblocca lo schermo e avvicina il telefono al cerchio. Su iPhone usa la parte alta del telefono; su Android l'NFC dev'essere acceso (Impostazioni → Connessioni → NFC).
+    
+- Compare un avviso con il link di Ubi: toccalo.
+    
+- Si apre la vetrina del locale. Sei già lì, quindi tocca «Sblocca qui» e scopri l'offerta.
+    
+- Mostrala al banco.
+
+    Niente NFC? Sotto il cerchio c'è un QR con lo stesso link: inquadralo con la fotocamera.
+
+    Per le attività: il cartoncino lo prepariamo noi. Dove porta l'adesivo si può cambiare in qualsiasi momento, e ogni mese ti diciamo quante persone hanno avvicinato il telefono al tuo bancone.
+
+## 🏪 La vetrina: porta i clienti dentro il negozio
+La vetrina è un pin lasciato dentro il negozio, collegato al suo banner. Il banner fa venire voglia, la vetrina porta la persona sul posto.
+
+    
+- L'offerta: nel pin c'è una foto o un video con un'offerta, per esempio «Mostra questo pin alla cassa: il secondo caffè è offerto da noi».
+    
+- Il banner: in home compare con la scritta «📍 Vetrina · scopri l'offerta sul posto». Toccandolo si apre la pagina del pin con la mappa e «Indicazioni per arrivarci», ma l'offerta resta chiusa.
+    
+- La mappa: il pin ha l'icona 🏪, così lo nota anche chi passa in zona.
+    
+- In negozio: appena entri il pin si sblocca e compare l'offerta. La mostri alla cassa.
+
+    Per il negozio: arrivano clienti veri, non solo click, e si sa quanti sono, perché Ubi conta quante persone hanno sbloccato la vetrina. L'offerta si può cambiare quando si vuole, senza rifare il banner.
+
+    La vetrina è pensata per offerte piccole (un caffè, uno sconto, un assaggio): alla cassa si guarda il pin aperto sul telefono. Per regali di valore, con un codice unico convalidato una sola volta, ci sono le campagne regalo.
+
+## 📸 Mettere un post o un reel di Instagram in un pin
+- Su Instagram apri il post o il reel e tocca l'icona Condividi (l'aeroplanino ✈️) → Copia link. Per un profilo: ⋯ in alto → Copia URL del profilo.
+    
+- In Ubi crea un nuovo pin, scegli il tipo Link e incolla (va bene anche tutto il testo copiato: il link lo troviamo noi).
+    
+- Scegli il luogo e salva: chi sblocca il pin vedrà il pulsante Apri il link, che apre Instagram.
+    
+- Nota: i post di profili privati li vede solo chi ti segue, e Instagram può chiedere di accedere.
+
+## 📚 Per scrittori e case editrici: il libro davanti alla libreria
+Se scrivi o pubblichi libri, Ubi ti permette di farti trovare proprio davanti alla libreria dove il tuo libro può stare. Il negozio su Ubi, per gli scrittori, è gratuito.
+
+    
+- Il pin: lasci un pin davanti alla libreria che preferisci, in qualsiasi città italiana. Dentro c'è un breve video (fino a 60 secondi): puoi raccontare il libro, presentarti come autore o spiegare perché hai scritto quel soggetto.
+    
+- L'anteprima: nello stesso pin puoi aggiungere il pulsante «Apri il link», che porta a un estratto del libro. Chi arriva sul posto guarda il video e legge subito un pezzetto.
+    
+- Sulla mappa: scegli l'icona Libro 📖, così il pin si riconosce tra gli altri.
+    
+- Lo stesso video in più librerie: dopo aver creato un pin puoi clonarlo e spostarlo in un'altra città.
+    
+- Quante persone lo aprono: Ubi conta le aperture del link, così sai quanti lettori sono arrivati all'anteprima.
+
+    Il libro, il video e l'estratto restano tuoi: l'estratto è quello che decidi di mettere online tu. Vuoi aprire il tuo negozio o portare il catalogo di una casa editrice? Scrivici su WhatsApp al 351 666 1495.
+
+## 🏋️ Ubi Sport: percorsi di allenamento
+In Ubi Sport i trainer creano percorsi di allenamento all'aperto: ogni stazione è un esercizio e si apre solo arrivando sul posto.
+
+- Dalla home tocca 🏋️ Ubi Sport e scegli un trainer e un percorso.
+- In ogni stazione trovi il video dell'esercizio, ripetizioni, livello e durata.
+- Le prime 5 stazioni sono gratuite. Dalla sesta, se il trainer ha uno shop, compare un avviso con il pulsante per acquistare il percorso completo.
+- Su ogni stazione il pulsante è «Guarda l'esercizio»: si vede il video, poi si passa alla stazione dopo.
+- Sei un trainer? Per vendere un percorso metti, in Gestisci il percorso, il link della pagina del tuo shop dedicata a quel percorso: se non c'è, usa la home del tuo shop (per esempio con un abbonamento). Senza link, tutte le stazioni restano gratuite.
+⚠️ Allenati secondo le tue condizioni: in caso di dubbi sulla salute, consulta un medico.
+📘 Guida per trainer
+
+## 🎨 Ubi Arte: le mostre a cielo aperto
+- Cos'è: le opere di un artista nascoste in una piazza, in un parco o in un locale. Sulla mappa sono cornici numerate: le apri solo sul posto, una dopo l'altra, dalla prima all'ultima.
+    
+- Ogni opera ha la foto del quadro, la descrizione, il video in cui l'artista la racconta, le sue parole, le eventuali critiche, dove vederla dal vivo e, se è stata venduta, chi l'ha acquistata (solo con il suo permesso).
+    
+- Recensioni: dopo aver sbloccato un'opera puoi lasciare un commento scritto, una foto, un audio o un videomessaggio. Se vuoi, compare come recensione nella pagina dell'artista, con il tuo nome.
+    
+- La stessa mostra in tante città: l'artista può portarla a Trieste, a New York e in Australia nello stesso momento.
+    
+- Da dove si parte: sulla mappa, prima dell'opera 1, c'è il cartello 🖼️ Ingresso mostra. Toccalo per leggere la presentazione, poi segui i numeri.
+    
+- Diritti d'autore: le opere appartengono all'artista. Non si possono salvare, copiare, riprodurre o usare senza la sua autorizzazione scritta; nelle pagine d'arte la pressione lunga non offre «Salva immagine».
+    
+- Trovi tutto in home → 🎨 Ubi Arte. Sei un artista? Tocca «Proponi la tua mostra» nella pagina Ubi Arte, oppure scrivici su WhatsApp al 351 666 1495: la mostra la costruiamo con te.
+
+## 💗 Ubi Dating
+- Riservato ai maggiorenni. Si entra da 💗 Ubi Dating in home: indichi genere e data di nascita e accetti i consensi. Sei responsabile di ciò che pubblichi e degli incontri che fai.
+    
+- Lasci un biglietto in un luogo che ami (meglio un video dal vivo): sulla mappa appare con un pallino rosa (lei) o azzurro (lui), visibile a tutti.
+    
+- Lo può aprire e rispondere solo chi è iscritto e arriva sul posto: avrete già una passione in comune.
+    
+- Siete anonimi: vi scoprite solo se entrambi toccate «Voglio conoscerti». Da lì vedete i nomi e potete scrivervi.
+    
+- In Le mie foto puoi caricare fino a 6 foto: le vede solo chi ha fatto con te il doppio sì («📷 Le sue foto»).
+    
+- Incontratevi solo in luoghi pubblici e segnalate abusi a info@ubipin.it.
+
+## 🏔️ Montagna · radioamatori e S.O.S. LoRa
+- Dove si trova: dalla home tocca 🏔️ Montagna: trovi le due sezioni dedicate a chi va in quota.
+    
+- 📡 Radioamatori · firma sulla cima: sei in cima? Lascia il tuo callsign, il nome della cima e la quota sulla mappa di Ubi. Chi arriva in quel punto vedrà chi ci è stato prima. Puoi aggiungere il riferimento SOTA (I/LO-001 e simili), la banda e il modo. Il pin è pubblico, usa l'icona 📡 e si trova con il filtro #radio.
+    
+- 🏔️ S.O.S. Montagna: una webapp indipendente per escursionisti che usano Meshtastic e radio LoRa. Prepara un messaggio di emergenza strutturato (tipo, coordinate, numero persone, note) e lo passa all'app Meshtastic per inviarlo sul canale privato SOSMONTAGNA. Si apre in una nuova scheda e funziona offline dopo la prima visita. In pericolo immediato, se hai campo, chiama subito il 112: S.O.S. Montagna serve quando il telefono non prende, non avvisa il 112 da sola e non è un sistema di soccorso certificato.
+    
+- SOTA: Summits On The Air — programma internazionale per radioamatori che attivano le cime. Ogni cima ha un codice univoco. Sito ufficiale: sota.org.uk.
+
+## 💍 Matrimonio · pin privati per gli ospiti
+- Dove si trova: dalla home tocca 🎉 Eventi → 💍 Matrimonio.
+    
+- Crei un pin privato per il tuo matrimonio, nel luogo del ricevimento: i tuoi ospiti lo aprono sul posto e lasciano un messaggio video, foto o testo — un ricordo geo-localizzato per sempre.
+    
+- Inserisci nome del matrimonio, data, luogo e il messaggio di benvenuto per gli ospiti. Aggiungi le loro email: ricevono una notifica e solo loro possono aprire il pin.
+    
+- Il pin è privato: non compare sulla mappa pubblica. Lo apri sempre dalla lista I miei contenuti.
+    
+- Al termine trovi il link del pin copiato automaticamente: condividilo con gli ospiti via WhatsApp o email.
+
+## 7 · Account e accesso
+- Resti collegato finché non tocchi Esci: lo trovi in alto nella home, accanto alla lingua, e nella pagina del profilo.
+    
+- Lingua: tocca 🌐 in alto a destra (c'è in ogni pagina) e scegli italiano, inglese, spagnolo, tedesco o francese. La scelta resta salvata. Per mandare Ubi a chi parla un'altra lingua usa ubipin.it/?lang=en (oppure es, de, fr).
+    
+- Password dimenticata? In Accedi scrivi l'email e tocca il pulsante: ti arriva un link per sceglierne una nuova. Aprilo con lo stesso browser in cui usi Ubi.
+    
+- Se usi Ubi dalla schermata Home su iPhone, la prima volta dovrai accedere anche lì.
+
+## 8 · Privacy e sicurezza
+- La posizione del telefono è usata solo mentre usi l'app e non viene salvata nel profilo.
+    
+- I file sono in un archivio privato: chi non è autorizzato non può scaricarli, neanche conoscendo il link.
+    
+- La distanza e la password sono verificate dal server, non solo dal telefono.
+    
+- Pubblica solo contenuti tuoi e con il permesso delle persone riprese.
+    
+- Il pensiero che scrivi quando regali un dono lo legge solo chi lo riceve, quando lo apre. Il negozio vede solo i numeri e il codice del premio.
+
+## Limiti utili da sapere
+- Video: massimo 60 secondi (per i più lunghi usa un Link a YouTube o a un altro sito).
+    
+- Gli indirizzi web scritti nei testi e negli indizi diventano cliccabili.
+    
+- File: massimo 50 MB, uno per contenuto. Testo: 2000 caratteri. Tag: 8 per contenuto.
+    
+- Più foto nello stesso pin? Crea un album condiviso e lascia il suo Link:
+      Google Foto: apri l'album → Condividi → Crea link → copia.
+      iPhone: app Foto → album condiviso → Persone → attiva Sito web pubblico → copia il link.
+      Google Drive: cartella → Condividi → «Chiunque abbia il link» → copia.
+      Il link si apre solo a chi sblocca il pin, ma chiunque lo riceva in altro modo può vederlo: non condividerlo altrove.
+    
+- Raggio di sblocco: da 10 a 500 metri.

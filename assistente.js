@@ -1,0 +1,135 @@
+// UBI — Assistente virtuale (mascotte). Per ora lo vedono solo gli amministratori.
+// Risponde con l'IA tramite la funzione Supabase "ubi-assistant"; se non è attiva usa la guida FAQ dell'app.
+const NS = 'http://www.w3.org/2000/svg';
+const N = '#1f3a5f', OR = '#e8743b';
+const P = 'M60 150C60 150 18 102 18 62a42 42 0 0 1 84 0c0 40-42 88-42 88Z';
+
+let ctx, panel, fab, mascot, voiceOn = false, busy = false, opened = false;
+const history = [];
+const L = (it, en, es, de, fr) => ctx.L5(it, en, es || en, de || en, fr || en);
+
+// ---------- mascotte 3D (versione completa, nel pannello) ----------
+function buildMascot(host) {
+  host.innerHTML = '<div class="um" data-act="idle"><svg class="um-gl" width="380" height="215" viewBox="0 0 380 215" aria-hidden="true"><g transform="translate(190 153) scale(1 0.34) translate(-60 -60)"><circle cx="60" cy="60" r="60" fill="#1f3a5f" fill-opacity="0.13" stroke="#1f3a5f" stroke-opacity="0.45" stroke-width="2.500"/><g fill="none" stroke="#1f3a5f" stroke-opacity="0.18" stroke-width="1.200"><ellipse cx="60" cy="60" rx="30" ry="60"/><path d="M60 0V120M0 60H120M8 32Q60 42 112 32M8 88Q60 78 112 88"/></g><g fill="#1f3a5f" fill-opacity="0.55"><path d="M58 11L66 7L72 16L68 26L62 24Z"/><path d="M24 44L36 40L40 46L36 54L26 52Z"/><path d="M40 40L48 32L56 28L66 26L72 32L82 34L88 42L84 50L72 52L66 48L60 50L54 46L46 48L40 46Z"/><path d="M30 62L44 58L58 60L72 62L84 70L88 80L80 92L74 104L62 112L54 104L50 88L42 80L32 76L26 70Z"/><path d="M88 62L98 66L96 78L88 72Z"/></g><path d="M54 45L63 45L68 52L65 57L62 53L60 61L57 53Z" fill="#e8743b"/></g></svg><div class="um-rot"></div></div>';
+  const st = host.firstChild, rot = st.querySelector('.um-rot');
+  const mk = (cls, z, html, extra = '') => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 120 160'); s.setAttribute('class', cls); s.style.transform = `translateZ(${z}px) ${extra}`; s.innerHTML = html; rot.appendChild(s); };
+  for (let i = -4; i <= 4; i++) { const c = ['#c4581f', '#d4622a', '#e0692f', '#e8743b'][Math.round(((i + 4) / 8) * 3)]; mk('um-sl', i * 2, `<path d="${P}" fill="${c}" stroke="${N}" stroke-width="2.500" stroke-linejoin="round"/>`); }
+  const rim = [26, 18, 11, 6].map((w, i) => `<path d="${P}" stroke-width="${w}" stroke-opacity="${[.1, .16, .28, .55][i]}"/>`).join('');
+  const base = (id) => `<defs><clipPath id="${id}"><path d="${P}"/></clipPath></defs><path d="${P}" fill="${OR}"/><g clip-path="url(#${id})" fill="none" stroke="${N}" stroke-linejoin="round">${rim}</g><path d="${P}" fill="none" stroke="${N}" stroke-width="3" stroke-linejoin="round"/>`;
+  const eye = (x) => `<g class="um-eg"><g class="um-bl"><ellipse cx="${x}" cy="60" rx="11" ry="13" fill="#fff"/><g class="um-tp"><circle class="um-pu" cx="${x + 2}" cy="62" r="5.500" fill="#17263a"/></g></g></g>`;
+  mk('um-sl um-fa', 11, base('umF') + '<path d="M36 42a28 28 0 0 1 16-14" fill="none" stroke="#ffb489" stroke-width="4.500" stroke-linecap="round"/>' + `<g class="um-eL">${eye(46)}</g>${eye(74)}` + '<path d="M51 82q9 7 18 0" fill="none" stroke="#17263a" stroke-width="3.500" stroke-linecap="round"/><path class="um-wk" d="M35 63q11-8 22 0" fill="none" stroke="#17263a" stroke-width="3.500" stroke-linecap="round"/>');
+  const tank = `<g clip-path="url(#umB)"><path d="M33 30H48L51 56Q60 70 69 56L72 30H87L97 62L92 150H28L23 62Z" fill="#2a4d7c" stroke="${N}" stroke-width="2.500" stroke-linejoin="round"/><path d="M51 56Q60 70 69 56" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/></g><text x="60" y="104" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="800" font-size="26" fill="#fff" letter-spacing="1">Ubi</text><rect x="38" y="110" width="44" height="3" rx="1.500" fill="${OR}"/>`;
+  mk('um-sl um-fa', -11, base('umB') + tank, 'rotateY(180deg)');
+  const W = 'fill="#fff" stroke="#1f3a5f" stroke-width="2.200"';
+  const arm = (d) => `<path d="${d}" fill="none" stroke="${N}" stroke-width="13" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${OR}" stroke-width="8.500" stroke-linecap="round"/>`;
+  const fing = (a, c) => `<g transform="rotate(${a} 0 -5)"><rect class="um-fg ${c}" x="-4" y="-23" width="8" height="18" rx="4" ${W}/></g>`;
+  const palm = (rx, ry) => `<ellipse rx="${rx}" ry="${ry}" ${W}/><ellipse rx="${rx - 2.2}" ry="${ry - 2.2}" fill="#fff"/>`;
+  const hand = () => `${fing(-27, 'd1')}${fing(0, 'd2')}${fing(27, 'd3')}<g transform="rotate(-66 -9 2)"><rect class="um-fg d4" x="-13" y="-8" width="8" height="16" rx="4" ${W}/></g>${palm(13, 12)}`;
+  const open = arm('M212 96Q244 104 256 82') + `<g transform="translate(260 78) rotate(16)">${hand()}</g>`;
+  const down = arm('M212 98Q238 106 250 108') + `<g class="um-bob"><g transform="translate(252 114)"><rect x="-4" y="2" width="8" height="26" rx="4" ${W}/><circle cx="8" cy="-4" r="4.800" ${W}/><circle cx="9" cy="3" r="4.800" ${W}/><ellipse cx="-10" cy="1" rx="5" ry="4" ${W}/>${palm(12, 11)}</g></g>`;
+  const clap = `<g class="um-cl">${arm('M212 100Q226 118 207 112')}<g transform="translate(206 106) rotate(-20) scale(.95)">${hand()}</g></g>`;
+  const you = arm('M212 100Q230 114 238 118') + `<g class="um-pulse"><g transform="translate(242 118) scale(1.3) rotate(-16)"><ellipse cx="9" cy="6" rx="5" ry="4.500" ${W}/><ellipse cx="-12" cy="4" rx="5" ry="4.500" ${W}/>${palm(13, 12)}<rect x="-4.500" y="-26" width="9" height="24" rx="4.500" ${W}/></g></g>`;
+  const mir = (s) => `<g transform="translate(380 0) scale(-1 1)">${s}</g>`;
+  const hands = (z, extra, full) => { const h = document.createElementNS(NS, 'svg'); h.setAttribute('class', 'um-hd'); h.setAttribute('viewBox', '0 0 380 215'); h.style.transform = `translateZ(${z}px) ${extra}`;
+    h.innerHTML = full ? `<g class="um-R"><g class="um-ho">${open}</g><g class="um-hd1">${down}</g><g class="um-hc">${clap}</g><g class="um-hy">${you}</g></g><g>${mir(`<g class="um-ho">${open}</g><g class="um-hc">${clap}</g>`)}</g>` : `<g>${open}</g>${mir(open)}`; rot.appendChild(h); };
+  hands(18, '', true); hands(-18, 'rotateY(180deg)', false);
+  const tp = [...st.querySelectorAll('.um-tp')];
+  const look = (e) => { if (!['idle', 'wow'].includes(st.dataset.act)) return; const r = st.getBoundingClientRect(); if (!r.width) return; const k = 380 / r.width, x = (e.clientX - r.left) * k - 190, y = (e.clientY - r.top) * k - 62, d = Math.hypot(x, y) || 1, m = Math.min(4, d / 20); tp.forEach((g) => g.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); };
+  document.addEventListener('pointermove', look);
+  let tm;
+  const act = (a) => { st.dataset.act = a; tp.forEach((g) => g.setAttribute('transform', 'translate(0 ' + (a === 'point' ? 4 : 0) + ')')); };
+  const play = (seq) => { clearTimeout(tm); const go = (i) => { if (i >= seq.length) return act('idle'); act(seq[i][0]); tm = setTimeout(() => go(i + 1), seq[i][1]); }; go(0); };
+  return {
+    act,
+    greet: () => play([['wow', 2400], ['clap', 2300], ['you', 3000], ['idle', 0]]),
+    think: () => { clearTimeout(tm); act('wow'); },
+    done: () => { clearTimeout(tm); act('idle'); },
+    spin: () => play([['spin', 2700], ['idle', 0]]),
+    stop: () => document.removeEventListener('pointermove', look),
+  };
+}
+
+// ---------- icona chiusa (semplice, si legge anche piccola) ----------
+function fabSvg() {
+  return `<svg viewBox="0 0 120 160" width="44" height="58" aria-hidden="true"><path d="${P}" fill="${OR}" stroke="${N}" stroke-width="5" stroke-linejoin="round"/><path d="M36 42a28 28 0 0 1 16-14" fill="none" stroke="#ffb489" stroke-width="6" stroke-linecap="round"/><ellipse cx="46" cy="60" rx="12" ry="14" fill="#fff"/><ellipse cx="74" cy="60" rx="12" ry="14" fill="#fff"/><circle class="uf-p" cx="48" cy="62" r="6" fill="#17263a"/><circle class="uf-p" cx="76" cy="62" r="6" fill="#17263a"/><path d="M51 84q9 8 18 0" fill="none" stroke="#17263a" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+
+// ---------- ricerca di riserva nella guida FAQ (senza IA) ----------
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ');
+const STOP = new Set('come cosa dove quando quanto sono posso fare della delle degli nella nelle ubi che per con una uno non the and how what can you your'.split(' '));
+function plain(html) { const d = document.createElement('div'); d.innerHTML = String(html).replace(/<li>/g, '\n• ').replace(/<\/(p|ul|ol|h\d)>/g, '\n'); return d.textContent.replace(/\n{2,}/g, '\n').trim(); }
+function faqSearch(q) {
+  const toks = norm(q).split(' ').filter((w) => w.length > 3 && !STOP.has(w));
+  if (!toks.length) return null;
+  let best = null, bs = 0;
+  ctx.FAQ.forEach(([t, h]) => { const nt = norm(t), nb = norm(plain(h)); let s = 0; toks.forEach((w) => { if (nt.includes(w)) s += 4; const m = nb.split(w).length - 1; s += Math.min(m, 4); }); if (s > bs) { bs = s; best = [t, h]; } });
+  if (!best || bs < 3) return null;
+  const txt = plain(best[1]); return { title: best[0].replace(/^[^\p{L}\d]+/u, ''), text: txt.length > 520 ? txt.slice(0, 520).replace(/\s+\S*$/, '') + '…' : txt };
+}
+const EMERG = /\b(emergenza|incidente|infortun|soccorso|sos|sto male|aiuto|ferit|pericolo|emergency|accident|injur|help me|urgence|notfall|emergencia)\b/i;
+
+// ---------- chat ----------
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
+function say(who, text, extra) {
+  const box = panel.querySelector('.ua-log'); const b = el('div', 'ua-b ua-' + who);
+  if (extra === 'emerg') b.classList.add('ua-em');
+  b.textContent = text; box.appendChild(b); box.scrollTop = box.scrollHeight; return b;
+}
+function speak(text) {
+  if (!voiceOn || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1; speechSynthesis.speak(u); } catch { /* */ }
+}
+async function ask(q) {
+  q = q.trim().slice(0, 400); if (!q || busy) return; busy = true;
+  const input = panel.querySelector('.ua-in'); input.value = ''; panel.querySelector('.ua-send').disabled = true;
+  say('me', q);
+  if (EMERG.test(q)) say('bot', L('Se è un’emergenza, chiama subito il 112.', 'If this is an emergency, call 112 now.', 'Si es una emergencia, llama ya al 112.', 'Bei einem Notfall ruf sofort die 112 an.', 'En cas d’urgence, appelle tout de suite le 112.'), 'emerg');
+  const wait = say('bot', '…'); mascot.think();
+  let ans = null, ai = false;
+  try { const r = await ctx.B.assistantAsk({ q, lang: ctx.LANG, history: history.slice(-6) }); if (r && r.ok && r.text) { ans = r.text; ai = true; } } catch { /* uso la riserva */ }
+  if (!ans) {
+    const f = faqSearch(q);
+    ans = f ? `${f.title}\n\n${f.text}` : L('Su questo non ho una risposta sicura. Prova la guida (FAQ) oppure scrivi a segreteria@ubipin.it.', 'I do not have a reliable answer to that. Try the guide (FAQ) or write to segreteria@ubipin.it.');
+  }
+  wait.textContent = ans;
+  if (!ai) { const n = el('div', 'ua-note', L('Risposta dalla guida dell’app (assistente IA non ancora attivo).', 'Answer from the in-app guide (AI assistant not active yet).')); wait.appendChild(n); const a = el('a', 'ua-link', L('Apri la guida', 'Open the guide')); a.href = '#/faq'; a.onclick = () => close(); wait.appendChild(a); }
+  history.push({ role: 'user', content: q }, { role: 'assistant', content: ans });
+  mascot.done(); speak(ans);
+  busy = false; panel.querySelector('.ua-send').disabled = false; input.focus();
+  panel.querySelector('.ua-log').scrollTop = 1e6;
+}
+function mic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+  try { const r = new SR(); r.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; r.interimResults = false;
+    r.onresult = (e) => { const t = e.results[0][0].transcript; panel.querySelector('.ua-in').value = t; ask(t); }; r.start(); } catch { /* */ }
+}
+function open() {
+  if (opened) return; opened = true; fab.hidden = true; panel.hidden = false; document.body.classList.add('ua-open');
+  if (!panel.dataset.started) { panel.dataset.started = '1'; mascot = buildMascot(panel.querySelector('.ua-mascot'));
+    say('bot', L('Ciao, sono Ubi, l’assistente virtuale dell’app. Sono un’intelligenza artificiale: posso sbagliare. Chiedimi come lasciare un pin, come si sblocca, come creare una caccia al tesoro. In emergenza chiama il 112.', 'Hi, I am Ubi, the app’s virtual assistant. I am an AI and can make mistakes. Ask me how to leave a pin, how unlocking works, how to build a treasure hunt. In an emergency call 112.', 'Hola, soy Ubi, el asistente virtual de la app. Soy una inteligencia artificial y puedo equivocarme. En una emergencia llama al 112.', 'Hallo, ich bin Ubi, der virtuelle Assistent der App. Ich bin eine KI und kann mich irren. Im Notfall ruf die 112 an.', 'Salut, je suis Ubi, l’assistant virtuel de l’app. Je suis une IA et je peux me tromper. En cas d’urgence, appelle le 112.'));
+    const chips = panel.querySelector('.ua-chips');
+    [L('Come lascio un pin?', 'How do I leave a pin?'), L('Come si sblocca un pin?', 'How does unlocking work?'), L('Ubi è gratis?', 'Is Ubi free?'), L('Come creo una caccia al tesoro?', 'How do I build a treasure hunt?')].forEach((t) => { const b = el('button', 'ua-chip', t); b.type = 'button'; b.onclick = () => ask(t); chips.appendChild(b); });
+  }
+  mascot.greet();
+}
+function close() { opened = false; panel.hidden = true; fab.hidden = false; document.body.classList.remove('ua-open'); try { speechSynthesis.cancel(); } catch { /* */ } if (mascot) mascot.done(); }
+
+export async function start(c) {
+  ctx = c;
+  if (document.getElementById('ua-fab')) return;
+  if (!(await ctx.B.isAdmin().catch(() => false))) return;
+  fab = el('button', 'ua-fab'); fab.id = 'ua-fab'; fab.type = 'button'; fab.setAttribute('aria-label', L('Apri l’assistente Ubi', 'Open the Ubi assistant')); fab.innerHTML = fabSvg();
+  document.addEventListener('pointermove', (e) => { if (fab.hidden) return; const r = fab.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2), d = Math.hypot(x, y) || 1, m = Math.min(2.5, d / 40); fab.querySelectorAll('.uf-p').forEach((p) => p.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); });
+  fab.onclick = open;
+  panel = el('section', 'ua-panel'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', L('Assistente Ubi', 'Ubi assistant'));
+  panel.innerHTML = `<div class="ua-head"><div class="ua-mascot"></div><div class="ua-tt"><b>${L('Ubi · assistente virtuale', 'Ubi · virtual assistant')}</b><span>${L('Intelligenza artificiale. Le chat non vengono salvate.', 'Artificial intelligence. Chats are not saved.')}</span><div class="ua-tools"><button type="button" class="ua-tool" data-t="voice" aria-pressed="false">🔊 ${L('Voce', 'Voice')}</button><button type="button" class="ua-tool" data-t="spin">🔄</button></div></div><button type="button" class="ua-x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>
+    <div class="ua-log" aria-live="polite"></div><div class="ua-chips"></div>
+    <form class="ua-form"><input class="ua-in" maxlength="400" autocomplete="off" placeholder="${L('Scrivi la tua domanda…', 'Type your question…')}"><button type="button" class="ua-mic" aria-label="${L('Parla', 'Speak')}">🎤</button><button class="ua-send" type="submit">${L('Invia', 'Send')}</button></form>
+    <p class="ua-foot">${L('Non scrivere dati personali. In emergenza chiama il 112.', 'Do not write personal data. In an emergency call 112.')}</p>`;
+  panel.querySelector('.ua-x').onclick = close;
+  panel.querySelector('.ua-form').onsubmit = (e) => { e.preventDefault(); ask(panel.querySelector('.ua-in').value); };
+  const mb = panel.querySelector('.ua-mic'); if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) mb.hidden = true; else mb.onclick = mic;
+  panel.querySelector('[data-t=voice]').onclick = (e) => { voiceOn = !voiceOn; e.currentTarget.setAttribute('aria-pressed', voiceOn); e.currentTarget.classList.toggle('on', voiceOn); if (!voiceOn) { try { speechSynthesis.cancel(); } catch { /* */ } } };
+  panel.querySelector('[data-t=spin]').onclick = () => mascot && mascot.spin();
+  document.body.append(fab, panel);
+}
