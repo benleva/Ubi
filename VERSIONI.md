@@ -122,7 +122,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.228 | 23/12/2026 | cbace8b | Assistente virtuale con la mascotte (per ora solo amministratori): chat, voce, guida FAQ come riserva, funzione IA pronta |
 | v.229 | 23/12/2026 | c68ca6d | Assistente: voce HeyGen (pronta, si accende con la chiave) con voce del telefono come riserva |
 | v.230 | 23/12/2026 | d5e14ed | Assistente: stato della voce visibile e motivo dell'errore |
-| v.231 | 23/12/2026 | (da registrare) | Assistente: accendendo la voce si presenta e parla da sola |
+| v.231 | 23/12/2026 | 1ae6e65 | Assistente: accendendo la voce si presenta e parla da sola |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
