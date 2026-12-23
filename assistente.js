@@ -9,8 +9,32 @@ const history = [];
 const L = (it, en, es, de, fr) => ctx.L5(it, en, es || en, de || en, fr || en);
 
 // ---------- mascotte 3D (versione completa, nel pannello) ----------
+const FLAGS = [
+  '<rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce2b37"/>',
+  '<rect width="10" height="20" fill="#0055a4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ef4135"/>',
+  '<rect width="30" height="7" fill="#000"/><rect y="7" width="30" height="6.500" fill="#dd0000"/><rect y="13.500" width="30" height="6.500" fill="#ffce00"/>',
+  '<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>',
+  '<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.500"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.500"/>',
+  '<rect width="30" height="20" fill="#fff"/><path d="M0 1.500H30M0 5.500H30M0 9.500H30M0 13.500H30M0 17.500H30" stroke="#b22234" stroke-width="2"/><rect width="13" height="11" fill="#3c3b6e"/>',
+  '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="5.500" fill="#bc002d"/>',
+  '<rect width="30" height="20" fill="#009c3b"/><path d="M15 2.500L27 10L15 17.500L3 10Z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.500" fill="#002776"/>',
+];
+function orbitFlags(st) {
+  const back = st.querySelector('.um-fb'); const fr = document.createElementNS(NS, 'svg'); fr.setAttribute('viewBox', '0 0 380 215'); fr.setAttribute('class', 'um-ff'); fr.setAttribute('aria-hidden', 'true'); st.appendChild(fr);
+  const gs = FLAGS.map((f) => { const g = document.createElementNS(NS, 'g'); g.innerHTML = `<g transform="translate(-15 -10)"><rect x="-1" y="-1" width="32" height="22" fill="none"/>${f}<rect width="30" height="20" fill="none" stroke="#1f3a5f" stroke-width="1.200"/></g>`; back.appendChild(g); return g; });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let raf = 0, t0 = performance.now();
+  const frame = (now) => {
+    const t = still ? 0 : (now - t0) / 1000;
+    gs.forEach((g, i) => { const a = t * 0.55 + i * Math.PI / 4, c = Math.sin(a), k = 0.85 + 0.35 * (c + 1) / 2;
+      g.setAttribute('transform', `translate(${190 + 122 * Math.cos(a)} ${153 + 33 * c}) scale(${k})`);
+      const want = c > 0 ? fr : back; if (g.parentNode !== want) want.appendChild(g); });
+    if (!still) raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
+}
 function buildMascot(host) {
-  host.innerHTML = '<div class="um" data-act="idle"><svg class="um-gl" width="380" height="215" viewBox="0 0 380 215" aria-hidden="true"><g transform="translate(190 153) scale(1 0.34) translate(-60 -60)"><circle cx="60" cy="60" r="60" fill="#1f3a5f" fill-opacity="0.13" stroke="#1f3a5f" stroke-opacity="0.45" stroke-width="2.500"/><g fill="none" stroke="#1f3a5f" stroke-opacity="0.18" stroke-width="1.200"><ellipse cx="60" cy="60" rx="30" ry="60"/><path d="M60 0V120M0 60H120M8 32Q60 42 112 32M8 88Q60 78 112 88"/></g><g fill="#1f3a5f" fill-opacity="0.55"><path d="M58 11L66 7L72 16L68 26L62 24Z"/><path d="M24 44L36 40L40 46L36 54L26 52Z"/><path d="M40 40L48 32L56 28L66 26L72 32L82 34L88 42L84 50L72 52L66 48L60 50L54 46L46 48L40 46Z"/><path d="M30 62L44 58L58 60L72 62L84 70L88 80L80 92L74 104L62 112L54 104L50 88L42 80L32 76L26 70Z"/><path d="M88 62L98 66L96 78L88 72Z"/></g><path d="M54 45L63 45L68 52L65 57L62 53L60 61L57 53Z" fill="#e8743b"/></g></svg><div class="um-rot"></div></div>';
+  host.innerHTML = '<div class="um" data-act="idle"><svg class="um-gl" width="380" height="215" viewBox="0 0 380 215" aria-hidden="true"><g transform="translate(190 153) scale(1 0.34) translate(-60 -60)"><circle cx="60" cy="60" r="60" fill="#1f3a5f" fill-opacity="0.10" stroke="#1f3a5f" stroke-opacity="0.55" stroke-width="2.500"/><g fill="none" stroke="#1f3a5f" stroke-opacity="0.38" stroke-width="1.600"><ellipse cx="60" cy="60" rx="30" ry="60"/><ellipse cx="60" cy="60" rx="52" ry="60"/><path d="M60 0V120M0 60H120M8 32Q60 42 112 32M8 88Q60 78 112 88M20 14Q60 22 100 14M20 106Q60 98 100 106"/></g></g><g class="um-fb"></g></svg><div class="um-rot"></div></div>';
   const st = host.firstChild, rot = st.querySelector('.um-rot');
   const mk = (cls, z, html, extra = '') => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 120 160'); s.setAttribute('class', cls); s.style.transform = `translateZ(${z}px) ${extra}`; s.innerHTML = html; rot.appendChild(s); };
   for (let i = -4; i <= 4; i++) { const c = ['#c4581f', '#d4622a', '#e0692f', '#e8743b'][Math.round(((i + 4) / 8) * 3)]; mk('um-sl', i * 2, `<path d="${P}" fill="${c}" stroke="${N}" stroke-width="2.500" stroke-linejoin="round"/>`); }
@@ -33,6 +57,7 @@ function buildMascot(host) {
   const hands = (z, extra, full) => { const h = document.createElementNS(NS, 'svg'); h.setAttribute('class', 'um-hd'); h.setAttribute('viewBox', '0 0 380 215'); h.style.transform = `translateZ(${z}px) ${extra}`;
     h.innerHTML = full ? `<g class="um-R"><g class="um-ho">${open}</g><g class="um-hd1">${down}</g><g class="um-hc">${clap}</g><g class="um-hy">${you}</g></g><g>${mir(`<g class="um-ho">${open}</g><g class="um-hc">${clap}</g>`)}</g>` : `<g>${open}</g>${mir(open)}`; rot.appendChild(h); };
   hands(18, '', true); hands(-18, 'rotateY(180deg)', false);
+  const stopFlags = orbitFlags(st);
   const tp = [...st.querySelectorAll('.um-tp')];
   const look = (e) => { if (!['idle', 'wow'].includes(st.dataset.act)) return; const r = st.getBoundingClientRect(); if (!r.width) return; const k = 380 / r.width, x = (e.clientX - r.left) * k - 190, y = (e.clientY - r.top) * k - 62, d = Math.hypot(x, y) || 1, m = Math.min(4, d / 20); tp.forEach((g) => g.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); };
   document.addEventListener('pointermove', look);
@@ -45,7 +70,7 @@ function buildMascot(host) {
     think: () => { clearTimeout(tm); act('wow'); },
     done: () => { clearTimeout(tm); act('idle'); },
     spin: () => play([['spin', 2700], ['idle', 0]]),
-    stop: () => document.removeEventListener('pointermove', look),
+    stop: () => { document.removeEventListener('pointermove', look); stopFlags(); },
   };
 }
 
