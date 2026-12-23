@@ -124,11 +124,13 @@ async function speak(text) {
   vstat(L('Preparo la voce…', 'Preparing the voice…'));
   let r = null; try { r = await ctx.B.assistantVoice({ text, lang: ctx.LANG }); } catch { /* */ }
   if (r && r.ok && r.audio_url && voiceOn) {
-    try { player.src = r.audio_url; await player.play(); vstat(L('Voce HeyGen', 'HeyGen voice')); return; } catch (e) { vstat(L('Audio bloccato dal telefono: uso la voce del telefono.', 'Audio blocked by the phone: using the phone voice.')); }
+    try { player.src = r.audio_url; await player.play(); vstat(L('Voce HeyGen', 'HeyGen voice')); return; } catch (e) { vstat(L('Audio bloccato dal telefono: tocca di nuovo 🔊 Voce.', 'Audio blocked by the phone: tap 🔊 Voice again.')); }
+    return;
   } else {
     const why = (r && r.status === 402) ? L('crediti API HeyGen non disponibili (errore 402)', 'HeyGen API credits unavailable (error 402)') : !r ? L('non attiva', 'not active') : (r.mode === 'off' ? L('non attiva per questo account', 'not active for this account') : (r.error || 'errore') + (r.status ? ' ' + r.status : '') + (r.detail ? ' · ' + r.detail : ''));
-    vstat(L('Voce HeyGen: ', 'HeyGen voice: ') + why + L(' · uso la voce del telefono.', ' · using the phone voice.'));
+    vstat(L('Voce HeyGen: ', 'HeyGen voice: ') + why + L(' · riprovo alla prossima risposta.', ' · will retry on the next answer.'));
   }
+  return;
   if (!voiceOn || !('speechSynthesis' in window)) return;
   try { const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1; speechSynthesis.speak(u); } catch { /* */ }
 }
