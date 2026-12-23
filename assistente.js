@@ -87,11 +87,11 @@ async function speak(text) {
   if (r && r.ok && r.audio_url && voiceOn) {
     try { player.src = r.audio_url; await player.play(); vstat(L('Voce HeyGen', 'HeyGen voice')); return; } catch (e) { vstat(L('Audio bloccato dal telefono: uso la voce del telefono.', 'Audio blocked by the phone: using the phone voice.')); }
   } else {
-    const why = !r ? L('non attiva', 'not active') : (r.mode === 'off' ? L('non attiva per questo account', 'not active for this account') : (r.error || 'errore') + (r.status ? ' ' + r.status : ''));
+    const why = !r ? L('non attiva', 'not active') : (r.mode === 'off' ? L('non attiva per questo account', 'not active for this account') : (r.error || 'errore') + (r.status ? ' ' + r.status : '') + (r.detail ? ' · ' + r.detail : ''));
     vstat(L('Voce HeyGen: ', 'HeyGen voice: ') + why + L(' · uso la voce del telefono.', ' · using the phone voice.'));
   }
   if (!voiceOn || !('speechSynthesis' in window)) return;
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1.15; speechSynthesis.speak(u); } catch { /* */ }
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1; speechSynthesis.speak(u); } catch { /* */ }
 }
 async function ask(q) {
   q = q.trim().slice(0, 400); if (!q || busy) return; busy = true;

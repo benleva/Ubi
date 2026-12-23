@@ -33,9 +33,9 @@ Deno.serve(async (req) => {
     const r = await fetch('https://api.heygen.com/v3/voices/speech', {
       method: 'POST',
       headers: { 'x-api-key': key, 'content-type': 'application/json' },
-      body: JSON.stringify({ text, voice_id: Deno.env.get('HEYGEN_VOICE_ID') || VOICE, language: lang, speed: 1.15 }),
+      body: JSON.stringify({ text, voice_id: Deno.env.get('HEYGEN_VOICE_ID') || VOICE, language: lang, speed: 1.0 }),
     });
-    if (!r.ok) return json({ ok: false, error: 'voce', status: r.status });
+    if (!r.ok) { const d = (await r.text()).slice(0, 220); console.log('heygen', r.status, d); return json({ ok: false, error: 'voce', status: r.status, detail: d }); }
     const out = await r.json();
     const audio = out?.data?.audio_url;
     return json(audio ? { ok: true, audio_url: audio } : { ok: false, error: 'vuota' });
