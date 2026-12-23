@@ -123,7 +123,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.229 | 23/12/2026 | c68ca6d | Assistente: voce HeyGen (pronta, si accende con la chiave) con voce del telefono come riserva |
 | v.230 | 23/12/2026 | d5e14ed | Assistente: stato della voce visibile e motivo dell'errore |
 | v.231 | 23/12/2026 | 1ae6e65 | Assistente: accendendo la voce si presenta e parla da sola |
-| v.232 | 23/12/2026 | (da registrare) | Assistente: saluto più corto, voce più veloce, tolto il 112 dal saluto |
+| v.232 | 23/12/2026 | 6bd2b86 | Assistente: saluto più corto, voce più veloce, tolto il 112 dal saluto |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
