@@ -162,15 +162,15 @@ function mic() {
     r.onresult = (e) => { const t = e.results[0][0].transcript; panel.querySelector('.ua-in').value = t; ask(t); }; r.start(); } catch { /* */ }
 }
 function open() {
-  if (opened) return; opened = true; fab.hidden = true; panel.hidden = false; document.body.classList.add('ua-open');
+  if (opened) return; opened = true; fab.hidden = true; panel.hidden = false; document.body.classList.add('ua-open'); { const m = document.getElementById('app'); if (m) m.inert = true; }
   if (!panel.dataset.started) { panel.dataset.started = '1'; mascot = buildMascot(panel.querySelector('.ua-mascot'));
     say('bot', L('Ciao, sono Ubi, l’assistente IA dell’app. Chiedimi pure!', 'Hi, I am Ubi, the app’s AI assistant. Ask me anything!', 'Hola, soy Ubi, el asistente IA de la app. ¡Pregúntame!', 'Hallo, ich bin Ubi, der KI-Assistent der App. Frag mich einfach!', 'Salut, je suis Ubi, l’assistant IA de l’app. Demande-moi !'));
     const chips = panel.querySelector('.ua-chips');
     [L('Come lascio un pin?', 'How do I leave a pin?'), L('Come si sblocca un pin?', 'How does unlocking work?'), L('Ubi è gratis?', 'Is Ubi free?'), L('Come creo una caccia al tesoro?', 'How do I build a treasure hunt?')].forEach((t) => { const b = el('button', 'ua-chip', t); b.type = 'button'; b.onclick = () => ask(t); chips.appendChild(b); });
   }
-  mascot.greet();
+  mascot.greet(); try { panel.setAttribute('tabindex', '-1'); panel.focus({ preventScroll: true }); } catch { /* */ }
 }
-function close() { opened = false; panel.hidden = true; fab.hidden = false; document.body.classList.remove('ua-open'); try { speechSynthesis.cancel(); player.pause(); } catch { /* */ } if (mascot) mascot.done(); }
+function close() { opened = false; { const m = document.getElementById('app'); if (m) m.inert = false; } panel.hidden = true; fab.hidden = false; document.body.classList.remove('ua-open'); try { speechSynthesis.cancel(); player.pause(); } catch { /* */ } if (mascot) mascot.done(); }
 
 export async function start(c) {
   ctx = c;
@@ -179,8 +179,8 @@ export async function start(c) {
   fab = el('button', 'ua-fab'); fab.id = 'ua-fab'; fab.type = 'button'; fab.setAttribute('aria-label', L('Apri l’assistente Ubi', 'Open the Ubi assistant')); fab.innerHTML = fabSvg();
   document.addEventListener('pointermove', (e) => { if (fab.hidden) return; const r = fab.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2), d = Math.hypot(x, y) || 1, m = Math.min(2.5, d / 40); fab.querySelectorAll('.uf-p').forEach((p) => p.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); });
   fab.onclick = open;
-  panel = el('section', 'ua-panel'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', L('Assistente Ubi', 'Ubi assistant'));
-  panel.innerHTML = `<div class="ua-head"><div class="ua-mascot"></div><div class="ua-tt"><b>${L('Ubi · assistente virtuale', 'Ubi · virtual assistant')}</b><span>${L('Intelligenza artificiale. Le chat non vengono salvate.', 'Artificial intelligence. Chats are not saved.')}</span><div class="ua-vs" aria-live="polite"></div><div class="ua-tools"><button type="button" class="ua-tool" data-t="voice" aria-pressed="false">🔊 ${L('Voce', 'Voice')}</button><button type="button" class="ua-tool" data-t="spin">🔄</button></div></div><button type="button" class="ua-x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>
+  panel = el('section', 'ua-panel'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', L('Assistente Ubi', 'Ubi assistant'));
+  panel.innerHTML = `<div class="ua-head"><div class="ua-mascot"></div><div class="ua-tt"><b>${L('Ubi · assistente virtuale', 'Ubi · virtual assistant')}</b><span>${L('Intelligenza artificiale. Le chat non vengono salvate.', 'Artificial intelligence. Chats are not saved.')}</span><div class="ua-vs" aria-live="polite"></div><div class="ua-tools"><button type="button" class="ua-tool" data-t="voice" aria-pressed="false">🔊 ${L('Voce', 'Voice')}</button><button type="button" class="ua-tool" data-t="spin" aria-label="${L('Fai girare Ubi', 'Spin Ubi')}">🔄</button></div></div><button type="button" class="ua-x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>
     <div class="ua-log" aria-live="polite"></div><div class="ua-chips"></div>
     <form class="ua-form"><input class="ua-in" maxlength="400" autocomplete="off" placeholder="${L('Scrivi la tua domanda…', 'Type your question…')}"><button type="button" class="ua-mic" aria-label="${L('Parla', 'Speak')}">🎤</button><button class="ua-send" type="submit">${L('Invia', 'Send')}</button></form>
     <p class="ua-foot">${L('Non scrivere dati personali.', 'Do not write personal data.')}</p>`;
