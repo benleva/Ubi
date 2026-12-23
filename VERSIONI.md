@@ -125,6 +125,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.231 | 23/12/2026 | 1ae6e65 | Assistente: accendendo la voce si presenta e parla da sola |
 | v.232 | 23/12/2026 | 6bd2b86 | Assistente: saluto più corto, voce più veloce, tolto il 112 dal saluto |
 | v.233 | 23/12/2026 | 60da69a | Assistente: velocità normale e motivo dettagliato se la voce HeyGen non parte |
+| v.234 | 23/12/2026 | (da registrare) | Assistente a tutto schermo con «Portami lì»: Ubi torna icona, parla e fa domande nella sezione |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

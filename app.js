@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612232047';
+import { CONFIG } from './config.js?v=202612232053';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612232047';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612232053';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.233';
+const APP_VERSION = 'v.234';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8589,7 +8589,7 @@ function demoGroups(getDb, save) {
     captureRefSource();
     appReady = true;
     await route();
-    import('./assistente.js?v=202612232047').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
+    import('./assistente.js?v=202612232053').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
     setTimeout(checkUpdate, 4000);
   } catch (err) {
     app.innerHTML = `<div class="msg err">Errore di avvio: ${errText(err)}</div>`;

@@ -57,7 +57,7 @@ function fabSvg() {
 // ---------- ricerca di riserva nella guida FAQ (senza IA) ----------
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ');
 const STOP = new Set('come cosa dove quando quanto sono posso fare della delle degli nella nelle ubi che per con una uno non the and how what can you your'.split(' '));
-function plain(html) { const d = document.createElement('div'); d.innerHTML = String(html).replace(/<li>/g, '\n• ').replace(/<\/(p|ul|ol|h\d)>/g, '\n'); return d.textContent.replace(/\n{2,}/g, '\n').trim(); }
+function plain(html) { const d = document.createElement('div'); d.innerHTML = String(html).replace(/<li>/g, '\n• ').replace(/<\/(p|ul|ol|h\d)>/g, '\n'); d.querySelectorAll('button,a,svg').forEach((x) => x.remove()); return d.textContent.replace(/\n{2,}/g, '\n').trim(); }
 function faqSearch(q) {
   const toks = norm(q).split(' ').filter((w) => w.length > 3 && !STOP.has(w));
   if (!toks.length) return null;
@@ -66,14 +66,53 @@ function faqSearch(q) {
   if (!best || bs < 3) return null;
   const txt = plain(best[1]); return { title: best[0].replace(/^[^\p{L}\d]+/u, ''), text: txt.length > 520 ? txt.slice(0, 520).replace(/\s+\S*$/, '') + '…' : txt };
 }
+function guessGo(q) {
+  const n = norm(q);
+  const R = [['capsula', /capsul/], ['caccia', /cacci|tesoro/], ['amici', /amic|segui|follower/], ['novita', /novit/], ['messaggi', /messagg|rispost/], ['profilo', /profilo|nome|password/], ['arte', /\barte\b|mostr|artist/], ['montagna', /montagn|radio/], ['eventi', /evento|eventi|matrimoni|wedding/], ['faq', /faq|guida/], ['nuovo', /lascio|lasciare|creo|creare|pin|foto|video|audio/]];
+  for (const [k, rx] of R) if (rx.test(n)) return k;
+  return null;
+}
 const EMERG = /\b(emergenza|incidente|infortun|soccorso|sos|sto male|aiuto|ferit|pericolo|emergency|accident|injur|help me|urgence|notfall|emergencia)\b/i;
+
+
+// ---------- sezioni raggiungibili ("Portami lì") ----------
+const GO = {
+  nuovo: ['#/new', () => L('Eccoci! Scegli il tipo di contenuto e tocca la mappa dove vuoi fissarlo. Che cosa vuoi lasciare: una foto, un video o un messaggio?', 'Here we are! Pick the content type and tap the map where you want to pin it. What do you want to leave: a photo, a video or a message?')],
+  capsula: ['#/new/capsula', () => L('Qui crei una capsula del tempo: scegli il contenuto e la data in cui si apre. Per chi la vuoi lasciare?', 'Here you create a time capsule: pick the content and the date it opens. Who is it for?')],
+  caccia: ['#/cacce', () => L('Qui trovi le cacce al tesoro. Ne vuoi giocare una o crearne una tua?', 'Here are the treasure hunts. Do you want to play one or create your own?')],
+  amici: ['#/amici', () => L('Qui gestisci i tuoi amici. Vuoi invitare qualcuno?', 'Here you manage your friends. Want to invite someone?')],
+  novita: ['#/novita', () => L('Qui vedi i pin dei tuoi amici e di chi segui. Cerchi qualcosa vicino a te?', 'Here you see pins from friends and people you follow. Looking for something near you?')],
+  faq: ['#/faq', () => L('Questa è la guida completa di Ubi. Che cosa stai cercando?', 'This is the full Ubi guide. What are you looking for?')],
+  emergenza: ['#/sos', () => L('Qui trovi i numeri utili e i pin SOS. Ti serve qualcosa in particolare?', 'Here you find useful numbers and SOS pins. Do you need something specific?')],
+  montagna: ['#/montagna', () => L('Questa è la sezione Montagna. Vuoi sapere come funziona?', 'This is the Mountain section. Want to know how it works?')],
+  eventi: ['#/eventi', () => L('Qui ci sono gli eventi, per esempio i matrimoni. Che evento stai organizzando?', 'Here are the events, like weddings. What event are you planning?')],
+  profilo: ['#/profilo', () => L('Questo è il tuo profilo. Vuoi cambiare qualcosa?', 'This is your profile. Want to change something?')],
+  messaggi: ['#/messaggi', () => L('Qui trovi i tuoi messaggi. Stai aspettando una risposta?', 'Here are your messages. Waiting for a reply?')],
+  arte: ['#/arte', () => L('Questa è la sezione Arte, con le mostre a cielo aperto. Sei un artista o un visitatore?', 'This is the Art section, with open-air exhibitions. Are you an artist or a visitor?')],
+  mappa: ['#/', () => L('Questa è la mappa dei pin. Vuoi cercare qualcosa vicino a te?', 'This is the pin map. Want to look for something near you?')],
+};
+const GO_RX = /\n*\s*VAI:\s*([a-z]+)\s*$/i;
+function bubble(text) {
+  let b = document.getElementById('ua-say');
+  if (!b) { b = el('div', 'ua-say'); b.id = 'ua-say'; b.setAttribute('role', 'status');
+    const t = el('div', 'ua-say-t'); const x = el('button', 'ua-say-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', L('Chiudi', 'Close'));
+    x.onclick = (e) => { e.stopPropagation(); b.hidden = true; }; b.append(t, x); b.onclick = () => { b.hidden = true; open(); }; document.body.appendChild(b); }
+  b.firstChild.textContent = text; b.hidden = false;
+}
+function goTo(key) {
+  const g = GO[key]; if (!g) return;
+  close(); location.hash = g[0];
+  setTimeout(() => { const msg = g[1](); history.push({ role: 'assistant', content: msg }); bubble(msg); speak(msg); }, 700);
+}
 
 // ---------- chat ----------
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
-function say(who, text, extra) {
+function say(who, text, extra, go) {
   const box = panel.querySelector('.ua-log'); const b = el('div', 'ua-b ua-' + who);
   if (extra === 'emerg') b.classList.add('ua-em');
-  b.textContent = text; box.appendChild(b); box.scrollTop = box.scrollHeight; return b;
+  b.textContent = text;
+  if (go && GO[go]) { const g = el('button', 'ua-go', L('👉 Portami lì', '👉 Take me there')); g.type = 'button'; g.onclick = () => goTo(go); b.appendChild(g); }
+  box.appendChild(b); box.scrollTop = box.scrollHeight; return b;
 }
 const player = new Audio();
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
@@ -87,7 +126,7 @@ async function speak(text) {
   if (r && r.ok && r.audio_url && voiceOn) {
     try { player.src = r.audio_url; await player.play(); vstat(L('Voce HeyGen', 'HeyGen voice')); return; } catch (e) { vstat(L('Audio bloccato dal telefono: uso la voce del telefono.', 'Audio blocked by the phone: using the phone voice.')); }
   } else {
-    const why = !r ? L('non attiva', 'not active') : (r.mode === 'off' ? L('non attiva per questo account', 'not active for this account') : (r.error || 'errore') + (r.status ? ' ' + r.status : '') + (r.detail ? ' · ' + r.detail : ''));
+    const why = (r && r.status === 402) ? L('crediti API HeyGen non disponibili (errore 402)', 'HeyGen API credits unavailable (error 402)') : !r ? L('non attiva', 'not active') : (r.mode === 'off' ? L('non attiva per questo account', 'not active for this account') : (r.error || 'errore') + (r.status ? ' ' + r.status : '') + (r.detail ? ' · ' + r.detail : ''));
     vstat(L('Voce HeyGen: ', 'HeyGen voice: ') + why + L(' · uso la voce del telefono.', ' · using the phone voice.'));
   }
   if (!voiceOn || !('speechSynthesis' in window)) return;
@@ -105,7 +144,10 @@ async function ask(q) {
     const f = faqSearch(q);
     ans = f ? `${f.title}\n\n${f.text}` : L('Su questo non ho una risposta sicura. Prova la guida (FAQ) oppure scrivi a segreteria@ubipin.it.', 'I do not have a reliable answer to that. Try the guide (FAQ) or write to segreteria@ubipin.it.');
   }
+  let go = null; const gm = GO_RX.exec(ans); if (gm && GO[gm[1].toLowerCase()]) { go = gm[1].toLowerCase(); ans = ans.replace(GO_RX, '').trim(); }
+  if (!go && !ai) go = guessGo(q);
   wait.textContent = ans;
+  if (go) { const g = el('button', 'ua-go', L('👉 Portami lì', '👉 Take me there')); g.type = 'button'; g.onclick = () => goTo(go); wait.appendChild(g); }
   if (!ai) { const n = el('div', 'ua-note', L('Risposta dalla guida dell’app (assistente IA non ancora attivo).', 'Answer from the in-app guide (AI assistant not active yet).')); wait.appendChild(n); const a = el('a', 'ua-link', L('Apri la guida', 'Open the guide')); a.href = '#/faq'; a.onclick = () => close(); wait.appendChild(a); }
   history.push({ role: 'user', content: q }, { role: 'assistant', content: ans });
   mascot.done(); speak(ans);

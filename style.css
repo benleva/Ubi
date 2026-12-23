@@ -735,3 +735,19 @@ body .artgate.sp .ag2 { font-family: inherit; }
 .ua-foot{margin:0;padding:0 14px 8px;text-align:center;font-size:11px;color:#687385}
 
 .ua-vs{min-height:16px;font-size:11px;color:#687385;margin-top:2px}
+/* assistente a tutto schermo: la chat è la parte grande */
+.ua-panel{top:0;height:100vh;height:100dvh;max-width:560px;border-radius:0;box-shadow:0 0 40px rgba(20,26,34,.35)}
+.ua-head{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 10px;padding:4px 52px 6px 12px;min-height:0}
+.ua-mascot{width:170px;height:96px}
+.ua-mascot .um{transform:scale(.447)}
+.ua-tt{flex:1;min-width:150px;text-align:left;align-items:flex-start}
+.ua-tt b{font-size:15px}
+.ua-tt span:not(.ua-vs){display:none}
+.ua-tools{margin-top:2px}
+.ua-log{padding:12px 14px;gap:10px}
+.ua-b{font-size:17px;line-height:1.45;max-width:92%}
+.ua-chips{padding:0 14px 8px}
+.ua-go{display:block;margin-top:10px;min-height:44px;width:100%;border:0;border-radius:22px;background:#e8743b;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.ua-say{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:901;max-width:min(300px,calc(100vw - 28px));background:#1f3a5f;color:#fff;border-radius:18px 18px 4px 18px;padding:12px 38px 12px 14px;font-size:15px;line-height:1.4;box-shadow:0 8px 24px rgba(20,26,34,.35);cursor:pointer}
+.ua-say[hidden]{display:none}
+.ua-say-x{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;border-radius:16px;background:transparent;color:#fff;font-size:16px;cursor:pointer}
