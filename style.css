@@ -762,3 +762,5 @@ body .artgate.sp .ag2 { font-family: inherit; }
 .uhero .um{transform:scale(.62);transform-origin:0 0}
 .um-gl,.um-ff{left:0;top:0;width:380px;height:215px;pointer-events:none}
 .um{text-align:left}
+.uhero.sm{width:190px;height:107px;margin:0 auto 4px}
+.uhero.sm .um{transform:scale(.5)}
