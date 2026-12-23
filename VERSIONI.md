@@ -115,6 +115,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.221 | 15/12/2026 | cb59028 | Company profile e kit stampa tra i PDF |
 | v.222 | 15/12/2026 | 4b37827 | Pagina Contatti e stampa: email, WhatsApp e documenti da scaricare |
 | v.223 | 16/12/2026 | 49465ee | Link tracciati per fonte (admin Fonti, conteggio aperture e iscrizioni, informativa) |
+| v.224 | 23/12/2026 | (da registrare) | Raggio di sblocco di partenza dei nuovi pin: 10 m |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

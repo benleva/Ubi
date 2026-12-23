@@ -13,5 +13,5 @@ export const CONFIG = {
   OAUTH_LOGIN: false,           // true solo dopo aver attivato Google e Facebook in Supabase > Authentication > Providers
   MAX_VIDEO_SECONDS: 60,
   MAX_FILE_MB: 25,
-  DEFAULT_RADIUS_M: 50,
+  DEFAULT_RADIUS_M: 10,
 };
