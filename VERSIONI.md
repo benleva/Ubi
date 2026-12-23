@@ -124,7 +124,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.230 | 23/12/2026 | d5e14ed | Assistente: stato della voce visibile e motivo dell'errore |
 | v.231 | 23/12/2026 | 1ae6e65 | Assistente: accendendo la voce si presenta e parla da sola |
 | v.232 | 23/12/2026 | 6bd2b86 | Assistente: saluto più corto, voce più veloce, tolto il 112 dal saluto |
-| v.233 | 23/12/2026 | (da registrare) | Assistente: velocità normale e motivo dettagliato se la voce HeyGen non parte |
+| v.233 | 23/12/2026 | 60da69a | Assistente: velocità normale e motivo dettagliato se la voce HeyGen non parte |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
