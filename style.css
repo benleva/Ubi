@@ -756,3 +756,9 @@ body .artgate.sp .ag2 { font-family: inherit; }
 .ua-fab svg{width:40px;height:54px;margin-top:2px}
 @keyframes uafall{0%{transform:translateY(-70vh) scale(.6);opacity:0}55%{opacity:1;transform:translateY(8px)}75%{transform:translateY(-8px)}90%{transform:translateY(2px)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.ua-fab{animation:none}}
+
+.uhero{width:236px;height:133px;margin:0 auto 8px;position:relative}
+.uhero .pin{display:inline-block;margin-top:40px}
+.uhero .um{transform:scale(.62);transform-origin:0 0}
+.um-gl,.um-ff{left:0;top:0;width:380px;height:215px;pointer-events:none}
+.um{text-align:left}

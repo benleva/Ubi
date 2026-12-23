@@ -28,7 +28,7 @@ function orbitFlags(st) {
     gs.forEach((g, i) => { const a = t * 0.55 + i * Math.PI / 4, c = Math.sin(a), k = 0.85 + 0.35 * (c + 1) / 2;
       g.setAttribute('transform', `translate(${190 + 122 * Math.cos(a)} ${153 + 33 * c}) scale(${k})`);
       const want = c > 0 ? fr : back; if (g.parentNode !== want) want.appendChild(g); });
-    if (!still) raf = requestAnimationFrame(frame);
+    if (!still && st.isConnected) raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
   return () => cancelAnimationFrame(raf);
@@ -59,7 +59,7 @@ function buildMascot(host) {
   hands(18, '', true); hands(-18, 'rotateY(180deg)', false);
   const stopFlags = orbitFlags(st);
   const tp = [...st.querySelectorAll('.um-tp')];
-  const look = (e) => { if (!['idle', 'wow'].includes(st.dataset.act)) return; const r = st.getBoundingClientRect(); if (!r.width) return; const k = 380 / r.width, x = (e.clientX - r.left) * k - 190, y = (e.clientY - r.top) * k - 62, d = Math.hypot(x, y) || 1, m = Math.min(4, d / 20); tp.forEach((g) => g.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); };
+  const look = (e) => { if (!st.isConnected) return document.removeEventListener('pointermove', look); if (!['idle', 'wow'].includes(st.dataset.act)) return; const r = st.getBoundingClientRect(); if (!r.width) return; const k = 380 / r.width, x = (e.clientX - r.left) * k - 190, y = (e.clientY - r.top) * k - 62, d = Math.hypot(x, y) || 1, m = Math.min(4, d / 20); tp.forEach((g) => g.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); };
   document.addEventListener('pointermove', look);
   let tm;
   const act = (a) => { st.dataset.act = a; tp.forEach((g) => g.setAttribute('transform', 'translate(0 ' + (a === 'point' ? 4 : 0) + ')')); };
@@ -196,6 +196,10 @@ function open() {
   mascot.greet(); try { panel.setAttribute('tabindex', '-1'); panel.focus({ preventScroll: true }); } catch { /* */ }
 }
 function close() { opened = false; { const m = document.getElementById('app'); if (m) m.inert = false; } panel.hidden = true; fab.hidden = false; document.body.classList.remove('ua-open'); try { speechSynthesis.cancel(); player.pause(); } catch { /* */ } if (mascot) mascot.done(); }
+
+export function hero(host) {
+  try { if (host.dataset.ok) return; host.dataset.ok = '1'; const m = buildMascot(host); setTimeout(() => m.greet(), 900); host.addEventListener('click', () => m.spin()); } catch { /* resta vuoto */ }
+}
 
 export async function start(c) {
   ctx = c;

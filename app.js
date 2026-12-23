@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612232141';
+import { CONFIG } from './config.js?v=202612232242';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612232141';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612232242';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.239';
+const APP_VERSION = 'v.240';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1526,12 +1526,13 @@ function viewLogin(note = '', tab = 'login') {
       <p class="muted">${T2('Iscriviti a Ubi, è gratis: apri i pin nascosti nel negozio, scopri consigli e regali.', 'Join Ubi, it is free: open the pins hidden in the shop, find tips and gifts.')}</p></div>`
     : as ? `<div class="hero arthero artist">${artAvatar(as, 'artav xl')}<p class="artk">UBI ARTE</p><h1>${T2('Benvenuto nella mostra di', 'Welcome to the exhibition of')} ${esc(as.name)}</h1>
       <p>${T2("Iscriviti a Ubi, è gratis: sblocca le opere sul posto, una dopo l'altra, e lascia la tua recensione.", 'Join Ubi, it is free: unlock the artworks on site and leave your review.')}</p></div>`
-    : `<div class="hero"><span class="pin"></span><h1>Lascia un ricordo dove è nato</h1>
+    : `<div class="hero"><div class="uhero" id="uhero" aria-hidden="true"><span class="pin"></span></div><h1>Lascia un ricordo dove è nato</h1>
       <p class="muted">Foto, video e audio fissati in un luogo. Si aprono solo quando ci arrivi.</p></div>`}
     ${note ? `<div class="msg info">${note}</div>` : ''}
     <div class="seg" id="tabs"><button data-t="login" class="${tab === 'login' ? 'on' : ''}">Accedi</button><button data-t="signup" class="${tab === 'signup' ? 'on' : ''}">Registrati</button></div>
     <div class="card" id="box"></div>
     <p class="muted small center">Resti collegato su questo telefono: non dovrai rifare l'accesso.${B.demo ? '<br>Modalità demo: i dati restano su questo telefono.' : ''}</p>`;
+  if ($('#uhero')) import('./assistente.js?v=202612232242').then((m) => { const h = $('#uhero'); if (h) { h.innerHTML = ''; m.hero(h); } }).catch(() => { /* resta il pin semplice */ });
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) viewLogin(note, b.dataset.t); };
   return tab === 'signup' ? signupForm() : loginForm();
 }
@@ -8589,7 +8590,7 @@ function demoGroups(getDb, save) {
     captureRefSource();
     appReady = true;
     await route();
-    import('./assistente.js?v=202612232141').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
+    import('./assistente.js?v=202612232242').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
     setTimeout(checkUpdate, 4000);
   } catch (err) {
     app.innerHTML = `<div class="msg err">Errore di avvio: ${errText(err)}</div>`;
