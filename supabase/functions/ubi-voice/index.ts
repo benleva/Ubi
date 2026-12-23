@@ -2,7 +2,7 @@
 // UBI — Funzione "ubi-voice": trasforma in voce (HeyGen) la risposta dell'assistente.
 // Pubblicata con "Verify JWT" ATTIVO. Per ora solo amministratori. Senza HEYGEN_API_KEY risponde {mode:'off'}
 // e l'app usa la voce del telefono.
-// Segreti: HEYGEN_API_KEY (obbligatorio), HEYGEN_VOICE_ID (facoltativo: altrimenti la voce scelta da Andrea).
+// Segreti: HEYGEN_API_KEY (obbligatorio), La voce è fissa qui sotto (il segreto HEYGEN_VOICE_ID viene ignorato).
 // Limiti: 60 letture al giorno per persona, 600 in totale. Testo massimo 600 caratteri. Non salva nulla.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const r = await fetch('https://api.heygen.com/v3/voices/speech', {
       method: 'POST',
       headers: { 'x-api-key': key, 'content-type': 'application/json' },
-      body: JSON.stringify({ text, voice_id: Deno.env.get('HEYGEN_VOICE_ID') || VOICE, language: lang, speed: 1.0 }),
+      body: JSON.stringify({ text, voice_id: VOICE, language: lang, speed: 1.0 }),
     });
     if (!r.ok) { const d = (await r.text()).slice(0, 220); console.log('heygen', r.status, d); return json({ ok: false, error: 'voce', status: r.status, detail: d }); }
     const out = await r.json();
