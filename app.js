@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612231927';
+import { CONFIG } from './config.js?v=202612231931';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612231927';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612231931';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.226';
+const APP_VERSION = 'v.227';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -577,6 +577,8 @@ async function supabaseBackend() {
     async adminUsers() { return must(await sb.rpc('admin_users')) || []; },
     async refClick(code) { try { await sb.rpc('ref_click', { p_code: code }); } catch { /* conteggio facoltativo */ } },
     async refClaim(code) { try { const { data } = await sb.rpc('ref_claim', { p_code: code }); return !!data; } catch { return false; } },
+    async reminderOptin(email) { try { let c = ''; try { c = (JSON.parse(store.get('ubi_src') || 'null') || {}).c || ''; } catch { /* */ } await sb.rpc('reminder_optin', { p_email: email, p_src: c }); } catch { /* facoltativo */ } },
+    async reminderCancel(email) { try { await sb.rpc('reminder_cancel', { p_email: email }); } catch { /* */ } },
     async funnel(step) { try { let c = ''; try { c = (JSON.parse(store.get('ubi_src') || 'null') || {}).c || ''; } catch { /* */ } await sb.rpc('funnel_step', { p_step: step, p_src: c }); } catch { /* conteggio facoltativo */ } },
     async adminFunnel() { return must(await sb.rpc('admin_funnel', { p_days: 30 })) || []; },
     async adminRefList() { return must(await sb.rpc('admin_ref_list')) || []; },
@@ -1102,6 +1104,8 @@ function demoBackend() {
     async adminUsers() { return []; },
     async refClick(code) { db.refs = db.refs || {}; const r = db.refs[code]; if (r && r.active !== false) { r.clicks = (r.clicks || 0) + 1; save(); } },
     async refClaim(code) { const r = (db.refs || {})[code]; if (!r || r.active === false || db.refClaimed) return false; db.refClaimed = code; r.iscritti = (r.iscritti || 0) + 1; save(); return true; },
+    async reminderOptin(email) { db.reminders = db.reminders || {}; db.reminders[email] = Date.now(); save(); },
+    async reminderCancel(email) { if (db.reminders) { delete db.reminders[email]; save(); } },
     async funnel(step) { db.funnel = db.funnel || {}; db.funnel[step] = (db.funnel[step] || 0) + 1; save(); },
     async adminFunnel() { const f = db.funnel || {}; return ['apre', 'email', 'password', 'invio'].map((s) => ({ step: s, n: f[s] || 0 })).concat([{ step: 'iscritti', n: Object.keys(db.profiles || {}).length }]); },
     async adminRefList() { return Object.values(db.refs || {}).map((r) => ({ clicks: 0, iscritti: 0, verificati: 0, attivi14: 0, cost_eur: 0, active: true, created_at: new Date().toISOString(), ...r })); },
@@ -1588,6 +1592,8 @@ function signupForm() {
       <p class="muted small">Al negozio arrivano solo numeri, mai il tuo nome o la tua email.</p>` : ''}
       <label for="email">Email</label>
       <input id="email" type="email" autocomplete="username" required placeholder="nome@esempio.it">
+      <div id="rmbox" hidden><label class="inline"><input type="checkbox" id="rmchk">
+        <span><b>Vuoi che ti ricordiamo di finire?</b> Se spunti, ti mandiamo <b>una sola email</b> di promemoria a questo indirizzo, e non la usiamo per altro.</span></label></div>
       ${pwdField('pwd', 'new-password', 'Scegli una password (almeno 8 caratteri)')}
       ${consentBoxes()}
       <div id="m"></div>
@@ -1595,7 +1601,12 @@ function signupForm() {
     </form>`;
   bindShow();
   funnelOnce('apre');
-  $('#email').addEventListener('blur', () => { if (/^\S+@\S+\.\S+$/.test($('#email').value.trim())) funnelOnce('email'); });
+  const okMail = () => /^\S+@\S+\.\S+$/.test($('#email').value.trim());
+  let rmMail = '';
+  const rmOff = () => { if (rmMail) { B.reminderCancel(rmMail); rmMail = ''; } };
+  $('#email').addEventListener('blur', () => { if (okMail()) { funnelOnce('email'); $('#rmbox').hidden = false; } });
+  $('#email').addEventListener('input', () => { if ($('#rmchk').checked) { $('#rmchk').checked = false; rmOff(); } });
+  $('#rmchk').onchange = () => { if ($('#rmchk').checked && okMail()) { rmMail = $('#email').value.trim().toLowerCase(); B.reminderOptin(rmMail); } else { $('#rmchk').checked = false; rmOff(); } };
   $('#pwd').addEventListener('blur', () => { if ($('#pwd').value.length >= 8) funnelOnce('password'); });
   if ($('#og')) $('#og').onclick = async () => { try { await B.signInOAuth('google'); } catch (err) { console.error(err); } };
   if ($('#ofb')) $('#ofb').onclick = async () => { try { await B.signInOAuth('facebook'); } catch (err) { console.error(err); } };

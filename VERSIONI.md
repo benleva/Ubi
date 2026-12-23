@@ -118,6 +118,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.224 | 23/12/2026 | 834e4cd | Raggio di sblocco di partenza dei nuovi pin: 10 m |
 | v.225 | 23/12/2026 | e5861a3 | Raggio di sblocco di partenza dei nuovi pin: 30 m |
 | v.226 | 23/12/2026 | 504c730 | Percorso di iscrizione misurato passo per passo (contatori anonimi) e tabella nel pannello Fonti |
+| v.227 | 23/12/2026 | (da registrare) | Invito «Vuoi che ti ricordiamo di finire?» con casella e email di promemoria automatica (una sola, con disiscrizione) |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
