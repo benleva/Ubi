@@ -75,9 +75,16 @@ function say(who, text, extra) {
   if (extra === 'emerg') b.classList.add('ua-em');
   b.textContent = text; box.appendChild(b); box.scrollTop = box.scrollHeight; return b;
 }
-function speak(text) {
+const player = new Audio();
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+async function speak(text) {
+  if (!voiceOn) return;
+  try { player.pause(); speechSynthesis.cancel(); } catch { /* */ }
+  // prima la voce di HeyGen (se attiva), altrimenti la voce del telefono
+  let url = null; try { url = await ctx.B.assistantVoice({ text, lang: ctx.LANG }); } catch { /* */ }
+  if (url && voiceOn) { try { player.src = url; await player.play(); return; } catch { /* provo la voce del telefono */ } }
   if (!voiceOn || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1; speechSynthesis.speak(u); } catch { /* */ }
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1; speechSynthesis.speak(u); } catch { /* */ }
 }
 async function ask(q) {
   q = q.trim().slice(0, 400); if (!q || busy) return; busy = true;
@@ -112,7 +119,7 @@ function open() {
   }
   mascot.greet();
 }
-function close() { opened = false; panel.hidden = true; fab.hidden = false; document.body.classList.remove('ua-open'); try { speechSynthesis.cancel(); } catch { /* */ } if (mascot) mascot.done(); }
+function close() { opened = false; panel.hidden = true; fab.hidden = false; document.body.classList.remove('ua-open'); try { speechSynthesis.cancel(); player.pause(); } catch { /* */ } if (mascot) mascot.done(); }
 
 export async function start(c) {
   ctx = c;
@@ -129,7 +136,7 @@ export async function start(c) {
   panel.querySelector('.ua-x').onclick = close;
   panel.querySelector('.ua-form').onsubmit = (e) => { e.preventDefault(); ask(panel.querySelector('.ua-in').value); };
   const mb = panel.querySelector('.ua-mic'); if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) mb.hidden = true; else mb.onclick = mic;
-  panel.querySelector('[data-t=voice]').onclick = (e) => { voiceOn = !voiceOn; e.currentTarget.setAttribute('aria-pressed', voiceOn); e.currentTarget.classList.toggle('on', voiceOn); if (!voiceOn) { try { speechSynthesis.cancel(); } catch { /* */ } } };
+  panel.querySelector('[data-t=voice]').onclick = (e) => { voiceOn = !voiceOn; if (voiceOn) { try { player.src = SILENCE; player.play().catch(() => {}); } catch { /* */ } } else { try { player.pause(); } catch { /* */ } } e.currentTarget.setAttribute('aria-pressed', voiceOn); e.currentTarget.classList.toggle('on', voiceOn); if (!voiceOn) { try { speechSynthesis.cancel(); } catch { /* */ } } };
   panel.querySelector('[data-t=spin]').onclick = () => mascot && mascot.spin();
   document.body.append(fab, panel);
 }

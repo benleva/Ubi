@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612231946';
+import { CONFIG } from './config.js?v=202612231953';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612231946';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612231953';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.228';
+const APP_VERSION = 'v.229';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -577,6 +577,7 @@ async function supabaseBackend() {
     async adminUsers() { return must(await sb.rpc('admin_users')) || []; },
     async refClick(code) { try { await sb.rpc('ref_click', { p_code: code }); } catch { /* conteggio facoltativo */ } },
     async refClaim(code) { try { const { data } = await sb.rpc('ref_claim', { p_code: code }); return !!data; } catch { return false; } },
+    async assistantVoice(p) { try { const { data, error } = await sb.functions.invoke('ubi-voice', { body: p }); if (error || !data || !data.ok) return null; return data.audio_url; } catch { return null; } },
     async assistantAsk(p) { try { const { data, error } = await sb.functions.invoke('ubi-assistant', { body: p }); if (error || !data || data.mode === 'off') return null; return data; } catch { return null; } },
     async reminderOptin(email) { try { let c = ''; try { c = (JSON.parse(store.get('ubi_src') || 'null') || {}).c || ''; } catch { /* */ } await sb.rpc('reminder_optin', { p_email: email, p_src: c }); } catch { /* facoltativo */ } },
     async reminderCancel(email) { try { await sb.rpc('reminder_cancel', { p_email: email }); } catch { /* */ } },
@@ -1106,6 +1107,7 @@ function demoBackend() {
     async refClick(code) { db.refs = db.refs || {}; const r = db.refs[code]; if (r && r.active !== false) { r.clicks = (r.clicks || 0) + 1; save(); } },
     async refClaim(code) { const r = (db.refs || {})[code]; if (!r || r.active === false || db.refClaimed) return false; db.refClaimed = code; r.iscritti = (r.iscritti || 0) + 1; save(); return true; },
     async assistantAsk() { return null; },
+    async assistantVoice() { return null; },
     async reminderOptin(email) { db.reminders = db.reminders || {}; db.reminders[email] = Date.now(); save(); },
     async reminderCancel(email) { if (db.reminders) { delete db.reminders[email]; save(); } },
     async funnel(step) { db.funnel = db.funnel || {}; db.funnel[step] = (db.funnel[step] || 0) + 1; save(); },
@@ -8587,7 +8589,7 @@ function demoGroups(getDb, save) {
     captureRefSource();
     appReady = true;
     await route();
-    import('./assistente.js?v=202612231946').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
+    import('./assistente.js?v=202612231953').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
     setTimeout(checkUpdate, 4000);
   } catch (err) {
     app.innerHTML = `<div class="msg err">Errore di avvio: ${errText(err)}</div>`;
