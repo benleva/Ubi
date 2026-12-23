@@ -130,7 +130,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.236 | 23/12/2026 | ace01c0 | Assistente: risposte complete e senza asterischi |
 | v.237 | 23/12/2026 | 0649244 | Assistente: migliore compatibilità con VoiceOver |
 | v.238 | 23/12/2026 | 3aa6c6e | Icona di Ubi tonda, azzurra, bordo nero sottile, cade dall'alto |
-| v.239 | 23/12/2026 | (da registrare) | Ubi: globo con paralleli e meridiani e otto bandiere che girano intorno |
+| v.239 | 23/12/2026 | a96cbe3 | Ubi: globo con paralleli e meridiani e otto bandiere che girano intorno |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
