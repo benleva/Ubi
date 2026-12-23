@@ -128,7 +128,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.234 | 23/12/2026 | 692b710 | Assistente a tutto schermo con «Portami lì»: Ubi torna icona, parla e fa domande nella sezione |
 | v.235 | 23/12/2026 | 5483b1c | Assistente: solo voce HeyGen, niente voce del telefono |
 | v.236 | 23/12/2026 | ace01c0 | Assistente: risposte complete e senza asterischi |
-| v.237 | 23/12/2026 | (da registrare) | Assistente: migliore compatibilità con VoiceOver |
+| v.237 | 23/12/2026 | 0649244 | Assistente: migliore compatibilità con VoiceOver |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 
