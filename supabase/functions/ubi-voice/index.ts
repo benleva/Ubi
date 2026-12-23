@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const r = await fetch('https://api.heygen.com/v3/voices/speech', {
       method: 'POST',
       headers: { 'x-api-key': key, 'content-type': 'application/json' },
-      body: JSON.stringify({ text, voice_id: Deno.env.get('HEYGEN_VOICE_ID') || VOICE, language: lang }),
+      body: JSON.stringify({ text, voice_id: Deno.env.get('HEYGEN_VOICE_ID') || VOICE, language: lang, speed: 1.15 }),
     });
     if (!r.ok) return json({ ok: false, error: 'voce', status: r.status });
     const out = await r.json();

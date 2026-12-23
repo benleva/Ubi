@@ -91,7 +91,7 @@ async function speak(text) {
     vstat(L('Voce HeyGen: ', 'HeyGen voice: ') + why + L(' · uso la voce del telefono.', ' · using the phone voice.'));
   }
   if (!voiceOn || !('speechSynthesis' in window)) return;
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1; speechSynthesis.speak(u); } catch { /* */ }
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = { it: 'it-IT', en: 'en-GB', es: 'es-ES', de: 'de-DE', fr: 'fr-FR' }[ctx.LANG] || 'it-IT'; u.rate = 1.15; speechSynthesis.speak(u); } catch { /* */ }
 }
 async function ask(q) {
   q = q.trim().slice(0, 400); if (!q || busy) return; busy = true;
@@ -120,7 +120,7 @@ function mic() {
 function open() {
   if (opened) return; opened = true; fab.hidden = true; panel.hidden = false; document.body.classList.add('ua-open');
   if (!panel.dataset.started) { panel.dataset.started = '1'; mascot = buildMascot(panel.querySelector('.ua-mascot'));
-    say('bot', L('Ciao, sono Ubi, l’assistente virtuale dell’app. Sono un’intelligenza artificiale: posso sbagliare. Chiedimi come lasciare un pin, come si sblocca, come creare una caccia al tesoro. In emergenza chiama il 112.', 'Hi, I am Ubi, the app’s virtual assistant. I am an AI and can make mistakes. Ask me how to leave a pin, how unlocking works, how to build a treasure hunt. In an emergency call 112.', 'Hola, soy Ubi, el asistente virtual de la app. Soy una inteligencia artificial y puedo equivocarme. En una emergencia llama al 112.', 'Hallo, ich bin Ubi, der virtuelle Assistent der App. Ich bin eine KI und kann mich irren. Im Notfall ruf die 112 an.', 'Salut, je suis Ubi, l’assistant virtuel de l’app. Je suis une IA et je peux me tromper. En cas d’urgence, appelle le 112.'));
+    say('bot', L('Ciao, sono Ubi, l’assistente IA dell’app. Chiedimi pure!', 'Hi, I am Ubi, the app’s AI assistant. Ask me anything!', 'Hola, soy Ubi, el asistente IA de la app. ¡Pregúntame!', 'Hallo, ich bin Ubi, der KI-Assistent der App. Frag mich einfach!', 'Salut, je suis Ubi, l’assistant IA de l’app. Demande-moi !'));
     const chips = panel.querySelector('.ua-chips');
     [L('Come lascio un pin?', 'How do I leave a pin?'), L('Come si sblocca un pin?', 'How does unlocking work?'), L('Ubi è gratis?', 'Is Ubi free?'), L('Come creo una caccia al tesoro?', 'How do I build a treasure hunt?')].forEach((t) => { const b = el('button', 'ua-chip', t); b.type = 'button'; b.onclick = () => ask(t); chips.appendChild(b); });
   }
@@ -139,7 +139,7 @@ export async function start(c) {
   panel.innerHTML = `<div class="ua-head"><div class="ua-mascot"></div><div class="ua-tt"><b>${L('Ubi · assistente virtuale', 'Ubi · virtual assistant')}</b><span>${L('Intelligenza artificiale. Le chat non vengono salvate.', 'Artificial intelligence. Chats are not saved.')}</span><div class="ua-vs" aria-live="polite"></div><div class="ua-tools"><button type="button" class="ua-tool" data-t="voice" aria-pressed="false">🔊 ${L('Voce', 'Voice')}</button><button type="button" class="ua-tool" data-t="spin">🔄</button></div></div><button type="button" class="ua-x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>
     <div class="ua-log" aria-live="polite"></div><div class="ua-chips"></div>
     <form class="ua-form"><input class="ua-in" maxlength="400" autocomplete="off" placeholder="${L('Scrivi la tua domanda…', 'Type your question…')}"><button type="button" class="ua-mic" aria-label="${L('Parla', 'Speak')}">🎤</button><button class="ua-send" type="submit">${L('Invia', 'Send')}</button></form>
-    <p class="ua-foot">${L('Non scrivere dati personali. In emergenza chiama il 112.', 'Do not write personal data. In an emergency call 112.')}</p>`;
+    <p class="ua-foot">${L('Non scrivere dati personali.', 'Do not write personal data.')}</p>`;
   panel.querySelector('.ua-x').onclick = close;
   panel.querySelector('.ua-form').onsubmit = (e) => { e.preventDefault(); ask(panel.querySelector('.ua-in').value); };
   const mb = panel.querySelector('.ua-mic'); if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) mb.hidden = true; else mb.onclick = mic;
