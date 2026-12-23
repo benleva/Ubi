@@ -6,7 +6,7 @@
 // Limiti: 60 letture al giorno per persona, 600 in totale. Testo massimo 600 caratteri. Non salva nulla.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const VOICE = 'fbd1fd27c054474281ba0c89b7c4626b';
+const VOICE = '4f653609f7ae41d7a5d6dc35e4cc5dd9';
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
 const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: cors });
 
