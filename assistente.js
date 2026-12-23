@@ -145,7 +145,7 @@ export async function start(c) {
   const mb = panel.querySelector('.ua-mic'); if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) mb.hidden = true; else mb.onclick = mic;
   panel.querySelector('[data-t=voice]').onclick = (e) => {
     voiceOn = !voiceOn;
-    if (voiceOn) { try { player.src = SILENCE; player.play().catch(() => {}); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* */ } vstat(L('Voce accesa: fai una domanda.', 'Voice on: ask a question.')); }
+    if (voiceOn) { try { player.src = SILENCE; player.play().catch(() => {}); speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* */ } vstat(L('Voce accesa.', 'Voice on.')); const g = panel.querySelector('.ua-log .ua-bot'); if (g) speak(g.textContent); if (mascot) mascot.greet(); }
     else { try { player.pause(); speechSynthesis.cancel(); } catch { /* */ } vstat(''); }
     e.currentTarget.setAttribute('aria-pressed', voiceOn); e.currentTarget.classList.toggle('on', voiceOn);
   };
