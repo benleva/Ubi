@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612231909';
+import { CONFIG } from './config.js?v=202612231927';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612231909';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612231927';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.225';
+const APP_VERSION = 'v.226';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -577,6 +577,8 @@ async function supabaseBackend() {
     async adminUsers() { return must(await sb.rpc('admin_users')) || []; },
     async refClick(code) { try { await sb.rpc('ref_click', { p_code: code }); } catch { /* conteggio facoltativo */ } },
     async refClaim(code) { try { const { data } = await sb.rpc('ref_claim', { p_code: code }); return !!data; } catch { return false; } },
+    async funnel(step) { try { let c = ''; try { c = (JSON.parse(store.get('ubi_src') || 'null') || {}).c || ''; } catch { /* */ } await sb.rpc('funnel_step', { p_step: step, p_src: c }); } catch { /* conteggio facoltativo */ } },
+    async adminFunnel() { return must(await sb.rpc('admin_funnel', { p_days: 30 })) || []; },
     async adminRefList() { return must(await sb.rpc('admin_ref_list')) || []; },
     async adminRefSave(r) { must(await sb.rpc('admin_ref_save', { p_code: r.code, p_label: r.label, p_kind: r.kind, p_note: r.note || '', p_cost: +r.cost_eur || 0, p_active: r.active !== false })); },
     async adminBanUser(id) { must(await sb.rpc('admin_ban_user', { p_user: id })); },
@@ -1100,6 +1102,8 @@ function demoBackend() {
     async adminUsers() { return []; },
     async refClick(code) { db.refs = db.refs || {}; const r = db.refs[code]; if (r && r.active !== false) { r.clicks = (r.clicks || 0) + 1; save(); } },
     async refClaim(code) { const r = (db.refs || {})[code]; if (!r || r.active === false || db.refClaimed) return false; db.refClaimed = code; r.iscritti = (r.iscritti || 0) + 1; save(); return true; },
+    async funnel(step) { db.funnel = db.funnel || {}; db.funnel[step] = (db.funnel[step] || 0) + 1; save(); },
+    async adminFunnel() { const f = db.funnel || {}; return ['apre', 'email', 'password', 'invio'].map((s) => ({ step: s, n: f[s] || 0 })).concat([{ step: 'iscritti', n: Object.keys(db.profiles || {}).length }]); },
     async adminRefList() { return Object.values(db.refs || {}).map((r) => ({ clicks: 0, iscritti: 0, verificati: 0, attivi14: 0, cost_eur: 0, active: true, created_at: new Date().toISOString(), ...r })); },
     async adminRefSave(r) { db.refs = db.refs || {}; db.refs[r.code] = { ...(db.refs[r.code] || {}), ...r, active: r.active !== false }; save(); },
     async adminBanUser() {}, async adminUnbanUser() {}, async adminDeleteUserContent() { return 0; },
@@ -1590,12 +1594,15 @@ function signupForm() {
       <button class="full accent" type="submit">Crea il mio account</button>
     </form>`;
   bindShow();
+  funnelOnce('apre');
+  $('#email').addEventListener('blur', () => { if (/^\S+@\S+\.\S+$/.test($('#email').value.trim())) funnelOnce('email'); });
+  $('#pwd').addEventListener('blur', () => { if ($('#pwd').value.length >= 8) funnelOnce('password'); });
   if ($('#og')) $('#og').onclick = async () => { try { await B.signInOAuth('google'); } catch (err) { console.error(err); } };
   if ($('#ofb')) $('#ofb').onclick = async () => { try { await B.signInOAuth('facebook'); } catch (err) { console.error(err); } };
   let cq = null;
   if ($('#cq')) $('#cq').onclick = (e) => { const b = e.target.closest('[data-cq]'); if (!b) return; cq = b.dataset.cq; $('#cq').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
   $('#f').onsubmit = async (e) => {
-    e.preventDefault(); const btn = $('#f button[type=submit]'); btn.disabled = true;
+    e.preventDefault(); const btn = $('#f button[type=submit]'); btn.disabled = true; funnelOnce('invio');
     const email = $('#email').value.trim().toLowerCase();
     if (cq && bizSrc()) store.set('ubi_cust_pending', JSON.stringify({ id: bizSrc().business_id, a: cq }));
     store.set('ubi_consent', JSON.stringify({ name: $('#name').value.trim(), v: CONFIG.PRIVACY_VERSION }));
@@ -5380,6 +5387,8 @@ const SOCIAL_SVG = {
 const SHARE_CH = { wa: 'WhatsApp', fb: 'Facebook', tt: 'TikTok', tg: 'Telegram', ig: 'Instagram', more: 'Altro' };
 const withSrc = (url, ch) => { try { const u = new URL(url); u.searchParams.set('f', ch); return u.toString(); } catch { return url; } };
 const shareRef = (url) => { try { const h = new URL(url).hash; const m = /^#\/(c|creator|percorso)\/([A-Za-z0-9_-]{1,50})/.exec(h); return m ? (m[1] === 'c' ? 'c:' : m[1] === 'creator' ? 'k:' : 'r:') + m[2] : 'o:'; } catch { return 'o:'; } };
+// Percorso di iscrizione: ogni passo si conta una volta per visita, solo come numero (niente email, niente IP).
+function funnelOnce(step) { try { if (sessionStorage.getItem('ubi_fn_' + step)) return; sessionStorage.setItem('ubi_fn_' + step, '1'); B.funnel(step); } catch { /* */ } }
 // Link tracciati: ubipin.it/?s=codice. Si conta solo l'apertura (anonima); il codice resta nel telefono
 // finché la persona si iscrive, poi viene collegato all'iscrizione (vedi ensureProfile).
 function captureRefSource() {
@@ -8032,9 +8041,13 @@ async function adminFontiTab(box) {
   const slugOf = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const tot = list.reduce((a, r) => ({ c: a.c + (+r.clicks || 0), i: a.i + (+r.iscritti || 0) }), { c: 0, i: 0 });
   const pct = (a, b) => (+b ? Math.round((100 * a) / b) + '%' : '–');
+  let fun = []; try { fun = await B.adminFunnel(); } catch { /* */ }
+  const FN = [['apre', 'Aprono la pagina di registrazione'], ['email', 'Scrivono l\u2019email'], ['password', 'Scrivono la password'], ['invio', 'Premono «Crea il mio account»'], ['iscritti', 'Nuovi iscritti'], ['verificati', 'Email confermata'], ['primo_pin', 'Hanno creato un pin'], ['primo_sblocco', 'Hanno aperto un pin']];
+  const fmap = Object.fromEntries(fun.map((x) => [x.step, +x.n || 0]));
+  const funHtml = fun.length ? `<div class="card" style="margin:8px 0"><b>🪜 Percorso di iscrizione (ultimi 30 giorni)</b><table class="tbl small" style="margin-top:6px"><tr><th>Passo</th><th>Persone</th><th>Dal passo prima</th></tr>${FN.map(([k, l], i) => { const v = fmap[k] || 0, p = i ? fmap[FN[i - 1][0]] : 0; return `<tr><td>${i + 1}. ${l}</td><td>${v}</td><td>${i && i !== 4 && p ? Math.round((100 * v) / p) + '%' : '–'}</td></tr>`; }).join('')}</table><p class="muted small">I primi quattro passi si contano solo come numeri, senza email né IP. Gli iscritti dopo il passo 4 vengono dal database.</p></div>` : '';
   box.innerHTML = `<div class="card"><h3>🔗 Fonti: da dove arrivano gli iscritti</h3>
     <p class="small muted">Ogni persona o iniziativa ha un suo link (e QR). Si contano le aperture e gli iscritti che arrivano da lì. Non si usano cookie né indirizzi IP: le aperture sono solo un numero al giorno. Le email degli iscritti restano sempre solo tue; chi collabora vede solo i totali.</p>
-    <p class="small"><b>Totale:</b> ${tot.c} aperture · ${tot.i} iscritti da link${tot.c ? ' · ' + pct(tot.i, tot.c) + ' di conversione' : ''}</p>
+    ${funHtml}<p class="small"><b>Totale:</b> ${tot.c} aperture · ${tot.i} iscritti da link${tot.c ? ' · ' + pct(tot.i, tot.c) + ' di conversione' : ''}</p>
     <div class="card" style="margin:8px 0"><b>＋ Nuovo link</b>
       <div class="row" style="margin-top:6px"><input id="fnome" maxlength="60" placeholder="Nome (es. Anna Viaggi, Liceo Mameli)" style="flex:2"><select id="fkind" style="flex:1">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
       <div class="row" style="margin-top:6px"><input id="fcode" maxlength="40" placeholder="Codice nel link (si compila da solo)" style="flex:2"><input id="fcost" type="number" min="0" step="0.01" placeholder="Costo € (facoltativo)" style="flex:1"></div>
