@@ -133,6 +133,7 @@ Ogni versione ha anche un'etichetta Git con lo stesso nome (`git tag`).
 | v.239 | 23/12/2026 | a96cbe3 | Ubi: globo con paralleli e meridiani e otto bandiere che girano intorno |
 | v.240 | 23/12/2026 | 2efaa3a | Prima pagina: Ubi con globo e bandiere che girano |
 | v.241 | 23/12/2026 | 13dddc8 | Home dell'app: Ubi con globo e bandiere che girano |
+| v.242 | 24/12/2026 | (da registrare) | Icona in basso a destra con bandiere che girano; tolta la mascotte dalla home |
 
 ## Rilascio in blocco v.121–v.136 (26/11/2026)
 

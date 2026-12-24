@@ -764,3 +764,8 @@ body .artgate.sp .ag2 { font-family: inherit; }
 .um{text-align:left}
 .uhero.sm{width:190px;height:107px;margin:0 auto 4px}
 .uhero.sm .um{transform:scale(.5)}
+.ua-fab{width:120px;height:120px;right:-12px;bottom:calc(-10px + env(safe-area-inset-bottom));border:0;border-radius:0;background:none;box-shadow:none;animation:uafall .9s cubic-bezier(.3,.7,.4,1) both;-webkit-tap-highlight-color:transparent}
+.ua-fab svg{margin-top:0}
+.ua-fab .ua-fb,.ua-fab .ua-ff{position:absolute;left:0;top:0;width:120px;height:120px;pointer-events:none}
+.ua-fab .ua-disc{width:68px;height:68px;border-radius:50%;border:1px solid #000;background:#bfe3f7;box-shadow:0 6px 16px rgba(31,58,95,.3);display:flex;align-items:center;justify-content:center;position:relative;margin-top:-4px}
+.ua-fab .ua-disc svg{width:40px;height:54px;margin-top:2px}

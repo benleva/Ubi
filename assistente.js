@@ -75,6 +75,19 @@ function buildMascot(host) {
 }
 
 // ---------- icona chiusa (semplice, si legge anche piccola) ----------
+function fabOrbit(box) {
+  const back = box.querySelector('.ua-fb'), fr = box.querySelector('.ua-ff');
+  const gs = FLAGS.map((f) => { const g = document.createElementNS(NS, 'g'); g.innerHTML = `<g transform="translate(-15 -10)">${f}<rect width="30" height="20" fill="none" stroke="#1f3a5f" stroke-width="1.600"/></g>`; back.appendChild(g); return g; });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now();
+  const frame = (now) => {
+    const t = still ? 0 : (now - t0) / 1000;
+    gs.forEach((g, i) => { const a = t * 0.55 + i * Math.PI / 4, c = Math.sin(a), k = 0.4 + 0.16 * (c + 1) / 2;
+      g.setAttribute('transform', `translate(${60 + 50 * Math.cos(a)} ${66 + 19 * c}) scale(${k})`);
+      const want = c > 0 ? fr : back; if (g.parentNode !== want) want.appendChild(g); });
+    if (!still && box.isConnected) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 function fabSvg() {
   return `<svg viewBox="0 0 120 160" width="44" height="58" aria-hidden="true"><path d="${P}" fill="${OR}" stroke="${N}" stroke-width="5" stroke-linejoin="round"/><path d="M36 42a28 28 0 0 1 16-14" fill="none" stroke="#ffb489" stroke-width="6" stroke-linecap="round"/><ellipse cx="46" cy="60" rx="12" ry="14" fill="#fff"/><ellipse cx="74" cy="60" rx="12" ry="14" fill="#fff"/><circle class="uf-p" cx="48" cy="62" r="6" fill="#17263a"/><circle class="uf-p" cx="76" cy="62" r="6" fill="#17263a"/><path d="M51 84q9 8 18 0" fill="none" stroke="#17263a" stroke-width="4" stroke-linecap="round"/></svg>`;
 }
@@ -205,7 +218,7 @@ export async function start(c) {
   ctx = c;
   if (document.getElementById('ua-fab')) return;
   if (!(await ctx.B.isAdmin().catch(() => false))) return;
-  fab = el('button', 'ua-fab'); fab.id = 'ua-fab'; fab.type = 'button'; fab.setAttribute('aria-label', L('Apri l’assistente Ubi', 'Open the Ubi assistant')); fab.innerHTML = fabSvg();
+  fab = el('button', 'ua-fab'); fab.id = 'ua-fab'; fab.type = 'button'; fab.setAttribute('aria-label', L('Apri l’assistente Ubi', 'Open the Ubi assistant')); fab.innerHTML = '<svg class="ua-fb" viewBox="0 0 120 120" aria-hidden="true"></svg><span class="ua-disc">' + fabSvg() + '</span><svg class="ua-ff" viewBox="0 0 120 120" aria-hidden="true"></svg>'; fabOrbit(fab);
   document.addEventListener('pointermove', (e) => { if (fab.hidden) return; const r = fab.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2), d = Math.hypot(x, y) || 1, m = Math.min(2.5, d / 40); fab.querySelectorAll('.uf-p').forEach((p) => p.setAttribute('transform', `translate(${(x / d * m).toFixed(1)} ${(y / d * m).toFixed(1)})`)); });
   fab.onclick = open;
   panel = el('section', 'ua-panel'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', L('Assistente Ubi', 'Ubi assistant'));

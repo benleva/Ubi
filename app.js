@@ -1,11 +1,11 @@
 // Ubi — web app (Fase 1). Nessun build: file statici, librerie da CDN.
-import { CONFIG } from './config.js?v=202612232247';
+import { CONFIG } from './config.js?v=202612240157';
 import { qrMatrix } from './qr.js?v=1';
-import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612232247';
+import { LANG, LOC, LANG_LABEL, T2, L5, openLangMenu, startI18n } from './i18n.js?v=202612240157';
 startI18n();
 
 // Versione mostrata accanto al logo: aumentarla a ogni pubblicazione.
-const APP_VERSION = 'v.241';
+const APP_VERSION = 'v.242';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1532,7 +1532,7 @@ function viewLogin(note = '', tab = 'login') {
     <div class="seg" id="tabs"><button data-t="login" class="${tab === 'login' ? 'on' : ''}">Accedi</button><button data-t="signup" class="${tab === 'signup' ? 'on' : ''}">Registrati</button></div>
     <div class="card" id="box"></div>
     <p class="muted small center">Resti collegato su questo telefono: non dovrai rifare l'accesso.${B.demo ? '<br>Modalità demo: i dati restano su questo telefono.' : ''}</p>`;
-  if ($('#uhero')) import('./assistente.js?v=202612232247').then((m) => { const h = $('#uhero'); if (h) { h.innerHTML = ''; m.hero(h); } }).catch(() => { /* resta il pin semplice */ });
+  if ($('#uhero')) import('./assistente.js?v=202612240157').then((m) => { const h = $('#uhero'); if (h) { h.innerHTML = ''; m.hero(h); } }).catch(() => { /* resta il pin semplice */ });
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) viewLogin(note, b.dataset.t); };
   return tab === 'signup' ? signupForm() : loginForm();
 }
@@ -1940,7 +1940,6 @@ function bindTopTools(root) {
 
 async function viewHome(user, prof) {
   app.innerHTML = `
-    <div class="uhero sm" id="uhero2" aria-hidden="true"></div>
     <div class="homebar"><h1>Ciao ${esc(prof.display_name || '')}</h1>
       <span class="row" style="flex:0 0 auto;gap:8px"><a href="#/profilo" class="me" aria-label="Il mio profilo">${avatarHtml(prof.avatar_path, prof.display_name, 44)}</a>
       <button class="ghost" id="nearme" type="button" aria-label="Centra sulla mia posizione">📍</button></span></div>
@@ -1977,7 +1976,6 @@ async function viewHome(user, prof) {
     <h2 style="margin-top:22px">I miei contenuti</h2>
     <div id="list"><p class="muted center">Carico i tuoi contenuti…</p></div>
     <p class="center small"><a href="#" id="out">Esci (${esc(user.email)})</a></p>`;
-  import('./assistente.js?v=202612232247').then((m) => { const h = $('#uhero2'); if (h) m.hero(h); }).catch(() => { /* facoltativo */ });
   $('#out').onclick = async (e) => { e.preventDefault(); await B.signOut(); location.hash = '#/'; route(); };
   B.followFeed().then((f) => { const seen = +store.get('ubi_news_seen') || 0; const n = f.filter((c) => Date.parse(c.created_at) > seen).length; if (n && $('#newlink')) $('#newlink').innerHTML = `⭐ Novità <span class="pill">${n}</span>`; }).catch(() => {});
   B.friendRequestsIn().then((r) => { if (r.length && $('#frlink')) $('#frlink').innerHTML = `👥 Amici <span class="pill">${r.length}</span>`; }).catch(() => {});
@@ -8592,7 +8590,7 @@ function demoGroups(getDb, save) {
     captureRefSource();
     appReady = true;
     await route();
-    import('./assistente.js?v=202612232247').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
+    import('./assistente.js?v=202612240157').then((m) => m.start({ B, LANG, L5, FAQ: FAQ_GUIDE })).catch(() => { /* l'assistente è facoltativo */ });
     setTimeout(checkUpdate, 4000);
   } catch (err) {
     app.innerHTML = `<div class="msg err">Errore di avvio: ${errText(err)}</div>`;
